@@ -1,5 +1,12 @@
 # Native simulation conversion ledger
 
+## Locked-on strafe (2026-11-29)
+
+Convert the strafe action's velocity approach, reversal braking and travel-yaw
+convergence to Player elapsed time. Convert its shared left/right animation
+blend increment to the same clock. The matched fixtures reverse direction while
+locked onto a real Stalfos. See TIMING_SEMANTICS.md and TESTING.md.
+
 ## Targeted block-release freeze (2026-10-31)
 
 Reproduced main shield recoil remaining active throughout the Player120 run after

@@ -75,6 +75,15 @@ json stalfosFrames=json::array();
 json rollFrames=json::array();
 unsigned blockReleaseRecoilTicks=0, blockReleaseMovingTicks=0;
 bool blockReleaseExited=false;
+struct StrafeObservation {
+    const Actor* target = nullptr;
+    float speed = 0.0f;
+    float blend = 0.0f;
+    float maxAcceleration = 0.0f;
+    float maxBrake = 0.0f;
+    float maxBlendStep = 0.0f;
+    unsigned samples = 0;
+} strafe;
 uint64_t stalfosFirstExit=UINT64_MAX, stalfosWorldUpdates=0;
 int stalfosInitialHealth=0, stalfosPlayerHealth=0;
 bool performanceOnly = false;
@@ -2840,7 +2849,24 @@ extern "C" void NativeSimTest_PlayerSample(const char* site, PlayState* play) {
         previousTransitionPlayer = *p;
         haveTransitionPlayer = true;
     }
-    if (std::strcmp(site, "pose.end") == 0 || std::strcmp(site,"player_step.end") == 0) ++playerPoseGeneration;
+    if (std::strcmp(site, "pose.end") == 0 || std::strcmp(site,"player_step.end") == 0) {
+        ++playerPoseGeneration;
+        if (measuring && fixture.value("check_targeted_strafe", false)) {
+            const Player* player = GET_PLAYER(play);
+            const Actor* target = !std::strcmp(NativeSimTest_PlayerActionName(GET_PLAYER(play)), "Player_Action_8084193C")
+                ? player->focusActor : nullptr;
+            if (target && target == strafe.target) {
+                const float speedChange = player->linearVelocity - strafe.speed;
+                strafe.maxAcceleration = std::max(strafe.maxAcceleration, speedChange);
+                strafe.maxBrake = std::max(strafe.maxBrake, -speedChange);
+                strafe.maxBlendStep = std::max(strafe.maxBlendStep, std::abs(player->unk_870 - strafe.blend));
+                ++strafe.samples;
+            }
+            strafe.target = target;
+            strafe.speed = player->linearVelocity;
+            strafe.blend = player->unk_870;
+        }
+    }
     CheckPose(site,GET_PLAYER(play));
     AuditContactSample(site,GET_PLAYER(play));
     if (!measuring || !verbose) return;
@@ -3631,6 +3657,17 @@ extern "C" void NativeSimTest_EndFrame() {
         Fail("canonical QA commit does not match the completed transaction");
     WriteSnapshot();
     if (tick == fixture.at("ticks").get<uint64_t>()) {
+        if (fixture.value("check_targeted_strafe", false)) {
+            const float duration = 20.0f / fixture.value("player_hz", 20);
+            const bool passed = strafe.samples >= 4 && strafe.maxAcceleration >= 1.9f * duration &&
+                strafe.maxAcceleration <= 2.0f * duration + 0.001f && strafe.maxBrake >= 2.9f * duration &&
+                strafe.maxBrake <= 3.0f * duration + 0.001f && strafe.maxBlendStep >= 0.29f * duration &&
+                strafe.maxBlendStep <= 0.3f * duration + 0.001f;
+            std::ofstream file(output / "targeted-strafe.json");
+            file << json{{"passed", passed}, {"samples", strafe.samples}, {"max_acceleration", strafe.maxAcceleration},
+                {"max_brake", strafe.maxBrake}, {"max_blend_step", strafe.maxBlendStep}}.dump() << '\n';
+            if (!passed) Fail("targeted strafe acceleration, braking or blend did not match its elapsed duration");
+        }
         if (fixture.value("check_block_release",false)) {
             const bool passed=blockReleaseRecoilTicks>0 && blockReleaseRecoilTicks<10 &&
                 blockReleaseExited && blockReleaseMovingTicks>=10 && gSaveContext.health==stalfosPlayerHealth;

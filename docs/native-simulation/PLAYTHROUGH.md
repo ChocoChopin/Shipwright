@@ -1,13 +1,11 @@
 # Ordinary playthrough
 
-Latest gameplay build also fixes airborne braking/steering, uphill force, ledge
-yaw and analog escape, following swim/slide, pickup, void and event-clock repairs.
-Focused checks pass; the extended slope reaches a real void transition, while
-its different fine-step trajectory remains documented. The14 named human
-scenarios include the opt-in repeating outdoor Hyrule Field Stalfos duel: high-rate motion,
-animation and contacts, with tactical decisions at20. Human acceptance is pending.
+The current build restores the intended acceleration, braking and animation blend
+rate while strafing in lock-on. The repeating outdoor Stalfos duel is available
+for trying this in motion. The earlier attached-limb flashing fix was confirmed
+in play. See TESTING.md for automated coverage of strafe and block release.
 The tested executable SHA256 is
-`11de46ee5f08e442cc28406ccceb9db9fed5d6297840809545c69897f8b48d82`.
+`9ed2f98cb152aeba4b8d9ed5e14291d0cef645094f76c9b52f67b201b557e70e`.
 The launcher uses this existing current executable; it does not select a copy
 from an older test folder. Build and gameplay coverage: [TESTING.md](TESTING.md).
 Remaining review: [COMPATIBILITY_REVIEW.md](COMPATIBILITY_REVIEW.md).
@@ -58,7 +56,7 @@ That is historical reference identity, not the current build. To enforce the
 current tested executable's identity, optionally add:
 
 ```powershell
---expected-sha256 a8bad7f202a3d2c5185d6bae7a9751eb662a493fd58e4a680f48dd54e45c84f5
+--expected-sha256 9ed2f98cb152aeba4b8d9ed5e14291d0cef645094f76c9b52f67b201b557e70e
 ```
 
 Launching writes a compact `build/playthrough/launch.json` receipt including the

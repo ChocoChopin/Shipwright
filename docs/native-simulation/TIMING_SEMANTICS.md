@@ -1,5 +1,17 @@
 # Temporal semantics and mathematical contracts
 
+## Locked-on strafe (2026-11-29)
+
+`Player_Action_8084193C` changes stored speed by up to 2 units when accelerating
+and 3 when braking per legacy 50 ms update. The Player step adapters apply that
+budget over elapsed time. Reversal still snaps travel yaw once speed reaches zero.
+Ordinary travel yaw uses the existing fractional angle filter with the legacy
+effective proportional gain. Its remainder belongs to Player yaw and clears on
+action or scheduler-scope changes. `func_80840138` uses the same elapsed fraction
+for its 0.3-per-update left/right pose blend. The 20 Hz path keeps its original
+arithmetic and thresholds. The targeted strafe reversal fixtures measure the
+acceleration, braking and blend sampled during the locked-on strafe action.
+
 ## Targeted block release (2026-10-31)
 
 Player_Action_808435C4 owns shield recoil. At fine cadence, releasing R can move

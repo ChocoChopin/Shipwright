@@ -8159,7 +8159,8 @@ void func_80840138(Player* this, f32 arg1, s16 arg2) {
         }
     }
 
-    Math_StepToF(&this->unk_870, this->unk_874, 0.3f);
+    const unsigned quanta = PlayerTemporal_HighStepQuanta(this);
+    Math_StepToF(&this->unk_870, this->unk_874, quanta ? 0.3f * ((f32)quanta / 6.0f) : 0.3f);
 }
 
 void func_808401B0(PlayState* play, Player* this) {
@@ -8836,15 +8837,20 @@ void Player_Action_8084193C(Player* this, PlayState* play) {
         temp3 = ABS(temp2);
 
         if (temp3 > 0x4000) {
-            if (Math_StepToF(&this->linearVelocity, 0.0f, 3.0f) != 0) {
+            if (Player_StepSpeed(this, 0.0f, 3.0f)) {
                 this->yaw = yawTarget;
             }
             return;
         }
 
         speedTarget *= 0.9f;
-        Math_AsymStepToF(&this->linearVelocity, speedTarget, 2.0f, 3.0f);
-        Math_ScaledStepToS(&this->yaw, yawTarget, temp3 * 0.1f);
+        Player_AsymStepSpeed(this, speedTarget, 2.0f, 3.0f);
+        const f32 yawGain = 0.1f * (R_UPDATE_RATE * 0.5f);
+        if (PlayerTemporal_HighStepQuanta(this) && yawGain > 0.0f && yawGain < 1.0f) {
+            PlayerTemporal_SmoothAngle(this, &this->yaw, yawTarget, yawGain, 0.0f, 32767.0f, 0);
+        } else {
+            Math_ScaledStepToS(&this->yaw, yawTarget, temp3 * 0.1f);
+        }
     }
 }
 

@@ -1,5 +1,25 @@
 # Deterministic simulation testing contract and design
 
+## Locked-on strafe reversal (2026-11-29)
+
+Base `7495c5449` with unchanged dependencies. Build and run provenance is in
+`build/targeted-strafe-20261129/`. The executable SHA256 is
+`9ed2f98cb152aeba4b8d9ed5e14291d0cef645094f76c9b52f67b201b557e70e`.
+
+The first probe exited with an assertion because its post-block strafe lacked a
+hostile lock. The final reversal fixtures acquire a real Stalfos at 180 units and
+reverse the stick while locked on. They passed at 20 and 120 Hz with 14 and 87
+consecutive strafe observations respectively. The largest one-step changes in
+speed were 2/3 (acceleration/brake) at 20 Hz and 0.3333/0.5 at 120 Hz. The largest
+pose blend changes were 0.30 and 0.05. The test checks these limits in the engine.
+
+The existing block-release fixtures also passed at both rates. The 20 Hz run's
+61-checkpoint sequence hash exactly matched the retained `7495c5449` receipt.
+All 160 Python tests passed. The refreshed source inventory found all 429 actor
+entries with no missing sources. The duel launcher verified the executable and
+prepared its assets. This pass has no attended motion check. The initial failed
+probe and its asset hardlinks are retained. No new native crash occurred.
+
 ## Targeted block-and-release control recovery (2026-10-31)
 
 Basefa693a469; dependencies unchanged. Evidence `build/block-release-20261031/`.
