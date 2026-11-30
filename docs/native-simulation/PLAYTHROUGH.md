@@ -1,11 +1,10 @@
 # Ordinary playthrough
 
-The current build restores the intended acceleration, braking and animation blend
-rate while strafing in lock-on. The repeating outdoor Stalfos duel is available
-for trying this in motion. The earlier attached-limb flashing fix was confirmed
-in play. See TESTING.md for automated coverage of strafe and block release.
+The current build preserves the original minimum hold after collecting a heart
+container. The previous locked-on strafe and shield recoil fixes are included.
+See TESTING.md for the reward, strafe and block-release coverage.
 The tested executable SHA256 is
-`9ed2f98cb152aeba4b8d9ed5e14291d0cef645094f76c9b52f67b201b557e70e`.
+`edb21d8c946a200e945577eff656ef54853d7f0149eb9442445674d11e5bd224`.
 The launcher uses this existing current executable; it does not select a copy
 from an older test folder. Build and gameplay coverage: [TESTING.md](TESTING.md).
 Remaining review: [COMPATIBILITY_REVIEW.md](COMPATIBILITY_REVIEW.md).
@@ -56,7 +55,7 @@ That is historical reference identity, not the current build. To enforce the
 current tested executable's identity, optionally add:
 
 ```powershell
---expected-sha256 9ed2f98cb152aeba4b8d9ed5e14291d0cef645094f76c9b52f67b201b557e70e
+--expected-sha256 edb21d8c946a200e945577eff656ef54853d7f0149eb9442445674d11e5bd224
 ```
 
 Launching writes a compact `build/playthrough/launch.json` receipt including the

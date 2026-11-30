@@ -1,5 +1,24 @@
 # Deterministic simulation testing contract and design
 
+## Heart container progression (2026-11-29)
+
+Base `144f79611` with unchanged dependencies. Build, inventory and run receipts
+are in `build/heart-reward-20261129/`. The executable SHA256 is
+`edb21d8c946a200e945577eff656ef54853d7f0149eb9442445674d11e5bd224`.
+
+The two fixtures spawn a real `Item_B_Heart` over settled Link. The original
+offer, collection, textbox, and exit paths run in the engine. One run each at
+20 and 120 Hz confirmed 19 world decrements, one 16-unit capacity gain, the
+collectible flag, and exit from the get-item action after dismissing the textbox.
+The 120 Hz run observed 93 intervening Player steps with the timer held.
+
+The first reference probe ended while the item text was still typing and exited
+with an assertion. Its boundary samples are retained. The successful fixture
+waits for natural text reveal before dismissing it with ordinary A inputs. All
+160 Python tooling tests passed, the inventory found all 429 actor entries, and
+the normal playthrough launcher verified the build and assets in prepare-only
+mode. No native crash occurred. Chest variants remain separate coverage.
+
 ## Locked-on strafe reversal (2026-11-29)
 
 Base `7495c5449` with unchanged dependencies. Build and run provenance is in

@@ -1,5 +1,11 @@
 # Native simulation conversion ledger
 
+## Heart container progression (2026-11-29)
+
+Keep the minimum get-item hold on the world clock. The real heart-container
+pickup fixtures cover the reward, collectible flag and exit from Link's item
+action after message dismissal. See TIMING_SEMANTICS.md and TESTING.md.
+
 ## Locked-on strafe (2026-11-29)
 
 Convert the strafe action's velocity approach, reversal braking and travel-yaw

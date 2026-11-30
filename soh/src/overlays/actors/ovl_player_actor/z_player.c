@@ -14534,7 +14534,8 @@ void Player_Action_8084E6D4(Player* this, PlayState* play) {
 
     if (LinkAnimation_Update(play, &this->skelAnime)) {
         if (this->av2.actionVar2 != 0) {
-            if (this->av2.actionVar2 >= 2) {
+            // Values above 1 count world updates. Value 1 remains the ready phase.
+            if (this->av2.actionVar2 >= 2 && PlayerTemporal_WorldOpportunity(this)) {
                 this->av2.actionVar2--;
             }
 

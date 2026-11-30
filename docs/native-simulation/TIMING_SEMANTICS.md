@@ -1,5 +1,16 @@
 # Temporal semantics and mathematical contracts
 
+## Heart container reward hold (2026-11-29)
+
+`Player_Action_8084E6D4` uses `av2.actionVar2` for both the reward phase and its
+minimum hold. Values above 1 count remaining world opportunities after the
+animation reaches its endpoint. Value 1 permits exit once the message and health
+refill conditions allow it. The heart container starts at 20 and takes 19 world
+decrements to reach 1. The counter resets on action entry. Player animation and
+the existing item and message handoffs retain their clocks. Original 20 Hz
+already supplies one world opportunity per update. The heart-container fixtures
+exercise pickup through the real actor offer and check the counter and reward.
+
 ## Locked-on strafe (2026-11-29)
 
 `Player_Action_8084193C` changes stored speed by up to 2 units when accelerating

@@ -746,6 +746,8 @@ struct ActionClockChecks {
     int attachment = 0;
     bool attached = false;
     uint64_t alignmentSamples = 0;
+    int initialHeartCapacity = 0;
+    bool heartAnimationEnded = false;
 } actionClockChecks;
 
 const char* ClockAction(const std::string& kind) {
@@ -754,6 +756,7 @@ const char* ClockAction(const std::string& kind) {
     if (kind == "heavy") return "Player_Action_80846120";
     if (kind == "lift") return "Player_Action_80846050";
     if (kind == "void") return "Player_Action_8084F88C";
+    if (kind == "heart") return "Player_Action_8084E6D4";
     return "Player_Action_80846408";
 }
 
@@ -773,6 +776,12 @@ void SetupActionClocks() {
         p->stateFlags1 |= PLAYER_STATE1_FLOOR_DISABLED;
         gPlayState->nextEntranceIndex = gSaveContext.entranceIndex;
         if (!func_80838FB8(gPlayState,p)) Fail("void transition handoff failed");
+    } else if (c.kind == "heart") {
+        c.initialHeartCapacity = gSaveContext.healthCapacity;
+        const auto& pos = p->actor.world.pos;
+        if (Flags_GetCollectible(gPlayState, 0x1F) ||
+            !Actor_Spawn(&gPlayState->actorCtx, gPlayState, ACTOR_ITEM_B_HEART, pos.x, pos.y, pos.z, 0, 0, 0, 0))
+            Fail("heart container fixture could not spawn an uncollected reward");
     } else {
         const bool heavy = c.kind == "heavy";
         Inventory_ChangeUpgrade(UPG_STRENGTH,(heavy || c.kind=="lift") ? 3 : 0);
@@ -827,6 +836,7 @@ void ObserveActionClocks(const char* site, PlayState* play) {
         c.attachment = p->unk_3BC.y; c.attached = p->heldActor != nullptr;
         c.timer = c.kind == "gallery" ? play->shootingGalleryStatus : p->av2.actionVar2;
         c.frame = p->skelAnime.curFrame; c.speed = p->skelAnime.playSpeed; c.length = p->skelAnime.animLength;
+        c.heartAnimationEnded = c.kind == "heart" && c.frame == p->skelAnime.endFrame;
         c.manual = c.kind == "fishing" && c.active && c.timer && (p->unk_858 || p->unk_85C);
         return;
     }
@@ -853,6 +863,11 @@ void ObserveActionClocks(const char* site, PlayState* play) {
         } else if (c.kind == "gallery" && c.timer < 0) {
             require(play->shootingGalleryStatus == c.timer + int(c.world),"gallery closing skipped world opportunity");
             if (c.world) ++c.changes; else ++c.held;
+        } else if (c.heartAnimationEnded && c.timer >= 2) {
+            const int expected = c.timer - int(c.world);
+            require(active() ? p->av2.actionVar2 == expected : expected == 1,
+                    "heart container hold must spend one count per world update");
+            if (c.world) ++c.changes; else ++c.held;
         } else if ((c.kind == "carry" && c.timer > 0) || (c.kind == "heavy" && c.timer > 0)) {
             if (PlayerTemporal_Observe().high) ++c.highWaitSamples;
             const bool remains = active();
@@ -873,12 +888,23 @@ void ObserveActionClocks(const char* site, PlayState* play) {
 void FinishActionClocks() {
     const auto& c = actionClockChecks;
     if (c.kind.empty()) return;
-    const bool pass = c.entered && !c.open && (c.kind == "fishing" ? c.manualSamples >= 30 :
+    const bool heart = c.kind == "heart";
+    const int expectedChanges = c.kind == "gallery" ? 2 : c.kind == "carry" ? 15 : c.kind == "void" ? 10 : heart ? 19 : 21;
+    bool pass = c.entered && !c.open && (c.kind == "fishing" ? c.manualSamples >= 30 :
         c.kind == "lift" ? c.finished && c.alignmentSamples>0 :
-        c.finished && c.changes == (c.kind == "gallery" ? 2 : c.kind == "carry" ? 15 : c.kind=="void" ? 10 : 21));
+        c.finished && c.changes == expectedChanges);
     json report = {{"status",pass ? "pass" : "fail"},{"kind",c.kind},{"entered",c.entered},
         {"finished",c.finished},{"world_changes",c.changes},{"held_steps",c.held},
         {"manual_samples",c.manualSamples},{"high_wait_samples",c.highWaitSamples},{"alignment_samples",c.alignmentSamples}};
+    if (heart) {
+        const int capacityGain = gSaveContext.healthCapacity - c.initialHeartCapacity;
+        const bool collected = Flags_GetCollectible(gPlayState, 0x1F);
+        const bool released = !(GET_PLAYER(gPlayState)->stateFlags1 & PLAYER_STATE1_GETTING_ITEM);
+        pass = pass && capacityGain == 16 && collected && released &&
+            (fixture.value("player_hz", 20) == 20 || c.held > 0);
+        report.update({{"status", pass ? "pass" : "fail"}, {"capacity_gain", capacityGain},
+                       {"collectible_flag", collected}, {"controls_released", released}});
+    }
     { std::ofstream f(output / "action-clock.json"); f << report.dump(2) << '\n'; }
     if (!pass) Fail("action clock coverage incomplete: " + report.dump());
 }
@@ -3335,7 +3361,8 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
         }
         if (fixture.contains("test_action_clock")) {
             const auto kind = fixture.at("test_action_clock").get<std::string>();
-            if ((kind != "fishing" && kind != "gallery" && kind != "carry" && kind != "heavy" && kind != "lift" && kind != "void") ||
+            if ((kind != "fishing" && kind != "gallery" && kind != "carry" && kind != "heavy" && kind != "lift" &&
+                 kind != "void" && kind != "heart") ||
                 performanceOnly || !fixture.value("observe_player_state",false) || (playerHz != 20 && playerHz != 120))
                 throw std::runtime_error("action clock fixture requires observed Player20/120 and a known action");
         }
