@@ -4,7 +4,7 @@ The current build preserves the original minimum hold after collecting a heart
 container. The previous locked-on strafe and shield recoil fixes are included.
 See TESTING.md for the reward, strafe and block-release coverage.
 The tested executable SHA256 is
-`edb21d8c946a200e945577eff656ef54853d7f0149eb9442445674d11e5bd224`.
+`b9768b88fb8f667ed974ac66933a97a3c0322c125a0733d5953a92975301362f`.
 The launcher uses this existing current executable; it does not select a copy
 from an older test folder. Build and gameplay coverage: [TESTING.md](TESTING.md).
 Remaining review: [COMPATIBILITY_REVIEW.md](COMPATIBILITY_REVIEW.md).
@@ -55,7 +55,7 @@ That is historical reference identity, not the current build. To enforce the
 current tested executable's identity, optionally add:
 
 ```powershell
---expected-sha256 edb21d8c946a200e945577eff656ef54853d7f0149eb9442445674d11e5bd224
+--expected-sha256 b9768b88fb8f667ed974ac66933a97a3c0322c125a0733d5953a92975301362f
 ```
 
 Launching writes a compact `build/playthrough/launch.json` receipt including the

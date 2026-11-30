@@ -1,5 +1,12 @@
 # Native simulation conversion ledger
 
+## Dungeon progression and ocarina coverage (2026-11-29)
+
+Checklist items 42–43 gain native checks for a small chest, an authored unlocked
+shutter, ocarina cancellation and the Sun’s Song world effect. The test oracle
+recognizes the shutter's walking blend and closing cutscene handoff. See
+TESTING.md and COMPATIBILITY_REVIEW.md for variant limits and the failed probes.
+
 ## Heart container progression (2026-11-29)
 
 Keep the minimum get-item hold on the world clock. The real heart-container

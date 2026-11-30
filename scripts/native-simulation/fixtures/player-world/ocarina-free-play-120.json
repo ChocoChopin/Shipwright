@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "id": "ocarina-free-play-120",
+  "category": "player-world",
+  "description": "Equip the Fairy Ocarina on C-left, enter free play, cancel, and walk away",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "require_player_hz": true,
+  "ticks": 65,
+  "seed": 1314083889,
+  "entrance": 205,
+  "age": 0,
+  "setup_ticks": 100,
+  "initial_player_setup_frame": 80,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "initial_player": {
+    "pos": [
+      -10,
+      0,
+      1200
+    ],
+    "yaw": -32768
+  },
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 7,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 2,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 13,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 187,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 16384,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 193,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 264,
+      "time_den": 120,
+      "sequence": 5,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 60
+    },
+    {
+      "time_num": 330,
+      "time_den": 120,
+      "sequence": 6,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.gameplay_frames",
+      "amount": 65
+    },
+    {
+      "kind": "ever_bits",
+      "field": "global.ocarina_mode",
+      "mask": 1
+    },
+    {
+      "kind": "ever_bits",
+      "field": "global.ocarina_mode",
+      "mask": 4
+    },
+    {
+      "kind": "distance",
+      "field": "player.position",
+      "minimum": 30
+    }
+  ],
+  "setup_aim_item": 7,
+  "observe_action_transitions": true
+}

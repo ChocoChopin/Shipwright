@@ -1,5 +1,33 @@
 # Deterministic simulation testing contract and design
 
+## Checklist items 42–43, dungeon progression and ocarina (2026-11-29)
+
+Base `84526afa4`, unchanged dependencies. The final executable SHA256 is
+`b9768b88fb8f667ed974ac66933a97a3c0322c125a0733d5953a92975301362f`.
+Build and run provenance is in `build/dungeon-progression-20261129/`.
+
+Seven focused cases passed across the incremental builds:
+
+- Small EnBox red-rupee chest at 20 and 120 Hz. The offer settles first. The
+  same A pulse starts opening at q24 and q19 respectively. Each case uses the
+  short opening animation, sets its treasure flag, credits 20 rupees, closes
+  the textbox and exits the item action.
+- Authored Dodongo’s Cavern shutter at 20 and 120 Hz. A is accepted at q24 and
+  q19. The shutter rises 200 units, Link crosses from room 0 into room 5, the
+  previous room unloads, and Link regains control.
+- Fairy Ocarina free play and B cancel at 20 and 120 Hz. Both enter free play,
+  cancel, and resume movement using normal input. A separate 120 Hz case plays
+  the Sun’s Song and observes a 16,620-unit world clock span and return to idle.
+
+Earlier exit-2 receipts preserve the initial unsettled chest offer, unsuitable
+shutter placements, and animation-verifier failures. The verifier now checks
+the stored frame hold only during the moving shutter blend and the handoff into
+its closing cutscene. Stationary exit animation still advances normally. The
+final binary reruns the affected 120 Hz shutter case. The production gameplay
+paths were exercised as written. No native crash occurred. All 160 Python tests
+passed and the final inventory accounts for all 429 actor entries. Visible
+item/camera alignment, large or locked variants and warp songs remain open.
+
 ## Heart container progression (2026-11-29)
 
 Base `144f79611` with unchanged dependencies. Build, inventory and run receipts

@@ -1,6 +1,7 @@
 # Player120 compatibility review
 
-Reviewed 2026-10-30 against gameplay checkpoint `4c16f238e` (based on `8dbb8a1d9`).
+Initial review 2026-10-30 against gameplay checkpoint `4c16f238e` (based on
+`8dbb8a1d9`). Entries are updated as focused checks finish.
 This is the working review list requested by the user, not a qualification
 certificate. All48 entries below have an ownership/evidence review. Detailed
 source inspection was concentrated on the unconverted action paths and their
@@ -42,7 +43,7 @@ instead of brittle line numbers. Existing evidence is linked from
 
 | ID | Reviewed area and source owner | Finding / remaining check |
 | --- | --- | --- |
-|11|Idle/walk/run/turn/target movement: Player movement helpers, `PlayerTemporal_AdvanceMotion`|H/E accepted responsive control. Keep input at120; preserve continuous gain/caps. Remaining action-specific braking is not covered merely by the shared integrator.|
+|11|Idle/walk/run/turn/target movement: Player movement helpers, `PlayerTemporal_AdvanceMotion`|H/E accepted responsive control. E locked-on strafe acceleration, reversal braking and pose blend now match elapsed time. Check other action-specific movement separately.|
 |12|Roll, sidehop, backflip, jump attack: action/landing branches and animation markers|E shared air braking/steering now uses duration adapters; real fall/landing20/120 checks pass (15/91 samples). S other roll/hop/jump-attack branches still need braking/recovery/cancel checks; do not scale impulses or positional corrections blindly.|
 |13|Falls, autojump, land, fall damage: scene collision and hit-response setup|E basic motion/small hit only. Check low/high ledges, fall stun, hard landing and water landing. Injury and state-transition thresholds are not generic velocity scaling.|
 |14|Static walls, corners and slopes: `Player_ProcessSceneCollision`, `PlayerContact_ResolveBlockingBody`|H/E wall/body examples. Check acute corners, low ceilings and running diagonally into geometry. Continuous constraint correction must not reapply reciprocal world impulses.|
@@ -57,10 +58,10 @@ instead of brittle line numbers. Existing evidence is linked from
 
 | ID | Reviewed area and source owner | Finding / remaining check |
 | --- | --- | --- |
-|21|Sword slashes/combo/thrust: melee window, animation end/marker adapter, pose history|H/E basic/combo/targeted thrust and signs. Check jump/crouch slashes, adult heavy sword, wall bounce, moving/armored target. Warm-up and sweep dedup remain required.|
+|21|Sword slashes/combo/thrust: melee window, animation end/marker adapter, pose history|H/E basic/combo/targeted thrust and signs. E hostile-target horizontal slash retains its original recovery interval, with a visual transition back to stance. Check jump/crouch slashes, adult heavy sword and wall bounce.|
 |22|Spin wind-up/release/magic: spin action and charge adapter|H/E adult standing boundaries fixed and accepted. Check quick-spin, moving entry, child charge, low/no magic and interruption; do not infer those from full-charge success.|
-|23|Shield/deflection: `PlayerContact_RegisterShield`, `Player_UpdateShieldCollider`|E geometry/order; H ordinary play only. AC-before-AT registration remains unique. Check actual hostile block, projectile reflection and Mirror Shield; existing shield fixture does not prove parry behavior.|
-|24|Enemy contact/attack damage: `ConsumeWorldSweeps`, world CollisionCheck|E generic shape bridge, grass/sign/body examples. World target response stays20. Check a mobile enemy, hard shield, multi-part actor, repeated attacks and culling/destruction; no every-enemy claim.|
+|23|Shield/deflection: `PlayerContact_RegisterShield`, `Player_UpdateShieldCollider`|E geometry/order and real Stalfos held block and immediate release. The release test verifies movement returns without damage. Check projectile reflection and Mirror Shield.|
+|24|Enemy contact/attack damage: `ConsumeWorldSweeps`, world CollisionCheck|E grass/sign/body and one Stalfos encounter, including attack, block, counter and arena replacement. Other enemies, multipart actors and unusual damage types remain open.|
 |25|Small/large knockback and invulnerability: `func_80837C0C`, `8084377C`, common timers|E new small-hit countdown20/120 fixed; body/status timers world-owned. Check actual enemy contact and large knockback separately. Small-hit fixture calls the real public request but is not an enemy encounter.|
 |26|Fire and electric visual status: `Player_UpdateBodyBurn/BodyShock`|E prior status-cadence checks; durations/RNG/damage opportunities remain world-owned. This does **not** validate the electric action below. Check real ignition, water extinguish and equipment loss.|
 |27|Frozen and electrified actions: `8084FB10`, `8084FBF4`, `func_80832594`|E repaired passive waits/damage; real damage-entry20/120 checks pass. Freeze96 passive opportunities, one fresh A bonus,19 damage pulses; electric20 recovery opportunities. Analog freeze20/120 now matches35 points and q372 ice break; fresh A remains q31 at120. Actual enemy hits remain checks.|
@@ -88,8 +89,8 @@ instead of brittle line numbers. Existing evidence is linked from
 | ID | Reviewed area and source owner | Finding / remaining check |
 | --- | --- | --- |
 |41|NPC/sign/message/mount A edges: talk closure, mount/early offer sidecars, world input retention|H/E latest NPC/closure/mount regression passes. Check moving NPC, choice, cancellation and simultaneous nearby offers. Keep single-consumption edges and world message ownership.|
-|42|Doors/chests/get-item: EnDoor/DoorShutter, `8084E6D4`, item-parent handoff|E real locked EnDoor timing/key/switch fixed. The minimum get-item hold uses world timing, with a real heart container fixture for reward and control return. Check shutters, chest variants and item presentation.|
-|43|Ocarina/song handoff: `8084E3C4`, message/ocarina update|S world message/audio owns song recognition; Player animation adapter owns pose. Check enter/cancel/play, song-triggered actor and warp; fresh C-input does not prove song completion.|
+|42|Doors/chests/get-item: EnDoor/DoorShutter, `8084E6D4`, item-parent handoff|E locked handle door timing/key/switch, heart container hold, small chest reward and control return, and unlocked Dodongo’s Cavern shutter from room 0 to 5. Small chest and shutter accept an intermediate A edge at 120 Hz. Large chests, locked or boss shutters, and item presentation remain open.|
+|43|Ocarina/song handoff: `8084E3C4`, message/ocarina update|E real C-left enters Fairy Ocarina free play, B cancels, and Link moves afterward at 20 and 120 Hz. E Sun’s Song recognition, world clock effect and exit at 120 Hz. Song-triggered actors and warp songs remain open.|
 |44|Warps/voids/cutscenes: `WaitForCutscene`, `8084F698/F710/F88C`, cue dispatch|E void waits now retain ten world opportunities;20/120 checks pass. Source inspection finds warp-song/Farore return draw=NULL suspends high steps, so their raw waits are not automatically high-rate defects. World cue frames must not be replayed as six logical events. Test representative entry/exit, not every story movie.|
 |45|Pause/equipment/save-load/scene transitions: lifecycle invalidation, input mask, playthrough launcher|S/E historical pause/core and isolated-launch checks; new ordinary startup passes. Check equip mid-action, reload, room changes and retained attachment/offer invalidation. No personal saves used by fixtures.|
 |46|Pickups, shops and environmental switches: Actor offers, world response|S generic bridge is only infrastructure. Check pickup once, buy/pay once, floor switch persistence and item-triggered switch. Beehive `ObjComb_Wait` deliberately shakes for damage mask0x4001F866 and breaks for other accepted hits: reported failure needs exact weapon/hit, not an assumption that all hits break it.|
@@ -120,10 +121,8 @@ No full-game completion is claimed.
 [PLAYTEST_ITINERARY.md](PLAYTEST_ITINERARY.md) turns remaining experience checks
 into short sessions; it does not ask the user to rediscover these known code gaps.
 
-Fourteen named direct-boot gameplay scenarios are now prepared with
-age/equipment/position, action/expected-result checklists and explicit verified
-versus pending setup status. The single actual high-rate Stalfos experiment is
-implemented in the Forest Temple upper bow-room arena: movement/animation/
-contact120, original tactical choice/reaction cadence. See STALFOS120.md and
-TESTING.md for exact scope and engine evidence. Human duel acceptance is next;
-this does not qualify other enemies or the whole game.
+Fourteen named direct-boot gameplay scenarios provide age, equipment, position
+and expected results. The single high-rate Stalfos experiment uses a repeating
+outdoor duel for hands-on checks and the Forest Temple for focused engine checks.
+The user confirmed the attached-limb flashing fix. See STALFOS120.md and
+TESTING.md for evidence and remaining variants.

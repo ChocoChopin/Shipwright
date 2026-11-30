@@ -23,6 +23,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
+#include <limits>
 #include <map>
 #include <memory>
 #include <sstream>
@@ -45,6 +46,8 @@ extern EffectSsInfo sEffectSsInfo;
 #include "message_data_textbox_types.h"
 #include "overlays/actors/ovl_En_Kanban/z_en_kanban.h"
 #include "overlays/actors/ovl_En_Bom/z_en_bom.h"
+#include "overlays/actors/ovl_En_Box/z_en_box.h"
+#include "overlays/actors/ovl_Door_Shutter/z_door_shutter.h"
 #include "overlays/actors/ovl_En_Horse/z_en_horse.h"
 #include "overlays/actors/ovl_En_Test/z_en_test.h"
 void EnTest_SetupSlashDown(EnTest*);
@@ -64,6 +67,8 @@ void func_80837B9C(Player* player, PlayState* play);
 void func_8083C0E8(Player* player, PlayState* play);
 void Player_SetupRoll(Player* player, PlayState* play);
 void func_80864158(EnTest* enemy, f32 speed);
+void DoorShutter_Idle(DoorShutter* door, PlayState* play);
+void DoorShutter_UnbarredCheckSwitchFlag(DoorShutter* door, PlayState* play);
 s32 func_80838FB8(PlayState* play, Player* player);
 }
 
@@ -75,6 +80,16 @@ json stalfosFrames=json::array();
 json rollFrames=json::array();
 unsigned blockReleaseRecoilTicks=0, blockReleaseMovingTicks=0;
 bool blockReleaseExited=false;
+struct DungeonProgressionCheck {
+    Actor* actor = nullptr;
+    std::string kind;
+    int sourceRoom = -1;
+    int destinationRoom = -1;
+    uint64_t acceptedQ = UINT64_MAX;
+    float shutterRise = 0.0f;
+    int chestStart = 0;
+} dungeonProgression;
+constexpr int ProgressionChestFlag = 31;
 struct StrafeObservation {
     const Actor* target = nullptr;
     float speed = 0.0f;
@@ -2220,7 +2235,135 @@ void WriteSnapshot() {
         if (!temporalSnapshots) Fail("temporal diagnostic write failed");
     }
 }
+void PlaceAtProgressionShutter(PlayState* play) {
+    auto& check = dungeonProgression;
+    auto* player = GET_PLAYER(play);
+    float nearest = std::numeric_limits<float>::max();
+    s16 facing = 0;
+    Vec3f placement{};
+    check.sourceRoom = play->roomCtx.curRoom.num;
+    for (auto* actor = play->actorCtx.actorLists[ACTORCAT_DOOR].head; actor; actor = actor->next) {
+        if (actor->id != ACTOR_DOOR_SHUTTER || !actor->update || !actor->draw) continue;
+        auto* door = reinterpret_cast<DoorShutter*>(actor);
+        if (door->unlockTimer != 0 || door->barsClosedAmount != 0.0f || door->doorType == SHUTTER_BOSS ||
+            (door->actionFunc != DoorShutter_Idle && door->actionFunc != DoorShutter_UnbarredCheckSwitchFlag)) continue;
+        const auto& transition = play->transiActorCtx.list[GET_TRANSITION_ACTOR_INDEX(actor)];
+        const bool onPositiveSide = transition.sides[1].room == check.sourceRoom;
+        if (!onPositiveSide && transition.sides[0].room != check.sourceRoom) continue;
+        const int destination = transition.sides[onPositiveSide ? 0 : 1].room;
+        if (destination < 0 || destination == check.sourceRoom) continue;
+        const float distance = Math_Vec3f_DistXYZ(&player->actor.world.pos, &actor->world.pos);
+        if (distance >= nearest) continue;
+        const s16 yaw = actor->shape.rot.y;
+        const float offset = onPositiveSide ? 36.0f : -36.0f;
+        Vec3f floorProbe = actor->world.pos;
+        floorProbe.x += offset * Math_SinS(yaw);
+        floorProbe.z += offset * Math_CosS(yaw);
+        floorProbe.y += 20.0f;
+        CollisionPoly* floorPoly = nullptr;
+        s32 bgId = BGCHECK_SCENE;
+        const float floor = BgCheck_EntityRaycastFloor5(play, &play->colCtx, &floorPoly, &bgId, &player->actor, &floorProbe);
+        if (!floorPoly || bgId != BGCHECK_SCENE || std::abs(floor - actor->world.pos.y) >= 10.0f) continue;
+        nearest = distance;
+        check.actor = actor;
+        check.destinationRoom = destination;
+        placement = {floorProbe.x, floor, floorProbe.z};
+        facing = onPositiveSide ? yaw - 0x8000 : yaw;
+    }
+    if (!check.actor) Fail("no unlocked dungeon shutter connects the starting room to another room");
+    player->actor.world.pos = player->actor.prevPos = player->actor.home.pos = placement;
+    player->yaw = player->actor.shape.rot.y = player->actor.world.rot.y = facing;
+    Camera_InitPlayerSettings(GET_ACTIVE_CAM(play), player);
+}
+
+void SpawnProgressionChest(PlayState* play) {
+    auto& check = dungeonProgression;
+    auto* player = GET_PLAYER(play);
+    if (Flags_GetTreasure(play, ProgressionChestFlag)) Fail("fixture chest already collected");
+    const auto& pos = player->actor.world.pos;
+    const auto yaw = player->actor.shape.rot.y;
+    check.actor = Actor_Spawn(&play->actorCtx, play, ACTOR_EN_BOX, pos.x + 38.0f * Math_SinS(yaw), pos.y,
+        pos.z + 38.0f * Math_CosS(yaw), 0, yaw, 0, ENBOX_PARAMS(ENBOX_TYPE_SMALL, GI_RUPEE_RED, ProgressionChestFlag));
+    if (!check.actor) Fail("fixture chest did not spawn");
+}
+
+void SetupDungeonProgression(PlayState* play) {
+    auto& check = dungeonProgression;
+    check.kind = fixture.value("test_dungeon_progression", std::string());
+    if (check.kind.empty()) return;
+    auto* player = GET_PLAYER(play);
+    if (check.kind == "shutter") {
+        Vec3f relative{};
+        Actor_WorldToActorCoords(check.actor, &relative, &player->actor.world.pos);
+        if (player->doorActor != check.actor || player->doorType != PLAYER_DOORTYPE_SLIDING ||
+            player->doorTimer != 0 || Player_InCsMode(play)) {
+            Fail("fixture did not settle at authored shutter: " + json{{"relative", {relative.x, relative.y, relative.z}},
+                {"door_type", player->doorType}, {"door_timer", player->doorTimer}, {"in_cs", Player_InCsMode(play)},
+                {"transition", GET_TRANSITION_ACTOR_INDEX(check.actor)}, {"room", play->roomCtx.curRoom.num}}.dump());
+        }
+    } else {
+        if (!check.actor || player->interactRangeActor != check.actor || player->getItemId != -GI_RUPEE_RED)
+            Fail("fixture did not settle at the uncollected chest offer");
+        gSaveContext.rupees = 0;
+        gSaveContext.rupeeAccumulator = 0;
+    }
+}
+
+void ObserveDungeonProgressionPlayer(const char* site, PlayState* play) {
+    auto& check = dungeonProgression;
+    if (!measuring || check.kind.empty() || check.acceptedQ != UINT64_MAX) return;
+    const bool world = !std::strcmp(site, "actor.update.end");
+    if (!world && std::strcmp(site, "player_step.end")) return;
+    auto* player = GET_PLAYER(play);
+    if (check.kind == "shutter") {
+        if (std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_80845CA4") ||
+            player->doorActor != check.actor) return;
+    } else {
+        if (!(player->stateFlags1 & PLAYER_STATE1_GETTING_ITEM) || player->interactRangeActor != check.actor) return;
+        check.chestStart = reinterpret_cast<EnBox*>(check.actor)->unk_1F4;
+    }
+    check.acceptedQ = tick * 6 + (world ? 0 : PlayerTemporal_Observe().start % 6);
+}
+
+void ObserveDungeonProgressionBoundary(PlayState* play) {
+    auto& check = dungeonProgression;
+    if (check.kind != "shutter") return;
+    for (auto* actor = play->actorCtx.actorLists[ACTORCAT_DOOR].head; actor; actor = actor->next) {
+        if (actor != check.actor || actor->id != ACTOR_DOOR_SHUTTER || !actor->update) continue;
+        check.shutterRise = std::max(check.shutterRise, actor->world.pos.y - actor->home.pos.y);
+    }
+}
+
+void FinishDungeonProgression(PlayState* play) {
+    const auto& check = dungeonProgression;
+    if (check.kind.empty()) return;
+    const unsigned hz = fixture.value("player_hz", 20);
+    const bool ready = !Player_InCsMode(play) && !(GET_PLAYER(play)->stateFlags1 & PLAYER_STATE1_GETTING_ITEM);
+    bool passed = ready && check.acceptedQ == (hz == 120 ? 19 : 24);
+    json report = {{"kind", check.kind}, {"accepted_q", check.acceptedQ}, {"controls_released", ready}};
+    if (check.kind == "shutter") {
+        passed &= check.shutterRise >= 199.0f && play->roomCtx.curRoom.num == check.destinationRoom &&
+            play->roomCtx.prevRoom.num == -1 && play->roomCtx.status == 0;
+        report.update({{"source_room", check.sourceRoom}, {"expected_room", check.destinationRoom},
+            {"final_room", play->roomCtx.curRoom.num}, {"previous_room", play->roomCtx.prevRoom.num},
+            {"shutter_rise", check.shutterRise}});
+    } else {
+        const bool opened = Flags_GetTreasure(play, ProgressionChestFlag);
+        passed &= check.chestStart == -1 && opened && gSaveContext.rupees == 20 &&
+            gSaveContext.rupeeAccumulator == 0 && Message_GetState(&play->msgCtx) == TEXT_STATE_NONE;
+        report.update({{"opening_trigger", check.chestStart}, {"treasure_flag", opened},
+            {"rupees", gSaveContext.rupees}, {"message_mode", play->msgCtx.msgMode}});
+    }
+    report["passed"] = passed;
+    { std::ofstream file(output / "dungeon-progression.json"); file << report.dump(2) << '\n'; }
+    if (!passed) Fail("dungeon progression incomplete: " + report.dump());
+}
+
 void ApplyInitialPlayer() {
+    if (fixture.value("test_dungeon_progression", std::string()) == "shutter") {
+        PlaceAtProgressionShutter(gPlayState);
+        return;
+    }
     if (fixture.value("test_motion_effect",std::string()) == "scoop") {
         // Bottles scoop while wading, not swimming. Find a real shoreline at18 units depth.
         auto* play=gPlayState; auto* p=GET_PLAYER(play); auto* h=play->colCtx.colHeader;
@@ -2284,8 +2427,10 @@ void ApplyInitialPlayer() {
         player->actor.world.rot.y = player->actor.shape.rot.y = player->yaw;
     }
     if (fixture.value("align_camera", false)) Camera_InitPlayerSettings(GET_ACTIVE_CAM(gPlayState), player);
+    if (fixture.value("test_dungeon_progression", std::string()) == "chest") SpawnProgressionChest(gPlayState);
 }
 void ApplySetup() {
+    SetupDungeonProgression(gPlayState);
     SetupDynaChecks();
     SetupActionClocks();
     SetupMotionEffects();
@@ -2553,12 +2698,24 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
             // func_808401B0 does not advance skelAnime.curFrame after entry.
             const bool heldGuardBlend = a.actionFunc == b.actionFunc && a.av2.actionVar2 == 0 &&
                 !std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_80840450");
+            // The moving shutter walk samples locomotion through unk_868.
+            // The locked wait and stationary exit instead advance skelAnime.
+            const bool heldShutterWalkBlend = a.actionFunc == b.actionFunc && a.av2.actionVar2 != 0 &&
+                a.linearVelocity != 0.0f &&
+                !std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_80845CA4");
+            // The closing shutter can hand control to its surprise cutscene
+            // after Player's world update. That handoff retains the final pose
+            // until the cutscene action initializes its own animation.
+            const bool heldShutterCutsceneHandoff = b.csAction == 2 &&
+                !std::strcmp(NativeSimTest_PlayerActionName(const_cast<Player*>(&a)), "Player_Action_80845CA4") &&
+                !std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_CsAction");
             // Standing shield recoil advances only upperSkelAnime, including
             // the world damage handoff into it and its return to guard.
             const bool heldShieldRecoil =
                 (b.av1.actionVar1 == 0 && !std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_808435C4")) ||
                 (a.av1.actionVar1 == 0 && !std::strcmp(NativeSimTest_PlayerActionName(const_cast<Player*>(&a)), "Player_Action_808435C4"));
-            float expected=(heldFirstPerson || heldFrozen || heldTalkClosing || heldDoorRelease || heldGuardBlend || heldShieldRecoil || (y.mode==2 && x.curFrame==y.endFrame)) ?
+            float expected=(heldFirstPerson || heldFrozen || heldTalkClosing || heldDoorRelease || heldGuardBlend ||
+                heldShutterWalkBlend || heldShutterCutsceneHandoff || heldShieldRecoil || (y.mode==2 && x.curFrame==y.endFrame)) ?
                 x.curFrame : x.curFrame+y.playSpeed*(q*.25f);
             if (y.mode==2 && (expected-y.endFrame)*y.playSpeed>0) expected=y.endFrame;
             else if (expected<0) expected+=y.animLength;
@@ -2815,6 +2972,7 @@ extern "C" void NativeSimTest_PlayerSample(const char* site, PlayState* play) {
     ObserveActionRate(site, play);
     ObserveSpellWait(site, play);
     ObserveActionClocks(site, play);
+    ObserveDungeonProgressionPlayer(site, play);
     ObserveMotionEffects(site, play);
     if (enabled && measuring && fixture.value("stalfos_arena",0)) {
         static uint64_t beforeRng=0;
@@ -2910,6 +3068,7 @@ extern "C" void NativeSimTest_PlayerActorSample(const char* site, PlayState* pla
         ObserveActionRate(site, play);
         ObserveSpellWait(site, play);
         ObserveActionClocks(site, play);
+        ObserveDungeonProgressionPlayer(site, play);
         ObserveMotionEffects(site, play);
         ObservePlayerItemTimer(site, play);
         ObserveDoorLockPlayer(site, play);
@@ -3359,6 +3518,12 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
                 !fixture.value("observe_player_state",false) || (playerHz != 20 && playerHz != 120))
                 throw std::runtime_error("dyna fixture requires observed Player20/120 and push or lift");
         }
+        if (fixture.contains("test_dungeon_progression")) {
+            const auto kind = fixture.at("test_dungeon_progression").get<std::string>();
+            if ((kind != "chest" && kind != "shutter") || !fixture.value("settle_initial_player", false) ||
+                !fixture.value("observe_player_state", false) || performanceOnly || (playerHz != 20 && playerHz != 120))
+                throw std::runtime_error("dungeon progression requires observed Player20/120 and settled placement");
+        }
         if (fixture.contains("test_action_clock")) {
             const auto kind = fixture.at("test_action_clock").get<std::string>();
             if ((kind != "fishing" && kind != "gallery" && kind != "carry" && kind != "heavy" && kind != "lift" &&
@@ -3602,6 +3767,7 @@ extern "C" void NativeSimTest_EndFrame() {
     if (R_UPDATE_RATE != 3 || updateCalls != 1 || drawCalls != 1)
         Fail("fixture left canonical cadence or did not execute exactly one update and CPU draw");
     ObserveDoorLockBoundary(gPlayState);
+    ObserveDungeonProgressionBoundary(gPlayState);
     ObserveLiveIndicators(GET_PLAYER(gPlayState));
     if (fixture.contains("mechanic_case")) {
         const auto* p = GET_PLAYER(gPlayState);
@@ -3783,6 +3949,7 @@ extern "C" void NativeSimTest_EndFrame() {
         }
         FinishPlayerItemTimerChecks();
         FinishDoorLockChecks();
+        FinishDungeonProgression(gPlayState);
         if (performanceOnly) {
             const double fps = frameTiming.intervals * 1000.0 / frameTiming.totalMs;
             const double steadyFps = steadyFrameTiming.intervals * 1000.0 / steadyFrameTiming.totalMs;
