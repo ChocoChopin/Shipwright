@@ -47,6 +47,7 @@ extern EffectSsInfo sEffectSsInfo;
 #include "overlays/actors/ovl_En_Kanban/z_en_kanban.h"
 #include "overlays/actors/ovl_En_Bom/z_en_bom.h"
 #include "overlays/actors/ovl_En_Box/z_en_box.h"
+#include "overlays/actors/ovl_En_Arrow/z_en_arrow.h"
 #include "overlays/actors/ovl_Door_Shutter/z_door_shutter.h"
 #include "overlays/actors/ovl_Demo_Kankyo/z_demo_kankyo.h"
 #include "overlays/actors/ovl_Obj_Switch/z_obj_switch.h"
@@ -104,6 +105,20 @@ struct PickupSwitchCheck {
     unsigned offSwitchTicks = 0;
     unsigned intermediateChecks = 0;
 } pickupSwitch;
+constexpr int ArrowSwitchFlag = 29;
+struct ArrowSwitchCheck {
+    Actor* eye = nullptr;
+    int initialAmmo = 0;
+    unsigned detachedTick = 0;
+    unsigned hitTick = 0;
+    unsigned setTick = 0;
+    unsigned hits = 0;
+    unsigned worldUpdates = 0;
+    bool beforeSwitchUpdate = false;
+    Vec3f flightStart{};
+    Vec3f firstMovement{};
+    bool haveMovement = false;
+} arrowSwitch;
 struct MinuetCheck {
     unsigned promptTick = 0;
     unsigned destinationTick = 0;
@@ -2479,6 +2494,72 @@ void FinishPickupSwitch() {
     if (!passed) Fail("pickup/switch route incomplete: " + report.dump());
 }
 
+void SetupArrowSwitch(PlayState* play) {
+    if (!fixture.contains("arrow_switch_position")) return;
+    if (Flags_GetSwitch(play, ArrowSwitchFlag) || AMMO(ITEM_BOW) < 1) Fail("arrow switch fixture requires an open eye and ammo");
+    const auto& pos = fixture.at("arrow_switch_position");
+    arrowSwitch.eye = Actor_Spawn(&play->actorCtx, play, ACTOR_OBJ_SWITCH, pos.at(0).get<float>(), pos.at(1).get<float>(),
+        pos.at(2).get<float>(), 0, -0x4000, 0, (ArrowSwitchFlag << 8) | OBJSWITCH_TYPE_EYE);
+    if (!arrowSwitch.eye) Fail("arrow switch fixture could not spawn the eye");
+    arrowSwitch.initialAmmo = AMMO(ITEM_BOW);
+}
+
+void ObserveArrowSwitchActor(const char* site, PlayState* play, Actor* actor) {
+    if (!measuring || !arrowSwitch.eye) return;
+    auto& check = arrowSwitch;
+    const auto frame = static_cast<unsigned>(tick + 1);
+    const bool before = std::strcmp(site, "actor.update.begin") == 0;
+    if (actor == check.eye) {
+        const auto* eye = reinterpret_cast<const ObjSwitch*>(actor);
+        const bool set = Flags_GetSwitch(play, ArrowSwitchFlag);
+        if (before) {
+            check.beforeSwitchUpdate = set;
+            const auto& collider = eye->tris.col.base;
+            if ((collider.acFlags & AC_HIT) && collider.ac && collider.ac->id == ACTOR_EN_ARROW &&
+                collider.ac->params == ARROW_NORMAL) {
+                if (!check.hitTick) check.hitTick = frame;
+                ++check.hits;
+            }
+        } else {
+            ++check.worldUpdates;
+            if (!check.beforeSwitchUpdate && set) {
+                if (check.setTick || check.hitTick != frame) Fail("eye latch did not belong to its arrow collision update");
+                check.setTick = frame;
+            }
+        }
+    } else if (!before && actor->id == ACTOR_EN_ARROW && actor->params == ARROW_NORMAL && !actor->parent) {
+        if (!check.detachedTick) {
+            check.detachedTick = frame;
+            check.flightStart = actor->world.pos;
+        } else if (!check.haveMovement && !Equal(check.flightStart, actor->world.pos)) {
+            check.firstMovement = actor->world.pos;
+            check.haveMovement = true;
+        }
+    }
+}
+
+void FinishArrowSwitch(PlayState* play) {
+    const auto& check = arrowSwitch;
+    if (!check.eye) return;
+    int eyeTexture = -1;
+    for (auto* actor = play->actorCtx.actorLists[ACTORCAT_SWITCH].head; actor; actor = actor->next) {
+        if (actor == check.eye && actor->update) eyeTexture = reinterpret_cast<const ObjSwitch*>(actor)->eyeTexIndex;
+    }
+    const int ammoUsed = check.initialAmmo - AMMO(ITEM_BOW);
+    const bool latched = Flags_GetSwitch(play, ArrowSwitchFlag);
+    const bool passed = check.detachedTick && check.haveMovement && check.hitTick > check.detachedTick &&
+        check.setTick == check.hitTick && check.hits == 1 && latched && eyeTexture == 3 && ammoUsed == 1 && check.worldUpdates == tick;
+    json report = {{"passed", passed}, {"detached_tick", check.detachedTick}, {"hit_tick", check.hitTick},
+        {"set_tick", check.setTick}, {"arrow_hits", check.hits}, {"ammo_used", ammoUsed}, {"eye_texture", eyeTexture},
+        {"latched", latched}, {"world_updates", check.worldUpdates}};
+    if (!passed) {
+        report["flight_start"] = Vec(check.flightStart);
+        report["first_movement"] = Vec(check.firstMovement);
+    }
+    { std::ofstream file(output / "arrow-switch.json"); file << report.dump(2) << '\n'; }
+    if (!passed) Fail("arrow switch incomplete: " + report.dump());
+}
+
 void ObserveMinuetBoundary(PlayState* play) {
     const auto& message = play->msgCtx;
     const auto& destination = gSaveContext.respawn[RESPAWN_MODE_RETURN];
@@ -2592,6 +2673,7 @@ void ApplyInitialPlayer() {
 void ApplySetup() {
     SetupDungeonProgression(gPlayState);
     SetupPickupSwitch(gPlayState);
+    SetupArrowSwitch(gPlayState);
     if (fixture.value("check_minuet", false)) {
         gSaveContext.inventory.questItems |= 1u << QUEST_SONG_MINUET;
     }
@@ -3230,6 +3312,7 @@ extern "C" void NativeSimTest_PlayerSample(const char* site, PlayState* play) {
 }
 extern "C" void NativeSimTest_PlayerActorSample(const char* site, PlayState* play, Actor* actor) {
     ObserveDyna(site,play,actor);
+    ObserveArrowSwitchActor(site, play, actor);
     if (play && actor && actor == (Actor*)GET_PLAYER(play)) {
         PlayerTemporal_Sample(site, play);
         ObservePlayerStatus(site, play);
@@ -3732,6 +3815,16 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
             (performanceOnly || !fixture.value("settle_initial_player", false) || (playerHz != 20 && playerHz != 120) ||
              fixture.value("entrance", -1) != ENTR_DODONGOS_CAVERN_ENTRANCE))
             throw std::runtime_error("pickup/switch fixture requires settled Dodongo’s Cavern at Player20 or120");
+        if (fixture.contains("arrow_switch_position")) {
+            const auto& pos = fixture.at("arrow_switch_position");
+            if (!pos.is_array() || pos.size() != 3 ||
+                !std::all_of(pos.begin(), pos.end(), [](const json& coord) { return coord.is_number() &&
+                    std::abs(coord.get<double>()) <= 32767; }) ||
+                performanceOnly || !fixture.value("settle_initial_player", false) ||
+                fixture.value("entrance", -1) != ENTR_DODONGOS_CAVERN_ENTRANCE || fixture.value("age", 1) != 0 ||
+                fixture.value("setup_aim_item", -1) != ITEM_BOW || (playerHz != 20 && playerHz != 120))
+                throw std::runtime_error("arrow switch fixture requires an eye position and settled adult bow at Player20 or120");
+        }
         if (fixture.value("spawn_cuttable_sign", false) && !fixture.value("observe_player_state", false))
             throw std::runtime_error("cuttable sign recipe requires Player observation");
         if (fixture.value("validate_contact_bridge",false)) {
@@ -4126,6 +4219,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishDoorLockChecks();
         FinishDungeonProgression(gPlayState);
         FinishPickupSwitch();
+        FinishArrowSwitch(gPlayState);
         if (fixture.value("check_minuet", false)) FinishMinuetCheck();
         if (performanceOnly) {
             const double fps = frameTiming.intervals * 1000.0 / frameTiming.totalMs;

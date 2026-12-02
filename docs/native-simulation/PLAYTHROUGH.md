@@ -1,10 +1,11 @@
 # Ordinary playthrough
 
-The current build has verified green-rupee pickup and a latching floor switch at
-20 and 120 Hz. Earlier checks cover large-chest reward and Minuet departure.
+The current build has verified bow contact with an eye switch at 20 and 120 Hz.
+Earlier checks cover a green-rupee pickup, floor latch, large chest and Minuet
+departure.
 See TESTING.md for the scope of each check.
 The tested executable SHA256 is
-`843e8586a103c18dc1b999e1f3fc59933e6e2f495edf728f13eb8bdca44fdb95`.
+`a0ec836ff27de25e4f1abf57116a5a390621a3c2dba9acdaa6de84b80dd19d8b`.
 The launcher uses this existing current executable; it does not select a copy
 from an older test folder. Build and gameplay coverage: [TESTING.md](TESTING.md).
 Remaining review: [COMPATIBILITY_REVIEW.md](COMPATIBILITY_REVIEW.md).

@@ -1,5 +1,12 @@
 # Native simulation conversion ledger
 
+## Bow and eye switch coverage (2026-12-02)
+
+A normal bow release at 20 and 120 Hz spends one arrow and hits a real eye
+switch on the same world tick. The switch latches in its existing world update.
+This adds focused evidence to checklist items 31 and 46. Gameplay code is
+unchanged. See TESTING.md for the fixture bounds.
+
 ## Pickup and latching switch coverage (2026-12-02)
 
 Checklist item 46 gains a matched route for a green rupee and the authored

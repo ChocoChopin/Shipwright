@@ -1,5 +1,25 @@
 # Deterministic simulation testing contract and design
 
+## Checklist items 31 and 46, bow and eye switch (2026-12-02)
+
+Base `0289d68e5`, unchanged dependencies. Build commands and receipts are in
+`build/arrow-switch-20261202/`. Executable SHA256
+`a0ec836ff27de25e4f1abf57116a5a390621a3c2dba9acdaa6de84b80dd19d8b`.
+
+One run per rate presses and releases C-left with the normal bow. The fixture
+places a real `ObjSwitch` eye on a fixed part of the Dodongo’s Cavern ledge.
+Both runs spend one arrow. The detached arrow first updates at world tick 32.
+The eye receives one normal-arrow hit at tick 34 and sets its flag in that
+actor update. It closes and stays latched through tick 90. The switch updates
+90 times in both runs, while the high-rate run commits 540 Player steps.
+
+The engine owns all projectile and switch behavior. This case covers normal
+arrows and the latching eye. Elemental hits, slingshot contact, other switch
+types and existing dungeon links remain separate checks. All 160 tooling tests
+passed, the inventory reported 429 actors, and launcher preparation verified
+the executable and local assets. The cleanup manifest records one redundant
+success JSONL removal. No native crash or human playtest occurred.
+
 ## Checklist item 46, pickup and floor switch (2026-12-02)
 
 Base `196d18aa7`, unchanged dependencies. Build commands, source and asset hashes,
