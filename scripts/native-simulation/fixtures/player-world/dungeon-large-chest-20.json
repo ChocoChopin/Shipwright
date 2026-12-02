@@ -1,0 +1,287 @@
+{
+  "schema": 1,
+  "id": "dungeon-large-chest-20",
+  "category": "player-world",
+  "description": "Open a large chest for the first Bomb Bag and dismiss its message",
+  "rate_hz": 20,
+  "player_hz": 20,
+  "require_player_hz": false,
+  "ticks": 520,
+  "seed": 1314083889,
+  "entrance": 205,
+  "age": 0,
+  "setup_ticks": 100,
+  "initial_player_setup_frame": 80,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "initial_player": {
+    "pos": [
+      -10,
+      0,
+      1200
+    ],
+    "yaw": -32768
+  },
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 19,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 25,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 960,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 966,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1080,
+      "time_den": 120,
+      "sequence": 5,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1086,
+      "time_den": 120,
+      "sequence": 6,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1200,
+      "time_den": 120,
+      "sequence": 7,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1206,
+      "time_den": 120,
+      "sequence": 8,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1368,
+      "time_den": 120,
+      "sequence": 9,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1374,
+      "time_den": 120,
+      "sequence": 10,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1494,
+      "time_den": 120,
+      "sequence": 11,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1500,
+      "time_den": 120,
+      "sequence": 12,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1620,
+      "time_den": 120,
+      "sequence": 13,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1626,
+      "time_den": 120,
+      "sequence": 14,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1746,
+      "time_den": 120,
+      "sequence": 15,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1752,
+      "time_den": 120,
+      "sequence": 16,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1920,
+      "time_den": 120,
+      "sequence": 17,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1926,
+      "time_den": 120,
+      "sequence": 18,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2100,
+      "time_den": 120,
+      "sequence": 19,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2106,
+      "time_den": 120,
+      "sequence": 20,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2280,
+      "time_den": 120,
+      "sequence": 21,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2286,
+      "time_den": 120,
+      "sequence": 22,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2460,
+      "time_den": 120,
+      "sequence": 23,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2466,
+      "time_den": 120,
+      "sequence": 24,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2640,
+      "time_den": 120,
+      "sequence": 25,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2646,
+      "time_den": 120,
+      "sequence": 26,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2820,
+      "time_den": 120,
+      "sequence": 27,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2826,
+      "time_den": 120,
+      "sequence": 28,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 3000,
+      "time_den": 120,
+      "sequence": 29,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 3006,
+      "time_den": 120,
+      "sequence": 30,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.gameplay_frames",
+      "amount": 520
+    }
+  ],
+  "test_dungeon_progression": "large-chest"
+}

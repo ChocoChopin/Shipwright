@@ -48,6 +48,7 @@ extern EffectSsInfo sEffectSsInfo;
 #include "overlays/actors/ovl_En_Bom/z_en_bom.h"
 #include "overlays/actors/ovl_En_Box/z_en_box.h"
 #include "overlays/actors/ovl_Door_Shutter/z_door_shutter.h"
+#include "overlays/actors/ovl_Demo_Kankyo/z_demo_kankyo.h"
 #include "overlays/actors/ovl_En_Horse/z_en_horse.h"
 #include "overlays/actors/ovl_En_Test/z_en_test.h"
 void EnTest_SetupSlashDown(EnTest*);
@@ -88,8 +89,17 @@ struct DungeonProgressionCheck {
     uint64_t acceptedQ = UINT64_MAX;
     float shutterRise = 0.0f;
     int chestStart = 0;
+    bool itemShown = false;
 } dungeonProgression;
 constexpr int ProgressionChestFlag = 31;
+struct MinuetCheck {
+    unsigned promptTick = 0;
+    unsigned destinationTick = 0;
+    unsigned firstWarpUpdateTick = 0;
+    unsigned playerHiddenTick = 0;
+    unsigned transitionTick = 0;
+    unsigned maxDepartureActors = 0;
+} minuet;
 struct StrafeObservation {
     const Actor* target = nullptr;
     float speed = 0.0f;
@@ -267,6 +277,7 @@ bool havePreviousStep=false, posePending=false;
 Player poseBefore{};
 uint64_t highSteps=0,motionChecks=0,movingChecks=0,animationChecks=0,cameraChanges=0,targetChecks=0;
 uint64_t poseChecks=0,warmChecks=0,sweepChecks=0,noMotionChecks=0,targetWorldUpdates=0;
+uint64_t hiddenWorldSteps = 0;
 json controlChecks=json::array();
 bool Equal(Vec3f a,Vec3f b) { return a.x==b.x && a.y==b.y && a.z==b.z; }
 void DumpFailureDiagnostics() {
@@ -2276,14 +2287,16 @@ void PlaceAtProgressionShutter(PlayState* play) {
     Camera_InitPlayerSettings(GET_ACTIVE_CAM(play), player);
 }
 
-void SpawnProgressionChest(PlayState* play) {
+void SpawnProgressionChest(PlayState* play, bool large) {
     auto& check = dungeonProgression;
     auto* player = GET_PLAYER(play);
     if (Flags_GetTreasure(play, ProgressionChestFlag)) Fail("fixture chest already collected");
     const auto& pos = player->actor.world.pos;
     const auto yaw = player->actor.shape.rot.y;
+    const int chestType = large ? ENBOX_TYPE_BIG_DEFAULT : ENBOX_TYPE_SMALL;
+    const int reward = large ? GI_BOMB_BAG_20 : GI_RUPEE_RED;
     check.actor = Actor_Spawn(&play->actorCtx, play, ACTOR_EN_BOX, pos.x + 38.0f * Math_SinS(yaw), pos.y,
-        pos.z + 38.0f * Math_CosS(yaw), 0, yaw, 0, ENBOX_PARAMS(ENBOX_TYPE_SMALL, GI_RUPEE_RED, ProgressionChestFlag));
+        pos.z + 38.0f * Math_CosS(yaw), 0, yaw, 0, ENBOX_PARAMS(chestType, reward, ProgressionChestFlag));
     if (!check.actor) Fail("fixture chest did not spawn");
 }
 
@@ -2302,10 +2315,20 @@ void SetupDungeonProgression(PlayState* play) {
                 {"transition", GET_TRANSITION_ACTOR_INDEX(check.actor)}, {"room", play->roomCtx.curRoom.num}}.dump());
         }
     } else {
-        if (!check.actor || player->interactRangeActor != check.actor || player->getItemId != -GI_RUPEE_RED)
+        const bool large = check.kind == "large-chest";
+        if (!check.actor || player->interactRangeActor != check.actor ||
+            player->getItemId != (large ? -GI_BOMB_BAG_20 : -GI_RUPEE_RED))
             Fail("fixture did not settle at the uncollected chest offer");
-        gSaveContext.rupees = 0;
-        gSaveContext.rupeeAccumulator = 0;
+        if (large) {
+            // The debug save normally owns the item. First acquisition selects
+            // the authored long opening through Player's normal item check.
+            Inventory_ChangeUpgrade(UPG_BOMB_BAG, 0);
+            INV_CONTENT(ITEM_BOMB) = ITEM_NONE;
+            AMMO(ITEM_BOMB) = 0;
+        } else {
+            gSaveContext.rupees = 0;
+            gSaveContext.rupeeAccumulator = 0;
+        }
     }
 }
 
@@ -2327,6 +2350,7 @@ void ObserveDungeonProgressionPlayer(const char* site, PlayState* play) {
 
 void ObserveDungeonProgressionBoundary(PlayState* play) {
     auto& check = dungeonProgression;
+    if (check.kind == "large-chest" && GET_PLAYER(play)->unk_862) check.itemShown = true;
     if (check.kind != "shutter") return;
     for (auto* actor = play->actorCtx.actorLists[ACTORCAT_DOOR].head; actor; actor = actor->next) {
         if (actor != check.actor || actor->id != ACTOR_DOOR_SHUTTER || !actor->update) continue;
@@ -2349,14 +2373,60 @@ void FinishDungeonProgression(PlayState* play) {
             {"shutter_rise", check.shutterRise}});
     } else {
         const bool opened = Flags_GetTreasure(play, ProgressionChestFlag);
-        passed &= check.chestStart == -1 && opened && gSaveContext.rupees == 20 &&
-            gSaveContext.rupeeAccumulator == 0 && Message_GetState(&play->msgCtx) == TEXT_STATE_NONE;
-        report.update({{"opening_trigger", check.chestStart}, {"treasure_flag", opened},
-            {"rupees", gSaveContext.rupees}, {"message_mode", play->msgCtx.msgMode}});
+        passed &= opened && Message_GetState(&play->msgCtx) == TEXT_STATE_NONE;
+        report.update({{"opening_trigger", check.chestStart}, {"treasure_flag", opened}, {"message_mode", play->msgCtx.msgMode}});
+        if (check.kind == "large-chest") {
+            const bool bombBagGranted = CUR_UPG_VALUE(UPG_BOMB_BAG) == 1 && INV_CONTENT(ITEM_BOMB) == ITEM_BOMB;
+            passed &= check.chestStart == 1 && check.itemShown && bombBagGranted && AMMO(ITEM_BOMB) == 20;
+            report.update({{"held_item_model_selected", check.itemShown}, {"bomb_bag_granted", bombBagGranted},
+                {"bomb_ammo", AMMO(ITEM_BOMB)}});
+        } else {
+            passed &= check.chestStart == -1 && gSaveContext.rupees == 20 && gSaveContext.rupeeAccumulator == 0;
+            report["rupees"] = gSaveContext.rupees;
+        }
     }
     report["passed"] = passed;
     { std::ofstream file(output / "dungeon-progression.json"); file << report.dump(2) << '\n'; }
     if (!passed) Fail("dungeon progression incomplete: " + report.dump());
+}
+
+void ObserveMinuetBoundary(PlayState* play) {
+    const auto& message = play->msgCtx;
+    const auto& destination = gSaveContext.respawn[RESPAWN_MODE_RETURN];
+    const auto frame = static_cast<unsigned>(tick + 1);
+    if (!minuet.promptTick && message.textId == 0x88D && Message_GetState(&play->msgCtx) == TEXT_STATE_CHOICE &&
+        message.lastPlayedSong == OCARINA_SONG_MINUET)
+        minuet.promptTick = frame;
+    if (!minuet.destinationTick && destination.playerParams == 0x5FF &&
+        destination.entranceIndex == ENTR_SACRED_FOREST_MEADOW_WARP_PAD && destination.data == OCARINA_SONG_MINUET)
+        minuet.destinationTick = frame;
+    if (!minuet.playerHiddenTick && minuet.destinationTick && !GET_PLAYER(play)->actor.draw)
+        minuet.playerHiddenTick = frame;
+    unsigned departures = 0;
+    for (auto& list : play->actorCtx.actorLists) {
+        for (auto* actor = list.head; actor; actor = actor->next) {
+            if (actor->id != ACTOR_DEMO_KANKYO || actor->params != DEMOKANKYO_WARP_OUT || !actor->update) continue;
+            ++departures;
+            if (!minuet.firstWarpUpdateTick && !actor->init && reinterpret_cast<const DemoKankyo*>(actor)->warpTimer == 34)
+                minuet.firstWarpUpdateTick = frame;
+        }
+    }
+    minuet.maxDepartureActors = std::max(minuet.maxDepartureActors, departures);
+    if (!minuet.transitionTick && gSaveContext.respawnFlag == -3 &&
+        play->nextEntranceIndex == ENTR_SACRED_FOREST_MEADOW_WARP_PAD && play->transitionTrigger == TRANS_TRIGGER_START)
+        minuet.transitionTick = frame;
+}
+
+void FinishMinuetCheck() {
+    const bool passed = minuet.promptTick && minuet.destinationTick > minuet.promptTick && minuet.maxDepartureActors == 1 &&
+        minuet.firstWarpUpdateTick >= minuet.destinationTick && minuet.playerHiddenTick == minuet.firstWarpUpdateTick + 20 &&
+        minuet.transitionTick > minuet.playerHiddenTick;
+    const json report = {{"passed", passed}, {"prompt_tick", minuet.promptTick}, {"destination_tick", minuet.destinationTick},
+        {"first_warp_update_tick", minuet.firstWarpUpdateTick}, {"player_hidden_tick", minuet.playerHiddenTick},
+        {"transition_tick", minuet.transitionTick},
+        {"peak_departure_actors", minuet.maxDepartureActors}};
+    { std::ofstream file(output / "minuet.json"); file << report.dump(2) << '\n'; }
+    if (!passed) Fail("Minuet departure incomplete: " + report.dump());
 }
 
 void ApplyInitialPlayer() {
@@ -2427,10 +2497,14 @@ void ApplyInitialPlayer() {
         player->actor.world.rot.y = player->actor.shape.rot.y = player->yaw;
     }
     if (fixture.value("align_camera", false)) Camera_InitPlayerSettings(GET_ACTIVE_CAM(gPlayState), player);
-    if (fixture.value("test_dungeon_progression", std::string()) == "chest") SpawnProgressionChest(gPlayState);
+    const auto progression = fixture.value("test_dungeon_progression", std::string());
+    if (progression == "chest" || progression == "large-chest") SpawnProgressionChest(gPlayState, progression == "large-chest");
 }
 void ApplySetup() {
     SetupDungeonProgression(gPlayState);
+    if (fixture.value("check_minuet", false)) {
+        gSaveContext.inventory.questItems |= 1u << QUEST_SONG_MINUET;
+    }
     SetupDynaChecks();
     SetupActionClocks();
     SetupMotionEffects();
@@ -2643,6 +2717,10 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
         play->msgCtx.talkActor == interactionTarget && play->msgCtx.msgMode != MSGMODE_NONE)
         interactionTextboxQ = highSteps * q;
     const bool intermediate=t.start%6!=0;
+    // The warp-out actor can clear Player's draw callback after the world
+    // step has been admitted. That step commits without a pose traversal.
+    const bool hiddenWorldStep = !intermediate && !player->actor.draw;
+    hiddenWorldSteps += hiddenWorldStep;
     Actor* expectedTarget = distantTarget ? distantTarget :
         (fixture.value("bridge_z_target",false) ? bridgeTarget : nullptr);
     if (expectedTarget && t.consumingStep==t.step && (t.pressed&BTN_Z) &&
@@ -2650,7 +2728,7 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
         Fail("friendly target/camera not acquired at next Player boundary");
     if (havePreviousStep) {
         const auto& a=previousStep.player;const auto& b=*player;
-        const unsigned poseAdvances = !intermediate || PlayerTemporal_PresentationPacket() ? 1 : 0;
+        const unsigned poseAdvances = intermediate ? PlayerTemporal_PresentationPacket() != nullptr : !hiddenWorldStep;
         if (t.pose!=previousStep.temporal.pose+poseAdvances) Fail("missing or repeated authoritative pose");
         // Traversal can explicitly align to a wall or attach to a parent after
         // free integration. In particular, grabbed Dyna walls use func_8083F524
@@ -3520,7 +3598,7 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
         }
         if (fixture.contains("test_dungeon_progression")) {
             const auto kind = fixture.at("test_dungeon_progression").get<std::string>();
-            if ((kind != "chest" && kind != "shutter") || !fixture.value("settle_initial_player", false) ||
+            if ((kind != "chest" && kind != "large-chest" && kind != "shutter") || !fixture.value("settle_initial_player", false) ||
                 !fixture.value("observe_player_state", false) || performanceOnly || (playerHz != 20 && playerHz != 120))
                 throw std::runtime_error("dungeon progression requires observed Player20/120 and settled placement");
         }
@@ -3768,6 +3846,7 @@ extern "C" void NativeSimTest_EndFrame() {
         Fail("fixture left canonical cadence or did not execute exactly one update and CPU draw");
     ObserveDoorLockBoundary(gPlayState);
     ObserveDungeonProgressionBoundary(gPlayState);
+    if (fixture.value("check_minuet", false)) ObserveMinuetBoundary(gPlayState);
     ObserveLiveIndicators(GET_PLAYER(gPlayState));
     if (fixture.contains("mechanic_case")) {
         const auto* p = GET_PLAYER(gPlayState);
@@ -3950,6 +4029,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishPlayerItemTimerChecks();
         FinishDoorLockChecks();
         FinishDungeonProgression(gPlayState);
+        if (fixture.value("check_minuet", false)) FinishMinuetCheck();
         if (performanceOnly) {
             const double fps = frameTiming.intervals * 1000.0 / frameTiming.totalMs;
             const double steadyFps = steadyFrameTiming.intervals * 1000.0 / steadyFrameTiming.totalMs;
@@ -4072,7 +4152,7 @@ extern "C" void NativeSimTest_EndFrame() {
             std::ofstream file(output/"contact-bridge.json"); file << bridge.dump(2) << '\n';
         }
         if (highSteps) {
-            if (posePending || poseChecks!=highSteps) Fail("incomplete high-rate pose coverage");
+            if (posePending || poseChecks != highSteps - hiddenWorldSteps) Fail("incomplete high-rate pose coverage");
             if (fixture.contains("expected_attack_edge_q") && (warmChecks<2 || sweepChecks<2)) Fail("sword history coverage missing");
             if (fixture.value("spawn_distant_target",false) && (!targetChecks || !targetWorldUpdates)) Fail("held target coverage missing");
             size_t expectedControls=0;
@@ -4089,7 +4169,8 @@ extern "C" void NativeSimTest_EndFrame() {
                 Fail("movement/control coverage missing");
         }
         { std::ofstream file(output/"player-validation.json");
-          file<<json{{"status","pass"},{"steps",highSteps},{"poses",poseChecks},{"horizontal_map_checks",motionChecks},
+          file<<json{{"status","pass"},{"steps",highSteps},{"poses",poseChecks},{"hidden_world_steps",hiddenWorldSteps},
+              {"horizontal_map_checks",motionChecks},
               {"moving_intervals",movingChecks},{"animation_phase_checks",animationChecks},
               {"intermediate_camera_changes",cameraChanges},{"controls",controlChecks},{"held_target_checks",targetChecks},
               {"warm_samples",warmChecks},{"valid_sweeps",sweepChecks},{"no_motion_samples",noMotionChecks},

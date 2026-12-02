@@ -1,5 +1,14 @@
 # Native simulation conversion ledger
 
+## Large chest and Minuet departure coverage (2026-12-02)
+
+Checklist items 42–44 gain real large-chest and warp-song departure fixtures.
+The Bomb Bag fixture drives the long opening through item presentation and
+control return. The Minuet fixture observes confirmation, the warp effect's
+world countdown and the Sacred Forest Meadow transition request. The test
+oracle accounts for the world step that hides Link after admission. Runtime
+gameplay code is unchanged. See TESTING.md for phase evidence and limitations.
+
 ## Dungeon progression and ocarina coverage (2026-11-29)
 
 Checklist items 42–43 gain native checks for a small chest, an authored unlocked

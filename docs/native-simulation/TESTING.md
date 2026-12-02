@@ -1,5 +1,37 @@
 # Deterministic simulation testing contract and design
 
+## Checklist items 42–44, large chest and Minuet departure (2026-12-02)
+
+Base `f040d732a`, unchanged dependencies. Build commands, source and asset hashes,
+and compact native receipts are in `build/chest-warp-20261202/`. Final executable
+SHA256 `1cc2f3a0a6afa71e9a252bcacd61bbce80205612810e1ddcee8e89ac9241fed3`.
+
+- Large EnBox chest, 20 and 120 Hz: opening accepted at q24 and q19 respectively.
+  The positive opening trigger selects the long animation. The item model is
+  selected, the treasure flag sets, and the first Bomb Bag grants 20 bombs.
+  Ordinary A dismisses the item message and control returns to Link.
+- Minuet of Forest, 20 and 120 Hz: regular notes produce the confirmation prompt
+  at world tick 212. A stages Sacred Forest Meadow at ticks 223 and 222
+  respectively. Exactly one departure actor is live. Link becomes hidden at
+  tick 243 and the engine requests the transition at tick 294 at both rates.
+  The warp actor first updates at tick 223 at both rates. The 120 Hz run records
+  1,452 traversals over 1,453 high-rate steps, with the sole omission on the
+  committed world step that hides Link.
+
+Earlier exit-2 probes capture incomplete text reveal, confirmation before the
+choice was ready, the deliberately absent Player pose, and the differing
+destination-staging tick. Those failures are retained. No runtime gameplay
+paths changed. This fixture stops in Hyrule Field after the transition request.
+Destination arrival, visual item alignment, other songs and locked/boss shutters
+remain separate checks.
+
+The final build reruns both Minuet cases and the large chest at 120 Hz to cover
+the changed pose assertion. The earlier passing large chest at 20 Hz remains
+the reference. All 160 Python tests passed and the inventory found all 429
+actor entries. Launcher preparation verified the executable and local assets.
+Redundant successful JSONL was pruned with `cleanup.json`. No native crash or
+human playtest occurred in this pass.
+
 ## Checklist items 42–43, dungeon progression and ocarina (2026-11-29)
 
 Base `84526afa4`, unchanged dependencies. The final executable SHA256 is

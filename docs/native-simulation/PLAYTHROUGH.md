@@ -1,10 +1,10 @@
 # Ordinary playthrough
 
-The current build preserves the original minimum hold after collecting a heart
-container. The previous locked-on strafe and shield recoil fixes are included.
-See TESTING.md for the reward, strafe and block-release coverage.
+The current build has verified large-chest reward and Minuet departure at 20
+and 120 Hz. It includes the heart-container hold, locked-on strafe and shield
+recoil fixes. See TESTING.md for the scope of each check.
 The tested executable SHA256 is
-`b9768b88fb8f667ed974ac66933a97a3c0322c125a0733d5953a92975301362f`.
+`1cc2f3a0a6afa71e9a252bcacd61bbce80205612810e1ddcee8e89ac9241fed3`.
 The launcher uses this existing current executable; it does not select a copy
 from an older test folder. Build and gameplay coverage: [TESTING.md](TESTING.md).
 Remaining review: [COMPATIBILITY_REVIEW.md](COMPATIBILITY_REVIEW.md).
