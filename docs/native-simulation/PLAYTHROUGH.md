@@ -1,10 +1,10 @@
 # Ordinary playthrough
 
-The current build has verified large-chest reward and Minuet departure at 20
-and 120 Hz. It includes the heart-container hold, locked-on strafe and shield
-recoil fixes. See TESTING.md for the scope of each check.
+The current build has verified green-rupee pickup and a latching floor switch at
+20 and 120 Hz. Earlier checks cover large-chest reward and Minuet departure.
+See TESTING.md for the scope of each check.
 The tested executable SHA256 is
-`1cc2f3a0a6afa71e9a252bcacd61bbce80205612810e1ddcee8e89ac9241fed3`.
+`843e8586a103c18dc1b999e1f3fc59933e6e2f495edf728f13eb8bdca44fdb95`.
 The launcher uses this existing current executable; it does not select a copy
 from an older test folder. Build and gameplay coverage: [TESTING.md](TESTING.md).
 Remaining review: [COMPATIBILITY_REVIEW.md](COMPATIBILITY_REVIEW.md).

@@ -29,6 +29,7 @@ the enemy's original cadence. Rendering remains120 for a useful A/B.
 |child-items|Same Kokiri position; boomerang/stick/nut|Config prepared; not separately booted|
 |adult-combat|Forest Temple entrance; adult; bow/bombs/longshot; real entrance Wolfos|Config prepared; not separately booted; enemies remain20|
 |dungeon|Fire Temple entry room; adult; hammer/longshot/bombs; known position|Config prepared; position used by focused fixtures|
+|floor-switch|Dodongo’s Cavern upper ledge; start alongside the real latching floor switch|Position used by focused fixtures|
 |ranged|Lake Hylia shore; adult; bow/fire arrow/longshot|Config prepared; known fixture position|
 |water|Lake Hylia shore; child; empty bottle/boomerang/bean|Config prepared; known fixture position|
 |water-adult|Same shore; adult; bottle/longshot/ocarina; boots in inventory|Config prepared; known fixture position|
@@ -41,7 +42,7 @@ the enemy's original cadence. Rendering remains120 for a useful A/B.
 |stalfos|Open Hyrule Field; adult sword/shield; one ground-following type2 enemy, automatic replacement and health refill|Engine death/respawn at20/120 passed; outdoor human feel pending|
 
 The authored-entrance option uses the scene's real spawn/room rather than guessed
-coordinates. The menu now has14 configurations; four config tests check
+coordinates. The menu now has 15 configurations. Four config tests check
 rate-only comparison, preferences, spawn selection and mounted-start isolation.
 Three12-second ordinary startup checks pass on SHA256
 `54f23ace408c9ad9e72a74a8a4e8d28bb019f24689a92fbab2a3f2ffd783a845`.
@@ -60,10 +61,6 @@ Receipts: `build/motion-effects-20261030/scenario-startup/`. Startup is not visu
 or gameplay acceptance. Fishing/gallery still use their real owner to start the
 minigame. Progression/saving should also be tested through the ordinary launcher;
 a maxed disposable save cannot validate normal reward progression.
-
-The high-rate Stalfos arena is deliberately absent until the earlier repair list
-is complete. These scenarios make the existing itinerary easy to launch; they do
-not silently mark its outstanding mechanics as tested.
 
 Use the [current launcher](../../scripts/native-simulation/Play-Player120.cmd),
 Player120 and the already accepted rendering settings. Keep normal playthrough
@@ -89,7 +86,7 @@ happen naturally during a playthrough. No need to complete the route in one sitt
 |7. Bottles/trade/magic|Catch and release one creature, drink a bottle, plant a bean, offer one trade item. Cast Din/Nayru/Farore when available.|One inventory/magic change, correct actor response and wait, camera/control return; no repeated sound or message. Din/Farore engine checks pass; Nayru and return warp remain checks.|35,37–38,41|
 |8. Adverse states|Encounter real ice/electric damage and one grabbing enemy during normal play; test fairy revival when convenient.|Original-duration passive damage/recovery; fresh escape inputs still respond; no multiplied health loss. Passive waits/damage and analog freeze release are engine-checked; real enemy hits/grabs remain checks.|27–30|
 |9. Horse and minigames|Brief mounted ride with mount/dismount/carrot/fence; later gallery finish and fishing cast/reel/catch.|No missed A, rider/horse separation, premature completion or fast animation. Accepted ordinary ride needs no long repeat. Bounded clock checks pass; full minigame progression is still untested.|06,39|
-|10. Progression and busy scene|Open a large chest, use a warp song, change room, and save/reload. Watch one story cutscene and one busy encounter.|Check control return, reward once, attachment cleanup, camera continuity and warmed frame pacing. Engine checks already cover a small chest, Fairy Ocarina free play/cancel, and the Sun’s Song clock effect.|02–04,07–10,42–48|
+|10. Progression and busy scene|Open a large chest, arrive via a warp song, change room, and save/reload. In the ordinary save, buy one item with room in your inventory. Watch one story cutscene and one busy encounter.|Watch chest item alignment and the warp arrival camera and control handoff. For the shop, confirm one stock gain and one debit. Observe attachment cleanup and warmed frame pacing. The chest award and Minuet departure already pass engine checks.|02–04,07–10,42–48|
 
 For a suspected timing bug, compare only that action in Original20, with rendering
 unchanged. Note scene, child/adult, equipment, action and whether120 differs.

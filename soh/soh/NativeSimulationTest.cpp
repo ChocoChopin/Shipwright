@@ -49,6 +49,7 @@ extern EffectSsInfo sEffectSsInfo;
 #include "overlays/actors/ovl_En_Box/z_en_box.h"
 #include "overlays/actors/ovl_Door_Shutter/z_door_shutter.h"
 #include "overlays/actors/ovl_Demo_Kankyo/z_demo_kankyo.h"
+#include "overlays/actors/ovl_Obj_Switch/z_obj_switch.h"
 #include "overlays/actors/ovl_En_Horse/z_en_horse.h"
 #include "overlays/actors/ovl_En_Test/z_en_test.h"
 void EnTest_SetupSlashDown(EnTest*);
@@ -92,6 +93,17 @@ struct DungeonProgressionCheck {
     bool itemShown = false;
 } dungeonProgression;
 constexpr int ProgressionChestFlag = 31;
+constexpr int RouteSwitchFlag = 10; // Authored upper floor switch in Dodongo's Cavern.
+constexpr int RouteRupeeFlag = 30;
+struct PickupSwitchCheck {
+    Actor* floorSwitch = nullptr;
+    std::array<int, 3> beforePlayerStep{};
+    unsigned pickupTick = 0;
+    unsigned switchTick = 0;
+    unsigned supportTicks = 0;
+    unsigned offSwitchTicks = 0;
+    unsigned intermediateChecks = 0;
+} pickupSwitch;
 struct MinuetCheck {
     unsigned promptTick = 0;
     unsigned destinationTick = 0;
@@ -2390,6 +2402,83 @@ void FinishDungeonProgression(PlayState* play) {
     if (!passed) Fail("dungeon progression incomplete: " + report.dump());
 }
 
+void SetupPickupSwitch(PlayState* play) {
+    if (!fixture.value("check_pickup_switch", false)) return;
+    if (play->sceneNum != SCENE_DODONGOS_CAVERN || Flags_GetSwitch(play, RouteSwitchFlag) ||
+        Flags_GetCollectible(play, RouteRupeeFlag)) Fail("pickup/switch fixture requires the untriggered dungeon route");
+    for (auto* actor = play->actorCtx.actorLists[ACTORCAT_SWITCH].head; actor; actor = actor->next) {
+        if (actor->id == ACTOR_OBJ_SWITCH && actor->update && !actor->init &&
+            actor->params == ((RouteSwitchFlag << 8) | OBJSWITCH_TYPE_FLOOR | (OBJSWITCH_SUBTYPE_FLOOR_0 << 4))) {
+            pickupSwitch.floorSwitch = actor;
+            break;
+        }
+    }
+    auto* player = GET_PLAYER(play);
+    auto pos = player->actor.world.pos;
+    pos.x += 40.0f;
+    pos.y += 20.0f;
+    CollisionPoly* floorPoly = nullptr;
+    s32 bgId = BGCHECK_SCENE;
+    pos.y = BgCheck_EntityRaycastFloor5(play, &play->colCtx, &floorPoly, &bgId, &player->actor, &pos);
+    if (!pickupSwitch.floorSwitch || !floorPoly || bgId != BGCHECK_SCENE ||
+        std::abs(pos.y - player->actor.world.pos.y) > 5.0f ||
+        !Actor_Spawn(&play->actorCtx, play, ACTOR_EN_ITEM00, pos.x, pos.y, pos.z, 0, 0, 0,
+                     (RouteRupeeFlag << 8) | ITEM00_RUPEE_GREEN)) Fail("pickup/switch route did not settle on the upper floor");
+    gSaveContext.rupees = 0;
+    gSaveContext.rupeeAccumulator = 0;
+}
+
+std::array<int, 3> PickupSwitchState(PlayState* play) {
+    return {gSaveContext.rupees + gSaveContext.rupeeAccumulator, Flags_GetCollectible(play, RouteRupeeFlag),
+            Flags_GetSwitch(play, RouteSwitchFlag)};
+}
+
+void ObservePickupSwitchPlayer(const char* site, PlayState* play) {
+    if (!measuring || !pickupSwitch.floorSwitch) return;
+    if (std::strcmp(site, "player_step.begin") == 0) {
+        pickupSwitch.beforePlayerStep = PickupSwitchState(play);
+    } else if (std::strcmp(site, "player_step.end") == 0) {
+        if (PickupSwitchState(play) != pickupSwitch.beforePlayerStep) Fail("Player-only step changed the pickup or latch");
+        ++pickupSwitch.intermediateChecks;
+    }
+}
+
+void ObservePickupSwitchBoundary(PlayState* play) {
+    if (!pickupSwitch.floorSwitch) return;
+    const auto frame = static_cast<unsigned>(tick + 1);
+    const bool pickedUp = Flags_GetCollectible(play, RouteRupeeFlag);
+    const bool switched = Flags_GetSwitch(play, RouteSwitchFlag);
+    const int credit = gSaveContext.rupees + gSaveContext.rupeeAccumulator;
+    if (credit != (pickedUp ? 1 : 0) || (pickupSwitch.pickupTick && !pickedUp) || (pickupSwitch.switchTick && !switched))
+        Fail("pickup credit, collectible flag or latch changed unexpectedly");
+    if (pickedUp && !pickupSwitch.pickupTick) pickupSwitch.pickupTick = frame;
+    if (switched && !pickupSwitch.switchTick) pickupSwitch.switchTick = frame;
+    for (auto* actor = play->actorCtx.actorLists[ACTORCAT_SWITCH].head; actor; actor = actor->next) {
+        if (actor != pickupSwitch.floorSwitch || !actor->update) continue;
+        const auto* plate = reinterpret_cast<const ObjSwitch*>(actor);
+        const auto* player = GET_PLAYER(play);
+        if ((player->actor.bgCheckFlags & BGCHECKFLAG_GROUND) && player->actor.floorBgId == plate->dyna.bgId)
+            ++pickupSwitch.supportTicks;
+        else if (switched && pickupSwitch.supportTicks && player->actor.world.pos.x > actor->world.pos.x + 35.0f)
+            ++pickupSwitch.offSwitchTicks;
+        return;
+    }
+    Fail("authored floor switch disappeared before the fixture ended");
+}
+
+void FinishPickupSwitch() {
+    if (!pickupSwitch.floorSwitch) return;
+    const auto& check = pickupSwitch;
+    const bool passed = check.pickupTick && check.switchTick > check.pickupTick && check.offSwitchTicks >= 5 &&
+        gSaveContext.rupees == 1 && gSaveContext.rupeeAccumulator == 0 &&
+        (fixture.value("player_hz", 20) == 20 || check.intermediateChecks);
+    const json report = {{"passed", passed}, {"pickup_tick", check.pickupTick}, {"switch_tick", check.switchTick},
+        {"rupees", gSaveContext.rupees}, {"switch_support_ticks", check.supportTicks},
+        {"latched_off_switch_ticks", check.offSwitchTicks}, {"player_only_checks", check.intermediateChecks}};
+    { std::ofstream file(output / "pickup-switch.json"); file << report.dump(2) << '\n'; }
+    if (!passed) Fail("pickup/switch route incomplete: " + report.dump());
+}
+
 void ObserveMinuetBoundary(PlayState* play) {
     const auto& message = play->msgCtx;
     const auto& destination = gSaveContext.respawn[RESPAWN_MODE_RETURN];
@@ -2502,6 +2591,7 @@ void ApplyInitialPlayer() {
 }
 void ApplySetup() {
     SetupDungeonProgression(gPlayState);
+    SetupPickupSwitch(gPlayState);
     if (fixture.value("check_minuet", false)) {
         gSaveContext.inventory.questItems |= 1u << QUEST_SONG_MINUET;
     }
@@ -3130,6 +3220,7 @@ extern "C" void NativeSimTest_PlayerSample(const char* site, PlayState* play) {
         }
     }
     CheckPose(site,GET_PLAYER(play));
+    ObservePickupSwitchPlayer(site, play);
     AuditContactSample(site,GET_PLAYER(play));
     if (!measuring || !verbose) return;
     NativeSimTest_TraceJson({{"kind", "player_sample"}, {"site", site},
@@ -3625,7 +3716,7 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
         for (const char* key : {"observe_player_state", "spawn_cuttable_sign", "spawn_distant_target",
              "validate_contact_bridge", "bridge_invalidate_target", "bridge_require_duplicates", "bridge_z_target",
              "observe_live_indicators", "require_live_indicators", "require_first_person", "test_player_status_cadence",
-             "test_door_lock"})
+             "test_door_lock", "check_pickup_switch"})
             if (fixture.contains(key) && !fixture.at(key).is_boolean())
                 throw std::runtime_error(std::string(key) + " must be a boolean");
         if (fixture.value("test_player_status_cadence", false) &&
@@ -3637,6 +3728,10 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
              fixture.at("ticks").get<int>() != 18 || (playerHz != 20 && playerHz != 120) ||
              fixture.value("entrance", -1) != ENTR_FIRE_TEMPLE_ENTRANCE || fixture.value("age", 1) != 0))
             throw std::runtime_error("door lock fixture requires18 observed adult Fire Temple ticks at Player20 or120");
+        if (fixture.value("check_pickup_switch", false) &&
+            (performanceOnly || !fixture.value("settle_initial_player", false) || (playerHz != 20 && playerHz != 120) ||
+             fixture.value("entrance", -1) != ENTR_DODONGOS_CAVERN_ENTRANCE))
+            throw std::runtime_error("pickup/switch fixture requires settled Dodongo’s Cavern at Player20 or120");
         if (fixture.value("spawn_cuttable_sign", false) && !fixture.value("observe_player_state", false))
             throw std::runtime_error("cuttable sign recipe requires Player observation");
         if (fixture.value("validate_contact_bridge",false)) {
@@ -3846,6 +3941,7 @@ extern "C" void NativeSimTest_EndFrame() {
         Fail("fixture left canonical cadence or did not execute exactly one update and CPU draw");
     ObserveDoorLockBoundary(gPlayState);
     ObserveDungeonProgressionBoundary(gPlayState);
+    ObservePickupSwitchBoundary(gPlayState);
     if (fixture.value("check_minuet", false)) ObserveMinuetBoundary(gPlayState);
     ObserveLiveIndicators(GET_PLAYER(gPlayState));
     if (fixture.contains("mechanic_case")) {
@@ -4029,6 +4125,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishPlayerItemTimerChecks();
         FinishDoorLockChecks();
         FinishDungeonProgression(gPlayState);
+        FinishPickupSwitch();
         if (fixture.value("check_minuet", false)) FinishMinuetCheck();
         if (performanceOnly) {
             const double fps = frameTiming.intervals * 1000.0 / frameTiming.totalMs;

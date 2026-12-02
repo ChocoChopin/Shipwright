@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "id": "dungeon-pickup-switch-120",
+  "player_hz": 120,
+  "category": "player-world",
+  "description": "Collect a green rupee and walk off an authored latching floor switch",
+  "rate_hz": 20,
+  "require_player_hz": false,
+  "ticks": 148,
+  "seed": 1314083889,
+  "entrance": 4,
+  "age": 0,
+  "setup_ticks": 100,
+  "initial_player_setup_frame": 80,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "initial_player": {
+    "pos": [
+      875,
+      531,
+      -922
+    ],
+    "yaw": 16384
+  },
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "check_pickup_switch": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 6,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 67
+    },
+    {
+      "time_num": 162,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 696,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 67
+    },
+    {
+      "time_num": 810,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.gameplay_frames",
+      "amount": 148
+    }
+  ]
+}

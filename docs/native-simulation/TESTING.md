@@ -1,5 +1,31 @@
 # Deterministic simulation testing contract and design
 
+## Checklist item 46, pickup and floor switch (2026-12-02)
+
+Base `196d18aa7`, unchanged dependencies. Build commands, source and asset hashes,
+and run receipts are in `build/pickup-switch-20261202/`. Executable SHA256
+`843e8586a103c18dc1b999e1f3fc59933e6e2f495edf728f13eb8bdca44fdb95`.
+
+One run per rate walks adult Link past a real green rupee placed on the
+upper ledge and onto the authored flag-10 floor switch in Dodongo’s Cavern.
+Player20 credits one rupee at world tick 6 and sets the latch at tick 12.
+Player120 credits it at tick 5 and sets the latch at tick 10. The real rupee
+actor sets the collectible flag with the credit. The latch remains on for all
+24 and 25 boundaries after Link clears the switch, respectively. Across all
+740 intermediate Player120 steps the wallet total and both flags are unchanged.
+The earlier world ticks reflect earlier physical contact. The world actor
+and HUD continue to apply their results once per world transaction.
+
+The first compile exposed an integer/bool warning in the test. Two earlier
+20 Hz exit-2 receipts show the reward and latch with Link still on the plate.
+The final input leaves the camera sequence time to finish before walking off.
+Failure evidence is retained. The passing runs emit compact receipts and no
+JSONL, as recorded in `cleanup.json`. All 160 tooling tests passed. The actor
+inventory found 429 entries. The four scenario-config tests and prepare-only
+check passed with the new `floor-switch` menu entry. No native crash or human
+playtest occurred. Shop payment, other switch types and revisit persistence
+remain open.
+
 ## Checklist items 42–44, large chest and Minuet departure (2026-12-02)
 
 Base `f040d732a`, unchanged dependencies. Build commands, source and asset hashes,

@@ -1,5 +1,12 @@
 # Native simulation conversion ledger
 
+## Pickup and latching switch coverage (2026-12-02)
+
+Checklist item 46 gains a matched route for a green rupee and the authored
+upper floor switch in Dodongo’s Cavern. Credit and latch changes stay on world
+steps, and the latch persists when Link walks off following the attention
+cutscene. No runtime gameplay code changed. See TESTING.md for the receipts.
+
 ## Large chest and Minuet departure coverage (2026-12-02)
 
 Checklist items 42–44 gain real large-chest and warp-song departure fixtures.
