@@ -30,6 +30,7 @@ the enemy's original cadence. Rendering remains120 for a useful A/B.
 |adult-combat|Forest Temple entrance; adult; bow/bombs/longshot; real entrance Wolfos|Config prepared; not separately booted; enemies remain20|
 |dungeon|Fire Temple entry room; adult; hammer/longshot/bombs; known position|Config prepared; position used by focused fixtures|
 |floor-switch|Dodongo’s Cavern upper ledge; start alongside the real latching floor switch|Position used by focused fixtures|
+|ledge|Kakariko Village; child Link faces the edge from six units back|Position used by the climb fixture; drop and visual check pending|
 |ranged|Lake Hylia shore; adult; bow/fire arrow/longshot|Config prepared; known fixture position|
 |water|Lake Hylia shore; child; empty bottle/boomerang/bean|Config prepared; known fixture position|
 |water-adult|Same shore; adult; bottle/longshot/ocarina; boots in inventory|Config prepared; known fixture position|
@@ -42,7 +43,7 @@ the enemy's original cadence. Rendering remains120 for a useful A/B.
 |stalfos|Open Hyrule Field; adult sword/shield; one ground-following type2 enemy, automatic replacement and health refill|Engine death/respawn at20/120 passed; outdoor human feel pending|
 
 The authored-entrance option uses the scene's real spawn/room rather than guessed
-coordinates. The menu now has 15 configurations. Four config tests check
+coordinates. The menu now has 16 configurations. Four config tests check
 rate-only comparison, preferences, spawn selection and mounted-start isolation.
 Three12-second ordinary startup checks pass on SHA256
 `54f23ace408c9ad9e72a74a8a4e8d28bb019f24689a92fbab2a3f2ffd783a845`.

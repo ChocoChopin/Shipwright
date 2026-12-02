@@ -136,6 +136,20 @@ struct ShopPurchaseCheck {
     unsigned exitTick = 0;
     json route = json::array();
 } shopPurchase;
+struct LedgeTraversalCheck {
+    int wallIndex = -1;
+    Vec3f edge{};
+    Vec3f outward{};
+    unsigned grabTick = 0;
+    unsigned readyTick = 0;
+    unsigned climbTick = 0;
+    unsigned finishTick = 0;
+    unsigned heldTicks = 0;
+    unsigned immediateClimbs = 0;
+    float hangY = 0.0f;
+    float maxHangDrift = 0.0f;
+    int initialHealth = 0;
+} ledgeTraversal;
 struct MinuetCheck {
     unsigned promptTick = 0;
     unsigned destinationTick = 0;
@@ -2661,6 +2675,105 @@ void FinishShopPurchase(PlayState* play) {
     if (!passed) Fail("Kokiri purchase incomplete: " + report.dump());
 }
 
+void PlaceAtStaticLedge(PlayState* play) {
+    auto* player = GET_PLAYER(play);
+    const auto* header = play->colCtx.colHeader;
+    // Find a dry step down with enough clearance for both the walk-off and
+    // climb-up. Only the starting position is supplied by the fixture.
+    auto probeFloor = [&](Vec3f probe, float& height) {
+        CollisionPoly* floor = nullptr;
+        s32 bgId = BGCHECK_SCENE;
+        height = BgCheck_EntityRaycastFloor5(play, &play->colCtx, &floor, &bgId, &player->actor, &probe);
+        float waterY = height;
+        WaterBox* water = nullptr;
+        return floor && bgId == BGCHECK_SCENE && COLPOLY_GET_NORMAL(floor->normal.y) > 0.99f &&
+            func_80041EA4(&play->colCtx, floor, bgId) == FLOOR_PROPERTY_0 &&
+            SurfaceType_GetSceneExitIndex(&play->colCtx, floor, bgId) == 0 &&
+            !WaterBox_GetSurface1(play, &play->colCtx, probe.x, probe.z, &waterY, &water);
+    };
+    for (int i = 0; i < header->numPolygons; ++i) {
+        auto* wall = &header->polyList[i];
+        const Vec3f outward{COLPOLY_GET_NORMAL(wall->normal.x), 0.0f, COLPOLY_GET_NORMAL(wall->normal.z)};
+        if (std::abs(wall->normal.y) >= 300 || std::max(std::abs(outward.x), std::abs(outward.z)) < 0.99f ||
+            SurfaceType_GetWallFlags(&play->colCtx, wall, BGCHECK_SCENE) != 0) continue;
+        Vec3f v[3];
+        CollisionPoly_GetVerticesByBgId(wall, BGCHECK_SCENE, &play->colCtx, v);
+        for (int j = 0; j < 3; ++j) {
+            const auto& a = v[j];
+            const auto& b = v[(j + 1) % 3];
+            if (a.y != b.y || a.y <= v[(j + 2) % 3].y || std::hypot(b.x - a.x, b.z - a.z) < 64.0f) continue;
+            const Vec3f edge{(a.x + b.x) * 0.5f, a.y, (a.z + b.z) * 0.5f};
+            auto probe = [&](float offset) {
+                return Vec3f{edge.x + outward.x * offset, edge.y + 8.0f, edge.z + outward.z * offset};
+            };
+            float upper, landing, clearance;
+            if (!probeFloor(probe(-6.0f), upper) || std::abs(upper - edge.y) > 1.0f ||
+                !probeFloor(probe(-26.0f), clearance) || std::abs(clearance - upper) > 1.0f ||
+                !probeFloor(probe(6.0f), landing) || upper - landing < 80.0f || upper - landing > 180.0f) continue;
+            auto from = probe(4.0f);
+            auto to = probe(-4.0f);
+            from.y = to.y = edge.y - 2.0f;
+            Vec3f wallHit{};
+            CollisionPoly* hit = nullptr;
+            s32 bgId = BGCHECK_SCENE;
+            if (!BgCheck_EntityLineTest1(&play->colCtx, &from, &to, &wallHit, &hit, true, false, false, true, &bgId) ||
+                hit != wall || bgId != BGCHECK_SCENE) continue;
+            auto start = probe(-6.0f);
+            start.y = upper;
+            player->actor.world.pos = player->actor.prevPos = player->actor.home.pos = start;
+            player->yaw = player->actor.shape.rot.y = player->actor.world.rot.y = Math_Atan2S(outward.z, outward.x);
+            Camera_InitPlayerSettings(GET_ACTIVE_CAM(play), player);
+            ledgeTraversal.wallIndex = i;
+            ledgeTraversal.edge = edge;
+            ledgeTraversal.outward = outward;
+            return;
+        }
+    }
+    Fail("fixture did not find a dry, climbable static ledge");
+}
+
+void ObserveLedgeTraversal(PlayState* play) {
+    auto& check = ledgeTraversal;
+    if (check.wallIndex < 0) return;
+    auto* player = GET_PLAYER(play);
+    const auto frame = static_cast<unsigned>(tick + 1);
+    const char* action = NativeSimTest_PlayerActionName(player);
+    const bool hanging = std::strcmp(action, "Player_Action_8084BBE4") == 0 &&
+        (player->stateFlags1 & PLAYER_STATE1_HANGING_OFF_LEDGE);
+    const bool climbing = std::strcmp(action, "Player_Action_8084BDFC") == 0;
+    if (hanging && !check.grabTick) check.grabTick = frame;
+    if (hanging && player->av1.actionVar1 != 0) {
+        if (!check.readyTick) {
+            check.readyTick = frame;
+            check.hangY = player->actor.world.pos.y;
+        }
+        ++check.heldTicks;
+        check.maxHangDrift = std::max(check.maxHangDrift, std::abs(player->actor.world.pos.y - check.hangY));
+    }
+    if (climbing && !check.climbTick) check.climbTick = frame;
+    if (!climbing && check.climbTick && !check.finishTick && (player->actor.bgCheckFlags & BGCHECKFLAG_GROUND) &&
+        player->actor.floorBgId == BGCHECK_SCENE && std::abs(player->actor.world.pos.y - check.edge.y) < 2.0f)
+        check.finishTick = frame;
+}
+
+void FinishLedgeTraversal(PlayState* play) {
+    const auto& check = ledgeTraversal;
+    if (check.wallIndex < 0) return;
+    auto* player = GET_PLAYER(play);
+    const auto& pos = player->actor.world.pos;
+    const bool passed = check.grabTick && check.readyTick > check.grabTick && check.heldTicks >= 4 &&
+        check.climbTick > check.readyTick && check.finishTick > check.climbTick && check.maxHangDrift < 0.1f &&
+        (fixture.value("player_hz", 20) == 20 || check.immediateClimbs == 1) &&
+        std::abs(pos.y - check.edge.y) < 2.0f && gSaveContext.health == check.initialHealth;
+    const json report = {{"passed", passed}, {"ledge_polygon", check.wallIndex}, {"edge", Vec(check.edge)},
+        {"outward", Vec(check.outward)}, {"grab_tick", check.grabTick}, {"ready_tick", check.readyTick},
+        {"climb_tick", check.climbTick}, {"finish_tick", check.finishTick}, {"held_ticks", check.heldTicks},
+        {"max_hang_drift", check.maxHangDrift}, {"immediate_climbs", check.immediateClimbs},
+        {"end_position", Vec(pos)}, {"action", NativeSimTest_PlayerActionName(player)}};
+    { std::ofstream file(output / "ledge-traversal.json"); file << report.dump(2) << '\n'; }
+    if (!passed) Fail("ledge route incomplete: " + report.dump());
+}
+
 void ObserveMinuetBoundary(PlayState* play) {
     const auto& message = play->msgCtx;
     const auto& destination = gSaveContext.respawn[RESPAWN_MODE_RETURN];
@@ -2701,6 +2814,10 @@ void FinishMinuetCheck() {
 }
 
 void ApplyInitialPlayer() {
+    if (fixture.value("check_ledge_traversal", false)) {
+        PlaceAtStaticLedge(gPlayState);
+        return;
+    }
     if (fixture.value("check_shop_purchase", false)) {
         PlaceAtKokiriCounter(gPlayState);
         return;
@@ -2780,6 +2897,7 @@ void ApplySetup() {
     SetupPickupSwitch(gPlayState);
     SetupArrowSwitch(gPlayState);
     SetupShopPurchase(gPlayState);
+    if (ledgeTraversal.wallIndex >= 0) ledgeTraversal.initialHealth = gSaveContext.health;
     if (fixture.value("check_minuet", false)) {
         gSaveContext.inventory.questItems |= 1u << QUEST_SONG_MINUET;
     }
@@ -3134,9 +3252,18 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
                 (PLAYER_STATE2_FROZEN | PLAYER_STATE2_GRABBED_BY_ENEMY);
             if (t.sequence!=event.at("sequence").get<uint64_t>() || t.consumingStep!=t.step)
                 Fail("control input was not consumed at next intermediate Player boundary");
+            const bool ledgeClimbInput = ledgeTraversal.wallIndex >= 0 &&
+                (a.stateFlags1 & PLAYER_STATE1_HANGING_OFF_LEDGE) && a.av1.actionVar1 != 0;
+            if (ledgeClimbInput) {
+                if (std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_8084BDFC"))
+                    Fail("ledge climb did not start on its first due Player step");
+                ++ledgeTraversal.immediateClimbs;
+            }
             if (!escapeHold && a.actionFunc==b.actionFunc && a.yaw==b.yaw && a.linearVelocity==b.linearVelocity)
                 Fail("control did not respond at next intermediate Player boundary");
-            controlChecks.push_back({{"edge_q",edge},{"response_q",due},{"movement_expected",!escapeHold}});
+            // Starting a climb changes the action immediately. Its authored
+            // body displacement happens later and need not move the camera.
+            controlChecks.push_back({{"edge_q",edge},{"response_q",due},{"movement_expected",!escapeHold && !ledgeClimbInput}});
         }
     }
     previousStep=current;havePreviousStep=true;++highSteps;
@@ -3906,7 +4033,7 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
         for (const char* key : {"observe_player_state", "spawn_cuttable_sign", "spawn_distant_target",
              "validate_contact_bridge", "bridge_invalidate_target", "bridge_require_duplicates", "bridge_z_target",
              "observe_live_indicators", "require_live_indicators", "require_first_person", "test_player_status_cadence",
-             "test_door_lock", "check_pickup_switch", "check_shop_purchase"})
+             "test_door_lock", "check_pickup_switch", "check_shop_purchase", "check_ledge_traversal"})
             if (fixture.contains(key) && !fixture.at(key).is_boolean())
                 throw std::runtime_error(std::string(key) + " must be a boolean");
         if (fixture.value("test_player_status_cadence", false) &&
@@ -3936,6 +4063,10 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
             (performanceOnly || !fixture.value("settle_initial_player", false) || (playerHz != 20 && playerHz != 120) ||
              fixture.value("entrance", -1) != ENTR_KOKIRI_SHOP_0 || fixture.value("age", 0) != 1))
             throw std::runtime_error("shop fixture requires a settled child in the Kokiri Shop at Player20 or120");
+        if (fixture.value("check_ledge_traversal", false) &&
+            (performanceOnly || !fixture.value("settle_initial_player", false) || (playerHz != 20 && playerHz != 120) ||
+             fixture.value("entrance", -1) != ENTR_KAKARIKO_VILLAGE_FRONT_GATE || fixture.value("age", 0) != 1))
+            throw std::runtime_error("ledge fixture requires a settled child in Kakariko Village at Player20 or120");
         if (fixture.value("spawn_cuttable_sign", false) && !fixture.value("observe_player_state", false))
             throw std::runtime_error("cuttable sign recipe requires Player observation");
         if (fixture.value("validate_contact_bridge",false)) {
@@ -4146,6 +4277,7 @@ extern "C" void NativeSimTest_EndFrame() {
     ObserveDoorLockBoundary(gPlayState);
     ObserveDungeonProgressionBoundary(gPlayState);
     ObservePickupSwitchBoundary(gPlayState);
+    ObserveLedgeTraversal(gPlayState);
     if (fixture.value("check_minuet", false)) ObserveMinuetBoundary(gPlayState);
     ObserveLiveIndicators(GET_PLAYER(gPlayState));
     if (fixture.contains("mechanic_case")) {
@@ -4332,6 +4464,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishPickupSwitch();
         FinishArrowSwitch(gPlayState);
         FinishShopPurchase(gPlayState);
+        FinishLedgeTraversal(gPlayState);
         if (fixture.value("check_minuet", false)) FinishMinuetCheck();
         if (performanceOnly) {
             const double fps = frameTiming.intervals * 1000.0 / frameTiming.totalMs;

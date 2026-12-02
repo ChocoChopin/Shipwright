@@ -534,6 +534,7 @@ static PlayerAgeProperties sAgeProperties[] = {
 
 static u32 sNoclipEnabled = false;
 static f32 sControlStickMagnitude = 0.0f;
+static const f32 sControlStickGestureThreshold = 55.0f;
 static s16 sControlStickAngle = 0;
 static s16 sControlStickWorldYaw = 0;
 static s32 sUpperBodyIsBusy = false; // see `Player_UpdateUpperBody`
@@ -2089,7 +2090,7 @@ void Player_ProcessControlStick(PlayState* play, Player* this) {
         this->controlStickDataIndex = (this->controlStickDataIndex + 1) % 4;
     }
 
-    if (sControlStickMagnitude < 55.0f) {
+    if (sControlStickMagnitude < sControlStickGestureThreshold) {
         direction = PLAYER_STICK_DIR_NONE;
         spinAngle = -1;
     } else {
@@ -13365,7 +13366,12 @@ void Player_Action_8084BBE4(Player* this, PlayState* play) {
 
     if (this->av1.actionVar1 != 0) {
         Player_GetMovementSpeedAndYaw(this, &sp3C, &sp3A, SPEED_MODE_LINEAR, play);
-        if (this->controlStickSpinAngles[this->controlStickDataIndex] >= 0) {
+        // Climbing only needs the stick strength, not the spin gesture history.
+        // The gesture ring stays world-owned while this action uses fresh input.
+        const s32 climbRequested = PlayerTemporal_HighStepQuanta(this) != 0
+            ? sControlStickMagnitude >= sControlStickGestureThreshold
+            : this->controlStickSpinAngles[this->controlStickDataIndex] >= 0;
+        if (climbRequested) {
             if (this->av1.actionVar1 > 0) {
                 anim = GET_PLAYER_ANIM(PLAYER_ANIMGROUP_fall_up, this->modelAnimType);
             } else {

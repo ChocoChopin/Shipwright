@@ -1,5 +1,12 @@
 # Native simulation conversion ledger
 
+## Ledge climb response (2026-12-02)
+
+Checklist item 16 covers a real Kakariko ledge grab and climb. Once Link’s grab
+animation permits climbing, high-rate input tests current stick strength. The
+spin gesture ring keeps its world clock and the original20 path still uses the
+ring. See TIMING_SEMANTICS.md and TESTING.md.
+
 ## Kokiri Shop purchase coverage (2026-12-02)
 
 Checklist item 46 adds the real Deku Nut refill flow. The 20 and 120 Hz cases

@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "id": "kakariko-ledge-climb-20",
+  "category": "player-world",
+  "description": "Walk off a real short drop, hang, then climb back onto the upper floor",
+  "rate_hz": 20,
+  "player_hz": 20,
+  "require_player_hz": false,
+  "ticks": 95,
+  "seed": 1314083889,
+  "entrance": 219,
+  "age": 1,
+  "setup_ticks": 220,
+  "initial_player_setup_frame": 200,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "check_ledge_traversal": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 7,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 34
+    },
+    {
+      "time_num": 72,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 241,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 72
+    },
+    {
+      "time_num": 247,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.gameplay_frames",
+      "amount": 95
+    }
+  ]
+}

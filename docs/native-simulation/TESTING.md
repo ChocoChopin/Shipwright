@@ -1,5 +1,30 @@
 # Deterministic simulation testing contract and design
 
+## Checklist item 16, ledge climb input (2026-12-02)
+
+Base `3c423c2bb`, unchanged dependencies. Build commands and receipts are in
+`build/ledge-traversal-20261202/`. Executable SHA256
+`ef489e01aa24f3a20835582bed386efdeecca0f5261886353377a796e8120818`.
+
+Child Link walks slowly off Kakariko’s static ledge polygon 525, hangs with the
+stick released, then pushes firmly to climb. The fixture sets the starting
+position after the entrance sequence and lets the real collision and animation
+handlers drive the route. Both rates return to the same standing position and
+health after a steady hang. Input at quantum 241 starts the climb on that
+Player120 step. Original20 samples that input at quantum 246 as usual. The
+20 Hz run matches all 96 semantic checkpoints against the pre-fix build. The
+final executable passes the 120 Hz climb and non-magical spin boundary case.
+
+Retained exit-2 probes cover early placement before the entrance finishes,
+an insufficient stick push, the original missed intermediate climb and the
+generic camera coverage assertion. The final test requires the climb action
+itself on the first due step, then checks real displacement and return to idle.
+All 160 tooling tests passed. The inventory reported 429 actors. The four
+scenario-config tests passed with the new `ledge` entry, and the launcher
+verified the prepared build and local assets. Cleanup removed redundant success
+JSONL. No native crash or human playtest occurred. Drop and moving ledges
+remain separate checks.
+
 ## Checklist item 46, Kokiri Shop purchase (2026-12-02)
 
 Base `80944117c`, unchanged dependencies. Build commands and receipts are in

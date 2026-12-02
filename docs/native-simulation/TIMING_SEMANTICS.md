@@ -1,5 +1,16 @@
 # Temporal semantics and mathematical contracts
 
+## Ledge climb input (2026-12-02)
+
+`Player_Action_8084BBE4` accepts a climb only after the grab animation reaches
+its existing ready marker. The original action checks whether the current spin
+history slot is nonnegative, which encodes a processed stick magnitude of at
+least 55. That history advances at world cadence. At high rates, the climb
+reads the same threshold from the current Player input sample. This is a
+unitless input predicate, with no timer, latch or carried remainder to reset.
+Original20 still checks the history slot. Spin sampling, the ready marker,
+climb animation, root motion and the A drop path retain their existing owners.
+
 ## Heart container reward hold (2026-11-29)
 
 `Player_Action_8084E6D4` uses `av2.actionVar2` for both the reward phase and its

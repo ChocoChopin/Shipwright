@@ -1,5 +1,10 @@
 # Execution plan: authoritative fixed simulation rates
 
+The ledge climb now reads fresh stick input in the high-rate Player action.
+The Kakariko fixture verifies the grab, stationary hang and climb at 20 and
+120 Hz. The `ledge` playtest entry is prepared for visual motion and drop checks.
+See COMPATIBILITY_REVIEW.md for remaining traversal and progression checks.
+
 Current human venue is the repeating outdoor Hyrule Field duel, replacing the
 claustrophobic Forest Temple sequence. Test one converted opponent repeatedly;
 Original20 toggles both cadences. The earlier pair was a different unconverted
