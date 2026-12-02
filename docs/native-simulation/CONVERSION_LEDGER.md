@@ -1,5 +1,12 @@
 # Native simulation conversion ledger
 
+## Kokiri Shop purchase coverage (2026-12-02)
+
+Checklist item 46 adds the real Deku Nut refill flow. The 20 and 120 Hz cases
+buy once, debit 15 rupees and restore Link’s controls. Test pose accounting
+recognizes the existing shop draw-suppression flag. The world shop state
+machine, sale callbacks and gameplay timing are unchanged.
+
 ## Bow and eye switch coverage (2026-12-02)
 
 A normal bow release at 20 and 120 Hz spends one arrow and hits a real eye

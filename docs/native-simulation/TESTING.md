@@ -1,5 +1,27 @@
 # Deterministic simulation testing contract and design
 
+## Checklist item 46, Kokiri Shop purchase (2026-12-02)
+
+Base `80944117c`, unchanged dependencies. Build commands and receipts are in
+`build/shop-purchase-20261202/`. Executable SHA256
+`2d49226c9f76658c1bbd68dda84e0d13f481abda1dc4023037d0b026564b6038`.
+
+Child Link starts at the actual Kokiri counter with 50 rupees and two Deku Nuts.
+One run per rate uses normal A, B and stick inputs to read the greeting, select
+the five-nut pack from the right shelf, confirm once, dismiss the receipt and
+leave browsing. The shopkeeper’s purchase update at world tick 362 grants five
+nuts and charges 15 rupees in both runs. Both end with seven nuts, 35 rupees,
+an empty rupee accumulator and controls restored following exit at tick 449.
+Player120 remains admitted for all 470 world transactions. The pose verifier
+expects no world skeleton traversal across the 444 steps with the shop’s
+draw-suppression flag. Existing visible-world pose requirements still apply.
+
+This checks a refill with room in the bag. First-acquisition fanfare, insufficient
+funds and full stock remain separate paths. All 160 tooling tests passed, the
+inventory reported 429 actor entries, and launcher preparation verified the build
+and assets. Redundant success JSONL was pruned through `cleanup.json`. No native
+crash or human playtest occurred.
+
 ## Checklist items 31 and 46, bow and eye switch (2026-12-02)
 
 Base `0289d68e5`, unchanged dependencies. Build commands and receipts are in

@@ -52,6 +52,7 @@ extern EffectSsInfo sEffectSsInfo;
 #include "overlays/actors/ovl_Demo_Kankyo/z_demo_kankyo.h"
 #include "overlays/actors/ovl_Obj_Switch/z_obj_switch.h"
 #include "overlays/actors/ovl_En_Horse/z_en_horse.h"
+#include "overlays/actors/ovl_En_Ossan/z_en_ossan.h"
 #include "overlays/actors/ovl_En_Test/z_en_test.h"
 void EnTest_SetupSlashDown(EnTest*);
 void EnTest_SlashDown(EnTest*, PlayState*);
@@ -119,6 +120,22 @@ struct ArrowSwitchCheck {
     Vec3f firstMovement{};
     bool haveMovement = false;
 } arrowSwitch;
+constexpr int ShopStartingRupees = 50;
+constexpr int ShopStartingNuts = 2;
+constexpr int ShopNutPrice = 15;
+constexpr int ShopNutCount = 5;
+struct ShopPurchaseCheck {
+    Actor* keeper = nullptr;
+    int beforeState = OSSAN_STATE_IDLE;
+    int lastState = OSSAN_STATE_IDLE;
+    int lastCursor = -1;
+    int selectedPrice = 0;
+    int selectedCount = 0;
+    unsigned checkoutTick = 0;
+    unsigned purchases = 0;
+    unsigned exitTick = 0;
+    json route = json::array();
+} shopPurchase;
 struct MinuetCheck {
     unsigned promptTick = 0;
     unsigned destinationTick = 0;
@@ -2560,6 +2577,90 @@ void FinishArrowSwitch(PlayState* play) {
     if (!passed) Fail("arrow switch incomplete: " + report.dump());
 }
 
+void PlaceAtKokiriCounter(PlayState* play) {
+    auto* player = GET_PLAYER(play);
+    for (auto* actor = play->actorCtx.actorLists[ACTORCAT_NPC].head; actor; actor = actor->next) {
+        if (actor->id != ACTOR_EN_OSSAN || actor->params != OSSAN_TYPE_KOKIRI || !actor->update || !actor->draw) continue;
+        const s16 facing = actor->shape.rot.y;
+        auto pos = actor->world.pos;
+        pos.x += 70.0f * Math_SinS(facing);
+        pos.z += 70.0f * Math_CosS(facing);
+        pos.y += 40.0f;
+        CollisionPoly* floor = nullptr;
+        s32 bgId = BGCHECK_SCENE;
+        pos.y = BgCheck_EntityRaycastFloor5(play, &play->colCtx, &floor, &bgId, &player->actor, &pos);
+        if (!floor || bgId != BGCHECK_SCENE || std::abs(pos.y - actor->world.pos.y) > 50.0f) break;
+        shopPurchase.keeper = actor;
+        player->actor.world.pos = player->actor.prevPos = player->actor.home.pos = pos;
+        player->yaw = player->actor.shape.rot.y = player->actor.world.rot.y = facing + 0x8000;
+        Camera_InitPlayerSettings(GET_ACTIVE_CAM(play), player);
+        return;
+    }
+    Fail("fixture could not find a walkable spot at the Kokiri counter");
+}
+
+void SetupShopPurchase(PlayState* play) {
+    if (!fixture.value("check_shop_purchase", false)) return;
+    auto* keeper = reinterpret_cast<EnOssan*>(shopPurchase.keeper);
+    if (!keeper || keeper->stateFlag != OSSAN_STATE_IDLE || GET_PLAYER(play)->talkActor != &keeper->actor ||
+        !keeper->shelfSlots[1] || keeper->shelfSlots[1]->actor.params != SI_DEKU_NUTS_5)
+        Fail("fixture did not settle at the stocked Kokiri counter");
+    gSaveContext.rupees = ShopStartingRupees;
+    gSaveContext.rupeeAccumulator = 0;
+    Inventory_ChangeUpgrade(UPG_NUTS, 1);
+    INV_CONTENT(ITEM_NUT) = ITEM_NUT;
+    AMMO(ITEM_NUT) = ShopStartingNuts;
+}
+
+void ObserveShopPurchase(const char* site, PlayState* play, Actor* actor) {
+    if (!measuring || !shopPurchase.keeper || actor != shopPurchase.keeper) return;
+    auto& check = shopPurchase;
+    const auto* keeper = reinterpret_cast<const EnOssan*>(actor);
+    const auto frame = static_cast<unsigned>(tick + 1);
+    if (std::strcmp(site, "actor.update.begin") == 0) {
+        check.beforeState = keeper->stateFlag;
+    } else {
+        if (keeper->stateFlag != check.lastState || keeper->cursorIndex != check.lastCursor) {
+            if (check.route.size() < 16)
+                check.route.push_back({{"tick", frame}, {"state", keeper->stateFlag}, {"cursor", keeper->cursorIndex},
+                                       {"text_id", play->msgCtx.textId}});
+            check.lastState = keeper->stateFlag;
+            check.lastCursor = keeper->cursorIndex;
+        }
+        if (check.beforeState == OSSAN_STATE_SELECT_ITEM && keeper->stateFlag == OSSAN_STATE_QUICK_BUY) {
+            const auto* item = keeper->shelfSlots[keeper->cursorIndex];
+            ++check.purchases;
+            check.checkoutTick = frame;
+            check.selectedPrice = item->basePrice;
+            check.selectedCount = item->itemCount;
+            if (item->actor.params != SI_DEKU_NUTS_5 || check.selectedPrice != ShopNutPrice ||
+                check.selectedCount != ShopNutCount || gSaveContext.rupees + gSaveContext.rupeeAccumulator != ShopStartingRupees - ShopNutPrice ||
+                AMMO(ITEM_NUT) != ShopStartingNuts + ShopNutCount)
+                Fail("shop did not grant and charge the selected stock during the purchase update");
+        }
+        if (check.checkoutTick && check.beforeState != OSSAN_STATE_IDLE && keeper->stateFlag == OSSAN_STATE_IDLE)
+            check.exitTick = frame;
+    }
+}
+
+void FinishShopPurchase(PlayState* play) {
+    const auto& check = shopPurchase;
+    if (!check.keeper) return;
+    const int rupees = gSaveContext.rupees;
+    const int nuts = AMMO(ITEM_NUT);
+    const auto* player = GET_PLAYER(play);
+    const bool controlsRestored = !(player->stateFlags2 & PLAYER_STATE2_DISABLE_DRAW) && !Player_InCsMode(play) &&
+        Message_GetState(&play->msgCtx) == TEXT_STATE_NONE;
+    const bool passed = check.purchases == 1 && check.exitTick > check.checkoutTick && controlsRestored &&
+        rupees == ShopStartingRupees - ShopNutPrice && nuts == ShopStartingNuts + ShopNutCount && gSaveContext.rupeeAccumulator == 0;
+    const json report = {{"passed", passed}, {"purchases", check.purchases}, {"checkout_tick", check.checkoutTick},
+        {"exit_tick", check.exitTick}, {"rupees", rupees}, {"nuts", nuts}, {"controls_restored", controlsRestored},
+        {"price", check.selectedPrice}, {"quantity", check.selectedCount}, {"last_text_id", play->msgCtx.textId},
+        {"last_message_state", Message_GetState(&play->msgCtx)}, {"route", check.route}};
+    { std::ofstream f(output / "shop-purchase.json"); f << report.dump(2) << '\n'; }
+    if (!passed) Fail("Kokiri purchase incomplete: " + report.dump());
+}
+
 void ObserveMinuetBoundary(PlayState* play) {
     const auto& message = play->msgCtx;
     const auto& destination = gSaveContext.respawn[RESPAWN_MODE_RETURN];
@@ -2600,6 +2701,10 @@ void FinishMinuetCheck() {
 }
 
 void ApplyInitialPlayer() {
+    if (fixture.value("check_shop_purchase", false)) {
+        PlaceAtKokiriCounter(gPlayState);
+        return;
+    }
     if (fixture.value("test_dungeon_progression", std::string()) == "shutter") {
         PlaceAtProgressionShutter(gPlayState);
         return;
@@ -2674,6 +2779,7 @@ void ApplySetup() {
     SetupDungeonProgression(gPlayState);
     SetupPickupSwitch(gPlayState);
     SetupArrowSwitch(gPlayState);
+    SetupShopPurchase(gPlayState);
     if (fixture.value("check_minuet", false)) {
         gSaveContext.inventory.questItems |= 1u << QUEST_SONG_MINUET;
     }
@@ -2889,9 +2995,9 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
         play->msgCtx.talkActor == interactionTarget && play->msgCtx.msgMode != MSGMODE_NONE)
         interactionTextboxQ = highSteps * q;
     const bool intermediate=t.start%6!=0;
-    // The warp-out actor can clear Player's draw callback after the world
-    // step has been admitted. That step commits without a pose traversal.
-    const bool hiddenWorldStep = !intermediate && !player->actor.draw;
+    // Warp-out clears the draw callback and shop browsing suppresses its
+    // skeleton branch. The affected world steps commit without a traversal.
+    const bool hiddenWorldStep = !intermediate && (!player->actor.draw || (player->stateFlags2 & PLAYER_STATE2_DISABLE_DRAW));
     hiddenWorldSteps += hiddenWorldStep;
     Actor* expectedTarget = distantTarget ? distantTarget :
         (fixture.value("bridge_z_target",false) ? bridgeTarget : nullptr);
@@ -3313,6 +3419,7 @@ extern "C" void NativeSimTest_PlayerSample(const char* site, PlayState* play) {
 extern "C" void NativeSimTest_PlayerActorSample(const char* site, PlayState* play, Actor* actor) {
     ObserveDyna(site,play,actor);
     ObserveArrowSwitchActor(site, play, actor);
+    ObserveShopPurchase(site, play, actor);
     if (play && actor && actor == (Actor*)GET_PLAYER(play)) {
         PlayerTemporal_Sample(site, play);
         ObservePlayerStatus(site, play);
@@ -3799,7 +3906,7 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
         for (const char* key : {"observe_player_state", "spawn_cuttable_sign", "spawn_distant_target",
              "validate_contact_bridge", "bridge_invalidate_target", "bridge_require_duplicates", "bridge_z_target",
              "observe_live_indicators", "require_live_indicators", "require_first_person", "test_player_status_cadence",
-             "test_door_lock", "check_pickup_switch"})
+             "test_door_lock", "check_pickup_switch", "check_shop_purchase"})
             if (fixture.contains(key) && !fixture.at(key).is_boolean())
                 throw std::runtime_error(std::string(key) + " must be a boolean");
         if (fixture.value("test_player_status_cadence", false) &&
@@ -3825,6 +3932,10 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
                 fixture.value("setup_aim_item", -1) != ITEM_BOW || (playerHz != 20 && playerHz != 120))
                 throw std::runtime_error("arrow switch fixture requires an eye position and settled adult bow at Player20 or120");
         }
+        if (fixture.value("check_shop_purchase", false) &&
+            (performanceOnly || !fixture.value("settle_initial_player", false) || (playerHz != 20 && playerHz != 120) ||
+             fixture.value("entrance", -1) != ENTR_KOKIRI_SHOP_0 || fixture.value("age", 0) != 1))
+            throw std::runtime_error("shop fixture requires a settled child in the Kokiri Shop at Player20 or120");
         if (fixture.value("spawn_cuttable_sign", false) && !fixture.value("observe_player_state", false))
             throw std::runtime_error("cuttable sign recipe requires Player observation");
         if (fixture.value("validate_contact_bridge",false)) {
@@ -4220,6 +4331,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishDungeonProgression(gPlayState);
         FinishPickupSwitch();
         FinishArrowSwitch(gPlayState);
+        FinishShopPurchase(gPlayState);
         if (fixture.value("check_minuet", false)) FinishMinuetCheck();
         if (performanceOnly) {
             const double fps = frameTiming.intervals * 1000.0 / frameTiming.totalMs;

@@ -1,11 +1,11 @@
 # Ordinary playthrough
 
-The current build has verified bow contact with an eye switch at 20 and 120 Hz.
-Earlier checks cover a green-rupee pickup, floor latch, large chest and Minuet
-departure.
+The current build has verified one Kokiri Shop purchase and payment at 20 and
+120 Hz. Earlier checks cover bow contact with an eye switch, a green-rupee
+pickup, a floor latch, a large chest and Minuet departure.
 See TESTING.md for the scope of each check.
 The tested executable SHA256 is
-`a0ec836ff27de25e4f1abf57116a5a390621a3c2dba9acdaa6de84b80dd19d8b`.
+`2d49226c9f76658c1bbd68dda84e0d13f481abda1dc4023037d0b026564b6038`.
 The launcher uses this existing current executable; it does not select a copy
 from an older test folder. Build and gameplay coverage: [TESTING.md](TESTING.md).
 Remaining review: [COMPATIBILITY_REVIEW.md](COMPATIBILITY_REVIEW.md).
