@@ -2593,3 +2593,19 @@ The floor-web executable SHA256 was
 Successful checks used compact receipts. Failures retain their inputs and bounded
 evidence. The floor-web discrepancy investigation kept one explicit 7.6 MB snapshot
 file. No broad matrix, human playthrough, or Bongo drum encounter was run.
+
+## Right-stick C buttons (2026-12-03)
+
+Physical SDL right-stick axes mapped to C buttons use the greater of the port's
+right-stick deadzone and the C-button activation threshold. The threshold
+defaults to 45 percent and is adjustable from the gear on the affected mapping.
+Each press still takes effect on the first sample past the threshold. The
+control applies at all Player rates. Keyboard, direct gamepad button and other
+axis bindings use their existing paths.
+
+Release built with libultraship `c53be97a8ea4fc7e941f8cdc99ddeb9dabe88ed6`.
+Executable SHA256 `741a985563847acf878a2b35ce592962837ebdbf9d97d50b90e6595ad63b32cc`.
+Ordinary startup passed with one game window, one scene initialization and exit 0
+in `build/collision-qa-20261203-controller-startup`. The playthrough launcher
+resolved this exact executable with the existing asset set. Physical stick
+snapback remains a controller playtest.

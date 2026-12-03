@@ -359,7 +359,24 @@ void SohInputEditorWindow::DrawButtonLineEditMappingButton(uint8_t port, N64Butt
 
             auto globalSettings = Ship::Context::GetRawInstance()->GetControlDeck()->GetGlobalSDLDeviceSettings();
 
-            if (sdlAxisDirectionToButtonMapping->AxisIsStick()) {
+            if (sdlAxisDirectionToButtonMapping->IsRightStickCButton()) {
+                auto* context = Ship::Context::GetRawInstance();
+                const auto cvars = context->GetConsoleVariables();
+                int32_t threshold = cvars->GetInteger(Ship::RightStickCButtonThresholdCVar,
+                                                      Ship::DefaultRightStickCButtonThreshold);
+                const int32_t deadzone = context->GetControlDeck()->GetControllerByPort(port)
+                                             ->GetRightStick()->GetDeadzonePercentage();
+                ImGui::SetNextItemWidth(SCALE_IMGUI_SIZE(160.0f));
+                if (ImGui::SliderInt("Right-stick C-button threshold", &threshold, 0, 100, "%d%%",
+                                     ImGuiSliderFlags_AlwaysClamp)) {
+                    cvars->SetInteger(Ship::RightStickCButtonThresholdCVar, threshold);
+                    context->GetWindow()->GetGui()->SaveConsoleVariablesNextFrame();
+                }
+                ImGui::Text("Effective threshold for this port: %d%%", std::max(deadzone, threshold));
+                ImGui::TextWrapped("Applies to right-stick C-button mappings on all ports. Each port's right-stick "
+                                   "deadzone also applies. Raise the threshold if releasing the stick triggers the "
+                                   "opposite C button.");
+            } else if (sdlAxisDirectionToButtonMapping->AxisIsStick()) {
                 ImGui::Text("Stick axis threshold:");
 
                 int32_t stickAxisThreshold = globalSettings->GetStickAxisThresholdPercentage();
