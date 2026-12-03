@@ -1,5 +1,12 @@
 # Native simulation conversion ledger
 
+## Farore’s Wind return and arrival (2026-12-03)
+
+Checklist items 38 and 44 gain a real set, confirm, reload and recovery route.
+The harness observes one scene lifetime change approved by the saved return
+point and validates the 21-update hidden arrival, point consumption and
+restored Player cadence. See TESTING.md for the receipts and boundaries.
+
 ## Nayru’s Love cast and expiry (2026-12-03)
 
 Checklist item 38 now covers the actual Nayru cast and the entire protection

@@ -1,11 +1,11 @@
 # Ordinary playthrough
 
-The current build has verified Nayru’s Love from cast to expiry at 20 and
-120 Hz. Earlier checks cover early and timed boomerang returns, both hard
-landing damage bands, ledge climb, shop purchases and dungeon rewards.
+The current build has verified Farore’s Wind from setting a point to landing
+and walking after Return at 20 and 120 Hz. Earlier checks cover Nayru’s Love
+through expiry, boomerang returns, hard landings, ledges and dungeon rewards.
 See TESTING.md for the scope of each check.
 The tested executable SHA256 is
-`fc98512c1b927181fb5d57e63ec74b26f73c315a7045744c55e61155a6a859b7`.
+`21a17b4b9a4933c34409c3f107d4223a181d37030a65f3fd0e521408176765b2`.
 The launcher uses this existing current executable; it does not select a copy
 from an older test folder. Build and gameplay coverage: [TESTING.md](TESTING.md).
 Remaining review: [COMPATIBILITY_REVIEW.md](COMPATIBILITY_REVIEW.md).

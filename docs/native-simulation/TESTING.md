@@ -1,5 +1,32 @@
 # Deterministic simulation testing contract and design
 
+## Checklist items 38 and 44, Farore’s Wind return (2026-12-03)
+
+Base `6b931b409`, unchanged dependencies. Executable SHA256
+`21a17b4b9a4933c34409c3f107d4223a181d37030a65f3fd0e521408176765b2`.
+Build invocations and replay receipts are in `build/farore-return-20261203/`.
+Adult Link sets Farore’s Wind, walks, reopens the actual three-choice dialog
+and selects Return with A. The fixture observes its one reload, landing and
+forward movement afterward. It uses the game's saved Fire Temple point at
+`(5, 0, 983)` in room 0. Setting and returning cost 12 magic in total, and the
+return consumes the point. The observer permits just the observed Farore
+reload and resets its previous-Player sample for the new scene generation.
+
+| Rate | Choice ready | Depart | Reload | Hidden updates | Reveal | Grounded at point | Resumed rate |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 20 Hz | 315 | 364 | 374 | 21 | 395 | 411 | 20 Hz |
+| 120 Hz | 315 | 363 | 373 | 21 | 394 | 409 | 120 Hz |
+
+The retained probes cover A before the choices were ready, a camera-motion
+coverage assumption during departure, and an incorrect expectation that the
+point remained set after use. The final cases use shared-boundary movement
+inputs and require the actual post-return scheduler rate. Both full cases
+and the existing Minuet120 departure passed. All 40 replay/storage tests
+passed. The `spells` launcher verified the current executable in preparation
+mode. The cleanup manifest removes redundant success event logs. No native
+crash or human playtest occurred. Cancel, Dispel, Fast Farore, cross-room
+return and visual presentation remain checks.
+
 ## Checklist item 38, Nayru’s Love cast and expiry (2026-12-03)
 
 Base `5f03979fb`, unchanged dependencies. Executable SHA256

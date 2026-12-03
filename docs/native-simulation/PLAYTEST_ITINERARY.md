@@ -36,7 +36,7 @@ the enemy's original cadence. Rendering remains120 for a useful A/B.
 |water|Lake Hylia shore; child; empty bottle/boomerang/bean|Config prepared; known fixture position|
 |water-adult|Same shore; adult; bottle/longshot/ocarina; boots in inventory|Config prepared; known fixture position|
 |river-entry|Zora’s River; child Link starts above the upper pool facing downstream|Placement used by the fall-to-swim fixture; visual check pending|
-|spells|Fire Temple entry room; Din/Nayru/Farore on C buttons|Config prepared; all three casts and Nayru expiry have engine checks. Try real damage while protected and Farore’s return warp.|
+|spells|Fire Temple entry room; Din/Nayru/Farore on C buttons|Config prepared; all three casts, Nayru expiry and Farore’s Return pass engine checks. Try real damage while protected, Dispel/cancel and the visual return handoff.|
 |ice|Ice Cavern authored entrance; adult; empty bottle/bow/longshot|Config prepared; not separately booted|
 |slopes|DMT authored entrance; child; bombs/Bunny Hood/ocarina|Config prepared; uphill force checked; extended artificial slope correctly enters a real void transition; no whole-terrain equivalence claim|
 |horse|Hyrule Field; adult; existing already-mounted setup enabled|Passed boot to Field, exit0; no new human ride acceptance|

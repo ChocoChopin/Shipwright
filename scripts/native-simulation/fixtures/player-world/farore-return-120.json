@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "id": "farore-return-120",
+  "category": "player-world",
+  "description": "Set a Farore point, leave it, confirm Return, land at the saved point and walk again",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "require_player_hz": false,
+  "ticks": 455,
+  "seed": 1314083889,
+  "entrance": 357,
+  "age": 0,
+  "setup_ticks": 100,
+  "initial_player_setup_frame": 80,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "initial_player": {
+    "pos": [
+      280.0,
+      0.0,
+      175.0
+    ],
+    "yaw": -32768
+  },
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 7,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 2,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 13,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1206,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 45
+    },
+    {
+      "time_num": 1291,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1327,
+      "time_den": 120,
+      "sequence": 5,
+      "buttons": 2,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1333,
+      "time_den": 120,
+      "sequence": 6,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2161,
+      "time_den": 120,
+      "sequence": 7,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2167,
+      "time_den": 120,
+      "sequence": 8,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2640,
+      "time_den": 120,
+      "sequence": 9,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 45
+    },
+    {
+      "time_num": 2700,
+      "time_den": 120,
+      "sequence": 10,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.scene_epoch",
+      "amount": 1
+    },
+    {
+      "kind": "counter_advance",
+      "field": "global.magic",
+      "amount": -12
+    },
+    {
+      "kind": "distance",
+      "field": "player.position",
+      "minimum": 20
+    },
+    {
+      "kind": "ever_bits",
+      "field": "global.transition_trigger",
+      "mask": 20
+    }
+  ],
+  "setup_aim_item": 13,
+  "test_spell_wait": "farore",
+  "check_farore_return": true
+}

@@ -1,5 +1,15 @@
 # Temporal semantics and mathematical contracts
 
+## Farore’s Wind return (2026-12-03)
+
+The message system closes the Return choice, and `Player_Action_8085063C`
+requests the reload with respawn flag 3. `Player_StartMode_FaroresWind`
+starts the arrival with the Player draw callback cleared. That lifetime
+condition suspends high-rate steps while `Player_Action_8085076C` counts 21
+world updates. The next update reveals Link. The warp-point draw effect
+finishes the vanishing point and clears its saved flag. The Fire Temple
+fixture observes both paths and verifies that Player120 resumes after landing.
+
 ## Nayru’s Love protection (2026-12-03)
 
 After the orb phase, `MagicDark_DiamondUpdate` owns the 1,200-tick

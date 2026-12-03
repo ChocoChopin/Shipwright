@@ -183,6 +183,20 @@ struct MinuetCheck {
     unsigned transitionTick = 0;
     unsigned maxDepartureActors = 0;
 } minuet;
+struct FaroreReturnCheck {
+    bool enabled = false;
+    bool movedAfterArrival = false;
+    uint64_t choiceTick = 0;
+    uint64_t departureTick = 0;
+    uint64_t arrivalTick = 0;
+    uint64_t revealTick = 0;
+    uint64_t groundedTick = 0;
+    unsigned hiddenUpdates = 0;
+    unsigned resumedHz = 0;
+    s16 entrance = -1;
+    s8 room = -1;
+    Vec3f anchor{};
+} faroreReturn;
 struct StrafeObservation {
     const Actor* target = nullptr;
     float speed = 0.0f;
@@ -2989,6 +3003,66 @@ void FinishMinuetCheck() {
     if (!passed) Fail("Minuet departure incomplete: " + report.dump());
 }
 
+void ObserveFaroreReturnBoundary(PlayState* play) {
+    auto& check = faroreReturn;
+    if (!check.enabled) return;
+    auto* player = GET_PLAYER(play);
+    const uint64_t frame = tick + 1;
+    if (!check.arrivalTick) {
+        if (!check.choiceTick && play->msgCtx.textId == 0x3B && Message_GetState(&play->msgCtx) == TEXT_STATE_CHOICE)
+            check.choiceTick = frame;
+        if (!check.departureTick && play->transitionTrigger == TRANS_TRIGGER_START) {
+            auto& point = gSaveContext.respawn[RESPAWN_MODE_TOP];
+            if (!check.choiceTick || !gSaveContext.fw.set || point.data <= 0 || gSaveContext.respawnFlag != 3 ||
+                play->nextEntranceIndex != point.entranceIndex || play->transitionType != TRANS_TYPE_FADE_WHITE_FAST ||
+                Math_Vec3f_DistXYZ(&player->actor.world.pos, &point.pos) < 20.0f)
+                Fail("Farore departure did not use the saved point after the Return choice");
+            check.departureTick = frame;
+            check.entrance = point.entranceIndex;
+            check.room = point.roomIndex;
+            check.anchor = point.pos;
+        }
+        return;
+    }
+
+    if (!check.revealTick) {
+        if (!player->actor.draw) {
+            ++check.hiddenUpdates;
+            if (std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_8085076C") ||
+                player->av2.actionVar2 != check.hiddenUpdates)
+                Fail("Farore arrival wait did not advance once per world update");
+        } else {
+            if (check.hiddenUpdates != 21 || play->roomCtx.curRoom.num != check.room)
+                Fail("Farore arrival revealed Link outside its saved room or authored wait");
+            check.revealTick = frame;
+        }
+    }
+    const float distance = Math_Vec3f_DistXYZ(&player->actor.world.pos, &check.anchor);
+    if (check.revealTick && (player->actor.bgCheckFlags & BGCHECKFLAG_GROUND)) {
+        if (!check.groundedTick && distance < 1.0f) check.groundedTick = frame;
+        if (check.groundedTick && distance > 8.0f && player->linearVelocity > 0.0f) {
+            check.movedAfterArrival = true;
+            check.resumedHz = PlayerTemporal_RateStatus().effective;
+        }
+    }
+}
+
+void FinishFaroreReturn() {
+    const auto& check = faroreReturn;
+    if (!check.enabled) return;
+    const bool pointConsumed = !gSaveContext.fw.set && gSaveContext.respawn[RESPAWN_MODE_TOP].data == 0;
+    const bool passed = check.choiceTick && check.departureTick && check.arrivalTick && check.revealTick &&
+        check.groundedTick && check.movedAfterArrival && pointConsumed &&
+        check.resumedHz == fixture.value("player_hz", 20u);
+    const json report = {{"passed", passed}, {"choice_tick", check.choiceTick}, {"departure_tick", check.departureTick},
+        {"arrival_tick", check.arrivalTick}, {"hidden_updates", check.hiddenUpdates}, {"reveal_tick", check.revealTick},
+        {"grounded_tick", check.groundedTick}, {"moved_after_arrival", check.movedAfterArrival},
+        {"resumed_hz", check.resumedHz}, {"point_consumed", pointConsumed},
+        {"entrance", check.entrance}, {"room", check.room}, {"anchor", Vec(check.anchor)}};
+    { std::ofstream file(output / "farore-return.json"); file << report.dump(2) << '\n'; }
+    if (!passed) Fail("Farore return did not reach the saved point and restore control: " + report.dump());
+}
+
 void ApplyInitialPlayer() {
     if (fixture.value("check_ledge_traversal", false)) {
         PlaceAtStaticLedge(gPlayState);
@@ -3085,6 +3159,7 @@ void ApplySetup() {
     spellWaitChecks = {};
     spellWaitChecks.kind = fixture.value("test_spell_wait", std::string());
     spellWaitChecks.initialMagic = gSaveContext.magic;
+    faroreReturn.enabled = fixture.value("check_farore_return", false);
     actionRateChecks = {};
     actionRateChecks.kind = fixture.value("test_action_rate", std::string());
     actionRateChecks.analogStruggle = fixture.value("test_analog_struggle", 0) != 0;
@@ -3919,7 +3994,15 @@ extern "C" void NativeSimTest_ActorFree(Actor* actor) {
 extern "C" void NativeSimTest_SceneInit() {
     PlayerTemporal_SceneInit();
     if (!enabled) return;
-    if (measuring) Fail("scene transitions are outside the schema-1 canonical fixture envelope");
+    if (measuring) {
+        if (!faroreReturn.enabled) Fail("scene transitions are outside the schema-1 canonical fixture envelope");
+        if (!faroreReturn.departureTick || faroreReturn.arrivalTick ||
+            gSaveContext.respawnFlag != 3 || gSaveContext.entranceIndex != faroreReturn.entrance)
+            Fail("scene transition outside the fixture’s observed Farore return");
+        faroreReturn.arrivalTick = tick + 1;
+        havePreviousStep = false;
+        haveTransitionPlayer = false;
+    }
     ++sceneEpoch;
     spawnOrdinal = 0;
     distantTarget = nullptr;
@@ -4225,7 +4308,8 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
         for (const char* key : {"observe_player_state", "spawn_cuttable_sign", "spawn_distant_target",
              "validate_contact_bridge", "bridge_invalidate_target", "bridge_require_duplicates", "bridge_z_target",
              "observe_live_indicators", "require_live_indicators", "require_first_person", "test_player_status_cadence",
-             "test_door_lock", "check_pickup_switch", "check_shop_purchase", "check_ledge_traversal", "check_boomerang"})
+             "test_door_lock", "check_pickup_switch", "check_shop_purchase", "check_ledge_traversal", "check_boomerang",
+             "check_farore_return"})
             if (fixture.contains(key) && !fixture.at(key).is_boolean())
                 throw std::runtime_error(std::string(key) + " must be a boolean");
         if (fixture.value("test_player_status_cadence", false) &&
@@ -4241,6 +4325,11 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
             (performanceOnly || !fixture.value("settle_initial_player", false) || (playerHz != 20 && playerHz != 120) ||
              fixture.value("entrance", -1) != ENTR_DODONGOS_CAVERN_ENTRANCE))
             throw std::runtime_error("pickup/switch fixture requires settled Dodongo’s Cavern at Player20 or120");
+        if (fixture.value("check_farore_return", false) &&
+            (performanceOnly || !fixture.value("settle_initial_player", false) || (playerHz != 20 && playerHz != 120) ||
+             fixture.value("entrance", -1) != ENTR_FIRE_TEMPLE_ENTRANCE || fixture.value("age", 1) != 0 ||
+             fixture.value("test_spell_wait", std::string()) != "farore" || fixture.value("setup_aim_item", -1) != ITEM_FARORES_WIND))
+            throw std::runtime_error("Farore return fixture requires an observed adult cast in Fire Temple at Player20 or120");
         if (fixture.contains("arrow_switch_position")) {
             const auto& pos = fixture.at("arrow_switch_position");
             if (!pos.is_array() || pos.size() != 3 ||
@@ -4482,6 +4571,7 @@ extern "C" void NativeSimTest_EndFrame() {
     ObservePickupSwitchBoundary(gPlayState);
     ObserveLedgeTraversal(gPlayState);
     if (fixture.value("check_minuet", false)) ObserveMinuetBoundary(gPlayState);
+    ObserveFaroreReturnBoundary(gPlayState);
     ObserveLiveIndicators(GET_PLAYER(gPlayState));
     if (fixture.contains("mechanic_case")) {
         const auto* p = GET_PLAYER(gPlayState);
@@ -4667,6 +4757,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishPickupSwitch();
         FinishArrowSwitch(gPlayState);
         FinishBoomerang(gPlayState);
+        FinishFaroreReturn();
         FinishShopPurchase(gPlayState);
         FinishLedgeTraversal(gPlayState);
         FinishHardLanding();
