@@ -47,6 +47,7 @@ extern EffectSsInfo sEffectSsInfo;
 #include "overlays/actors/ovl_En_Kanban/z_en_kanban.h"
 #include "overlays/actors/ovl_En_Bom/z_en_bom.h"
 #include "overlays/actors/ovl_En_Bom_Chu/z_en_bom_chu.h"
+#include "overlays/actors/ovl_En_Rd/z_en_rd.h"
 #include "overlays/actors/ovl_En_Boom/z_en_boom.h"
 #include "overlays/actors/ovl_En_Box/z_en_box.h"
 #include "overlays/actors/ovl_En_Arrow/z_en_arrow.h"
@@ -3230,6 +3231,107 @@ void FinishBombchu() {
     if (!passed) Fail("Bombchu route incomplete: " + report.dump());
 }
 
+struct RedeadGrabCheck {
+    Actor* enemy = nullptr;
+    bool open = false;
+    uint16_t pressed = 0;
+    int score = 0, health = 0;
+    unsigned grab = 0, firstDamage = 0, lastDamage = 0, pulses = 0, edges = 0, freshEdges = 0, moved = 0;
+    uint64_t releaseQ = 0;
+    Vec3f releasedAt{};
+} redeadGrab;
+
+void SetupRedeadGrab(PlayState* play) {
+    if (!fixture.value("check_redead_grab", false)) return;
+    auto* p = GET_PLAYER(play);
+    const int object = Object_GetIndex(&play->objectCtx, OBJECT_RD);
+    if (!(p->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || p->actor.floorBgId != BGCHECK_SCENE ||
+        p->actor.freezeTimer || (p->stateFlags2 & PLAYER_STATE2_GRABBED_BY_ENEMY) ||
+        object < 0 || !Object_IsLoaded(&play->objectCtx, object) || play->sceneNum != SCENE_MARKET_RUINS)
+        Fail("ReDead fixture requires a settled Market Ruins entrance: " +
+             json({{"scene", play->sceneNum}, {"object", object}, {"floor", p->actor.floorBgId},
+                   {"bg_flags", p->actor.bgCheckFlags}, {"frozen", p->actor.freezeTimer}}).dump());
+    const auto& pos = p->actor.world.pos;
+    const s16 yaw = p->actor.shape.rot.y;
+    redeadGrab.enemy = Actor_Spawn(&play->actorCtx, play, ACTOR_EN_RD, pos.x - 40.0f * Math_SinS(yaw),
+                                   pos.y, pos.z - 40.0f * Math_CosS(yaw), 0, yaw, 0, 0);
+    if (!redeadGrab.enemy) Fail("could not spawn grounded ReDead");
+    redeadGrab.health = gSaveContext.health;
+}
+
+void ObserveRedeadPlayer(const char* site, PlayState* play) {
+    auto& c = redeadGrab;
+    if (!measuring || !c.enemy) return;
+    auto* p = GET_PLAYER(play);
+    const bool grabbed = (p->stateFlags2 & PLAYER_STATE2_GRABBED_BY_ENEMY) != 0;
+    const bool world = !std::strncmp(site, "actor.update.", 13);
+    const auto t = PlayerTemporal_Observe();
+    if (!std::strcmp(site, world ? "actor.update.begin" : "player_step.begin")) {
+        c.open = grabbed && !c.releaseQ;
+        if (c.open) {
+            c.score = p->av2.actionVar2;
+            c.pressed = t.high ? (t.consumingStep == t.step + 1 ? t.pressed : 0) : play->state.input[0].press.button;
+        }
+        return;
+    }
+    if (!c.open || std::strcmp(site, world ? "actor.update.end" : "player_step.end")) return;
+    c.open = false;
+    const uint64_t q = tick * 6 + (t.high ? t.start % 6 : 0);
+    // The fixture uses button presses only. Every press adds five, and the
+    // twenty-first press must release Link on the same Player opportunity.
+    const int delta = grabbed ? p->av2.actionVar2 - c.score : 5;
+    if (delta != ((c.pressed & (BTN_A | BTN_B)) ? 5 : 0))
+        Fail("ReDead struggle score did not match its fresh button edge");
+    if (!grabbed) {
+        if (c.score != 100 || c.edges != 20) Fail("ReDead released Link before the escape score was met");
+        c.releaseQ = q;
+        c.releasedAt = p->actor.world.pos;
+    }
+    if (delta == 5) {
+        ++c.edges;
+        if (!world) ++c.freshEdges;
+    }
+}
+
+void ObserveRedeadGrab(PlayState* play) {
+    auto& c = redeadGrab;
+    if (!c.enemy) return;
+    auto* p = GET_PLAYER(play);
+    const auto frame = static_cast<unsigned>(tick + 1);
+    // ReDead gaze can suspend Player120 for a world pose before the grab.
+    if (p->actor.freezeTimer) havePreviousStep = false;
+    if (!c.grab && (p->stateFlags2 & PLAYER_STATE2_GRABBED_BY_ENEMY)) {
+        for (auto* a = play->actorCtx.actorLists[ACTORCAT_ENEMY].head; a; a = a->next) {
+            if (a == c.enemy && a->update && reinterpret_cast<const EnRd*>(a)->grabDamageTimer == 200) c.grab = frame;
+        }
+        if (!c.grab) Fail("a different enemy grabbed Link");
+    }
+    if (gSaveContext.health != c.health - 8 * static_cast<int>(c.pulses)) {
+        if (!c.grab || c.releaseQ || gSaveContext.health != c.health - 8 * static_cast<int>(c.pulses + 1) ||
+            (c.pulses && frame - c.lastDamage != (c.pulses == 1 ? 19u : 20u)))
+            Fail("ReDead grab damage did not follow its world pulse cadence");
+        if (!c.firstDamage) c.firstDamage = frame;
+        c.lastDamage = frame;
+        ++c.pulses;
+    }
+    if (c.releaseQ && !c.moved && !(p->stateFlags2 & PLAYER_STATE2_GRABBED_BY_ENEMY) &&
+        play->state.input[0].cur.stick_y && Math_Vec3f_DistXYZ(&p->actor.world.pos, &c.releasedAt) > 12.0f)
+        c.moved = frame;
+}
+
+void FinishRedeadGrab() {
+    const auto& c = redeadGrab;
+    if (!c.enemy) return;
+    const bool high = fixture.value("player_hz", 20u) == 120;
+    const bool passed = c.grab && c.firstDamage > c.grab && c.pulses >= 2 && c.edges == 21 && c.releaseQ &&
+        c.moved && (!high || c.freshEdges > 0);
+    const json report = {{"passed", passed}, {"grab_tick", c.grab}, {"first_damage_tick", c.firstDamage},
+        {"last_damage_tick", c.lastDamage}, {"damage_pulses", c.pulses}, {"escape_edges", c.edges},
+        {"intermediate_edges", c.freshEdges}, {"release_q", c.releaseQ}, {"movement_tick", c.moved}};
+    { std::ofstream file(output / "redead-grab.json"); file << report.dump(2) << '\n'; }
+    if (!passed) Fail("ReDead grab route incomplete: " + report.dump());
+}
+
 void ObserveHardLanding(const char* site, PlayState* play) {
     auto& check = hardLanding;
     if (!measuring || !check.height) return;
@@ -3581,6 +3683,7 @@ void ApplySetup() {
     SetupGameOver(gPlayState);
     SetupBombRelease();
     SetupBombchu(gPlayState);
+    SetupRedeadGrab(gPlayState);
     if (fixture.value("check_minuet", false)) {
         gSaveContext.inventory.questItems |= 1u << QUEST_SONG_MINUET;
         minuet.verifyArrival = fixture.value("check_minuet_arrival", false);
@@ -4173,6 +4276,7 @@ extern "C" void NativeSimTest_PlayerSample(const char* site, PlayState* play) {
     ObservePlayerStatus(site, play);
     ObserveActionWait(site, play);
     ObserveActionRate(site, play);
+    ObserveRedeadPlayer(site, play);
     ObserveSpellWait(site, play);
     ObserveActionClocks(site, play);
     ObserveDungeonProgressionPlayer(site, play);
@@ -4275,6 +4379,7 @@ extern "C" void NativeSimTest_PlayerActorSample(const char* site, PlayState* pla
         ObservePlayerStatus(site, play);
         ObserveActionWait(site, play);
         ObserveActionRate(site, play);
+        ObserveRedeadPlayer(site, play);
         ObserveSpellWait(site, play);
         ObserveActionClocks(site, play);
         ObserveDungeonProgressionPlayer(site, play);
@@ -4857,6 +4962,9 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
         if (fixture.value("check_bombchu", false) && (performanceOnly || bombThrow || bombDrop ||
             !fixture.value("settle_initial_player", false) || (playerHz != 20 && playerHz != 120)))
             throw std::runtime_error("Bombchu fixture requires settled Player20 or120 and a separate equipment setup");
+        if (fixture.value("check_redead_grab", false) && (performanceOnly || (playerHz != 20 && playerHz != 120) ||
+            fixture.value("entrance", -1) != ENTR_MARKET_SOUTH_EXIT || fixture.value("age", 1) != 0))
+            throw std::runtime_error("ReDead grab fixture requires adult Link at the Market Ruins entrance at Player20 or120");
         if (fixture.value("spawn_cuttable_sign", false) && !fixture.value("observe_player_state", false))
             throw std::runtime_error("cuttable sign recipe requires Player observation");
         if (fixture.value("validate_contact_bridge",false)) {
@@ -5077,6 +5185,7 @@ extern "C" void NativeSimTest_EndFrame() {
     ObserveGameOver(gPlayState);
     ObserveBombRelease(gPlayState);
     ObserveBombchu(gPlayState);
+    ObserveRedeadGrab(gPlayState);
     ObserveFaroreReturnBoundary(gPlayState);
     ObserveLiveIndicators(GET_PLAYER(gPlayState));
     if (fixture.contains("mechanic_case")) {
@@ -5271,6 +5380,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishGameOver();
         FinishBombRelease();
         FinishBombchu();
+        FinishRedeadGrab();
         if (fixture.value("check_minuet", false)) FinishMinuetCheck();
         FinishMinuetLesson(gPlayState);
         if (performanceOnly) {
@@ -5408,7 +5518,10 @@ extern "C" void NativeSimTest_EndFrame() {
             if (!fixture.contains("expected_fallback_edge_q") && controlChecks.size()!=expectedControls) Fail("missing intermediate control coverage");
             const bool expectsMovement = std::any_of(controlChecks.begin(), controlChecks.end(),
                 [](const json& check) { return check.at("movement_expected").get<bool>(); });
-            if (expectsMovement && (!motionChecks || !movingChecks || !animationChecks || !cameraChanges))
+            // Market Ruins keeps its prerender pivot on the world camera path.
+            const bool marketWorldCamera = redeadGrab.enemy && gPlayState->sceneNum == SCENE_MARKET_RUINS &&
+                GET_ACTIVE_CAM(gPlayState)->setting == CAM_SET_PREREND_PIVOT && PlayerCamera_ProfileRejection(gPlayState);
+            if (expectsMovement && (!motionChecks || !movingChecks || !animationChecks || (!marketWorldCamera && !cameraChanges)))
                 Fail("movement/control coverage missing");
         }
         { std::ofstream file(output/"player-validation.json");

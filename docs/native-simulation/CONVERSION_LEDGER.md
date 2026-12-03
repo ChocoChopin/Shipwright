@@ -1,5 +1,12 @@
 # Native simulation conversion ledger
 
+## ReDead grab and button escape (2026-12-03)
+
+Checklist item 28 gains a real ReDead gaze, grab, damage and release in
+Market Ruins. The replay checks five points per fresh press, release on the
+21st press, original world damage intervals and movement afterward. The
+Market prerender pivot remains on the world camera path. See [TESTING.md](TESTING.md).
+
 ## Bombchu release and first-person exit (2026-12-03)
 
 Checklist item 29 gains a real C-item Bombchu release at Player20 and

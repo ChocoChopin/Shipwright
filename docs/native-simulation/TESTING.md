@@ -1,5 +1,37 @@
 # Deterministic simulation testing contract and design
 
+## Checklist item 28, ReDead grab (2026-12-03)
+
+Base `1259f75ad`, unchanged dependencies. Current Release SHA256
+`1fc219d0520ba96e4d3ae51561b8b6f68b3389d90b54d53c115ab965d5f3b088`.
+The Player20 control used
+`110c3d3425fe3068504f6acd0853dacbf86a036d24c0dbef4bf97a638a6eda68`
+before the final high-rate camera assertion fix. Receipts are in
+`build/redead-grab-20261203/`. The test spawns one ordinary ReDead behind
+adult Link in Market Ruins. The approach stick timing is calibrated for each
+rate. The same sequenced A inputs give five points per press and break the
+grab on the 21st press. The ReDead handles the grab, health loss and release
+through its ordinary actor update.
+
+| Rate | Grab | First damage | Last damage | Pulses | Escape quantum | Intermediate escape presses | Movement |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 20 Hz | 95 | 104 | 143 | 3 | 966 | 0 | 172 |
+| 120 Hz | 94 | 103 | 142 | 3 | 961 | 21 | 170 |
+
+Damage intervals were 19 then 20 world updates, following the original
+first-tick countdown. The 120 Hz approach responds at q520. The ruin's
+prerender pivot uses the world camera path, so the approach checks fresh
+input and movement without requiring intermediate camera changes. The gaze
+suspension renews the previous high-rate pose sample. Initial fixture failures
+cover the double age offset, the pose sample across gaze suspension, the
+camera expectation, and an approach that missed the scheduled button window.
+
+The passing control and Player120 runs are `control/` and `prerender/`.
+The placement probe used one measured frame and its redundant detailed output
+is listed in `cleanup.json`. No native crash or human playtest occurred.
+Analog escape from a real grab, Wallmaster and Like Like handoffs, and visual
+alignment remain checks.
+
 ## Checklist item 29, Bombchu release (2026-12-03)
 
 Base `662434f17`, unchanged dependencies. Release executable SHA256
