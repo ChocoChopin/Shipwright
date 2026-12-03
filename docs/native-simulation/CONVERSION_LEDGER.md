@@ -1,5 +1,12 @@
 # Native simulation conversion ledger
 
+## Nayru’s Love cast and expiry (2026-12-03)
+
+Checklist item 38 now covers the actual Nayru cast and the entire protection
+interval. The test observes spell spawn, casting holds, magic cost, 1,200
+world-owned timer updates and expiry at both rates. The shorter Player120
+cast follows the authored frame endpoints and world hold. See TESTING.md.
+
 ## Boomerang launch and return (2026-12-02)
 
 Checklist item 33 gains native fixture coverage for a single C-item release

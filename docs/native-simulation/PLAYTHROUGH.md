@@ -1,11 +1,11 @@
 # Ordinary playthrough
 
-The current build has verified Kokiri boomerang throws with early and timed
-returns at 20 and 120 Hz. Earlier checks cover both hard landing damage bands,
-ledge climb, the Kokiri Shop purchase, switch interactions and dungeon rewards.
+The current build has verified Nayru’s Love from cast to expiry at 20 and
+120 Hz. Earlier checks cover early and timed boomerang returns, both hard
+landing damage bands, ledge climb, shop purchases and dungeon rewards.
 See TESTING.md for the scope of each check.
 The tested executable SHA256 is
-`91e890a8104c0002eaf0114732bdd97a351367baf087512ba0be0166e34c4c54`.
+`fc98512c1b927181fb5d57e63ec74b26f73c315a7045744c55e61155a6a859b7`.
 The launcher uses this existing current executable; it does not select a copy
 from an older test folder. Build and gameplay coverage: [TESTING.md](TESTING.md).
 Remaining review: [COMPATIBILITY_REVIEW.md](COMPATIBILITY_REVIEW.md).

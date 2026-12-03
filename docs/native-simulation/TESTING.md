@@ -1,5 +1,31 @@
 # Deterministic simulation testing contract and design
 
+## Checklist item 38, Nayru’s Love cast and expiry (2026-12-03)
+
+Base `5f03979fb`, unchanged dependencies. Executable SHA256
+`fc98512c1b927181fb5d57e63ec74b26f73c315a7045744c55e61155a6a859b7`.
+Receipts are in `build/nayru-20261203/`. Adult Link uses Nayru’s Love once
+from C-left in Fire Temple. Both rates spawn one spell, consume 24 magic,
+execute ten casting hold increments and clear invulnerability exactly 1,200
+world updates after the first protected update. The fixture does not inject
+a shield timer, damage event or spell actor.
+
+| Player rate | First protected tick | Expiry tick | Protection updates | Intermediate holds |
+| --- | --- | --- | --- | --- |
+| 20 Hz | 94 | 1294 | 1200 | 0 |
+| 120 Hz | 93 | 1293 | 1200 | 6000 |
+
+The cast ends at quantum 870/844. A second pair runs only the first 160 ticks
+with action-change observations to account for the 26-quantum difference.
+Each of three one-shot animations matches its authored endpoint and completes
+on the following opportunity. The loop still holds for ten world increments.
+`cast-timing-receipt.json` records those boundaries and their hashes. The
+full protection interval was run once per rate. The existing Din120 case
+also passed, all 40 replay/storage tests passed, and the spells launcher
+verified the executable in preparation mode. `cleanup-final.json` records
+the compacted logs. Damage examples, interruption, room changes and visual
+alignment remain open. No native crash or human playtest occurred.
+
 ## Checklist item 33, full boomerang flight (2026-12-02)
 
 Base `d17a7d30e`. Reused executable SHA256

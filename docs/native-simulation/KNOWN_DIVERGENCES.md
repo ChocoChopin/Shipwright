@@ -1,5 +1,15 @@
 # Divergence and ambiguity register
 
+## Nayru’s Love casting boundaries (2026-12-03)
+
+The cast starts at q12 at both rates. Preparation, the first cast clip,
+the hold, and the final clip end at q222/216, 516/502, 576/558, and 870/844
+at 20/120 Hz. Class 2 for this route. The same clip speed and endpoint produce different rounding at
+the first endpoint sample and the next-step completion check. The ten hold
+increments keep their world cadence and start from the next world opportunity.
+Protection begins one world tick earlier at 120 Hz and lasts 1,200 world
+updates at either rate. See TESTING.md for the measured boundaries.
+
 ## Kakariko running autojump apex (2026-12-02)
 
 From the same standing start and forward input, the 120 Hz autojump is picked

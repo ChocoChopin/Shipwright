@@ -1215,7 +1215,9 @@ struct SpellWaitChecks {
     std::string kind;
     bool open = false, world = false, active = false, entered = false, finished = false;
     int phase = 0, timer = 0, initialMagic = 0;
+    int protectionTimerBefore = 0;
     uint64_t positive = 0, negative = 0, held = 0, spawns = 0, entryQ = 0, exitQ = 0;
+    uint64_t protectionTicks = 0, protectionHeldSteps = 0, protectionStartTick = 0, protectionEndTick = 0;
 } spellWaitChecks;
 
 void ObserveSpellWait(const char* site, PlayState* play) {
@@ -1235,12 +1237,18 @@ void ObserveSpellWait(const char* site, PlayState* play) {
         require(!c.open,"unpaired begin");
         c.open = true; c.world = !std::strcmp(site,"actor.update.begin");
         c.active = active; c.phase = p->av1.actionVar1; c.timer = p->av2.actionVar2;
+        c.protectionTimerBefore = gSaveContext.nayrusLoveTimer;
         return;
     }
     require(c.open,"unpaired end"); c.open = false;
+    if (c.kind == "nayru" && c.protectionTimerBefore > 0) {
+        require(gSaveContext.nayrusLoveTimer == c.protectionTimerBefore, "Player step advanced the protection timer");
+        if (!c.world) ++c.protectionHeldSteps;
+    }
     if (!c.entered && active) {
         c.entered = true; c.entryQ = q;
-        require(p->av1.actionVar1 == (c.kind == "farore" ? 0 : 2),"wrong spell selected");
+        const int phase = c.kind == "farore" ? 0 : c.kind == "nayru" ? 1 : 2;
+        require(p->av1.actionVar1 == phase,"wrong spell selected");
     }
     if (c.active && c.phase >= 0) {
         if (c.timer < 0) {
@@ -1255,28 +1263,59 @@ void ObserveSpellWait(const char* site, PlayState* play) {
             require(p->av1.actionVar1 == (c.world && c.timer > limit ? -1 : c.phase),"spell release threshold");
             if (c.world) ++c.positive; else ++c.held;
         } else if (c.timer == 0 && active && p->av2.actionVar2 == 1) {
+            const s16 actorIds[] = {ACTOR_MAGIC_WIND, ACTOR_MAGIC_DARK, ACTOR_MAGIC_FIRE};
+            const s16 expectedActor = actorIds[c.kind == "farore" ? 0 : c.kind == "nayru" ? 1 : 2];
             int actors = 0;
             for (int category = 0; category < ACTORCAT_MAX; ++category)
                 for (Actor* a = play->actorCtx.actorLists[category].head; a; a = a->next)
-                    actors += a->update && a->id == (c.kind == "farore" ? ACTOR_MAGIC_WIND : ACTOR_MAGIC_FIRE);
+                    actors += a->update && a->id == expectedActor;
             require(actors == 1,"spell actor missing or duplicated"); ++c.spawns;
         }
     }
     if (c.active && !active) { c.finished = true; c.exitQ = q; }
 }
 
+void ObserveNayruProtection(const char* site, PlayState* play, Actor* actor) {
+    auto& check = spellWaitChecks;
+    if (!measuring || check.kind != "nayru" || !actor || actor->id != ACTOR_MAGIC_DARK ||
+        std::strcmp(site, "actor.update.end")) return;
+
+    const uint64_t frame = tick + 1;
+    const int timer = gSaveContext.nayrusLoveTimer;
+    const auto* player = GET_PLAYER(play);
+    if (!actor->update) {
+        if (check.protectionEndTick || check.protectionTicks != 1200 || timer || player->invincibilityTimer ||
+            frame - check.protectionStartTick != 1200)
+            Fail("Nayru protection expired outside its 1200-world-tick interval");
+        check.protectionEndTick = frame;
+    } else if (timer) {
+        if (!check.protectionStartTick) check.protectionStartTick = frame;
+        ++check.protectionTicks;
+        if (timer != check.protectionTicks || frame - check.protectionStartTick + 1 != check.protectionTicks ||
+            player->invincibilityTimer != -100)
+            Fail("Nayru protection did not advance once on its world update");
+    }
+}
+
 void FinishSpellWait() {
     const auto& c = spellWaitChecks;
     if (c.kind.empty()) return;
     const bool farore = c.kind == "farore";
+    const bool nayru = c.kind == "nayru";
+    const bool protectionComplete = !nayru || (c.protectionEndTick != 0 &&
+        (fixture.value("player_hz",20) == 20 || c.protectionHeldSteps > 0));
     const bool passed = c.entered && c.finished && !c.open && c.spawns == 1 &&
         c.positive == (farore ? 70 : 10) && c.negative == (farore ? 9 : 0) &&
-        gSaveContext.magic == c.initialMagic - 12; // Farore and Din; Nayru costs24.
-    const json receipt = {{"status",passed ? "pass" : "fail"},{"spell",c.kind},
+        protectionComplete && gSaveContext.magic == c.initialMagic - (nayru ? 24 : 12);
+    json receipt = {{"status",passed ? "pass" : "fail"},{"spell",c.kind},
         {"player_hz",fixture.value("player_hz",20)},{"entry_q",c.entryQ},{"exit_q",c.exitQ},
         {"world_hold_increments",c.positive},{"world_respawn_increments",c.negative},
         {"intermediate_holds",c.held},{"spell_spawns",c.spawns},
         {"magic_consumed",c.initialMagic-gSaveContext.magic}};
+    if (nayru) {
+        receipt["protection"] = {{"start_tick", c.protectionStartTick}, {"end_tick", c.protectionEndTick},
+            {"world_updates", c.protectionTicks}, {"intermediate_holds", c.protectionHeldSteps}};
+    }
     { std::ofstream f(output / "spell-wait.json"); f << receipt.dump(2) << '\n';
       if (!f) Fail("spell receipt write failed"); }
     if (!passed) Fail("spell wait coverage incomplete: " + receipt.dump());
@@ -3693,6 +3732,7 @@ extern "C" void NativeSimTest_PlayerActorSample(const char* site, PlayState* pla
     ObserveDyna(site,play,actor);
     ObserveArrowSwitchActor(site, play, actor);
     ObserveBoomerangActor(site, play, actor);
+    ObserveNayruProtection(site, play, actor);
     ObserveShopPurchase(site, play, actor);
     if (play && actor && actor == (Actor*)GET_PLAYER(play)) {
         PlayerTemporal_Sample(site, play);
@@ -4146,9 +4186,9 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
         }
         if (fixture.contains("test_spell_wait")) {
             const auto kind = fixture.at("test_spell_wait").get<std::string>();
-            if ((kind != "din" && kind != "farore") || performanceOnly ||
+            if ((kind != "din" && kind != "farore" && kind != "nayru") || performanceOnly ||
                 !fixture.value("observe_player_state",false) || (playerHz != 20 && playerHz != 120))
-                throw std::runtime_error("spell wait fixture requires observed Player20/120 and din or farore");
+                throw std::runtime_error("spell wait fixture requires observed Player20/120 and din, farore or nayru");
         }
         if (fixture.contains("test_dyna")) {
             const auto kind = fixture.at("test_dyna").get<std::string>();

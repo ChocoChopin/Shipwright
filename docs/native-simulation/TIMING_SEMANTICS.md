@@ -1,5 +1,14 @@
 # Temporal semantics and mathematical contracts
 
+## Nayru’s Love protection (2026-12-03)
+
+After the orb phase, `MagicDark_DiamondUpdate` owns the 1,200-tick
+`nayrusLoveTimer`, the invulnerability refresh and the expiry clear. The
+Player cast uses the shared ten-count world hold. The one-shot animations
+clamp to the authored last frame and signal completion on the next eligible
+animation update. That can shorten the cast at finer Player cadence while
+the world-owned protection interval remains 60 seconds.
+
 ## Boomerang ownership (2026-12-02)
 
 Player advances the upper-body throw and catches its frame-six release marker.
