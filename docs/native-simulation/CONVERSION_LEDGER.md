@@ -1,5 +1,12 @@
 # Native simulation conversion ledger
 
+## Thrown bomb fuse and self-damage (2026-12-03)
+
+Checklist item 29 gains a real C-item and moving-throw replay at Player20/120.
+The test follows the released bomb through ordinary stick input, checks the
+world fuse and one damage application, and verifies the invulnerability timer.
+See [TESTING.md](TESTING.md).
+
 ## Game-over restart after a fatal landing (2026-12-03)
 
 Checklist item 30 gains the no-fairy branch at Player20 and Player120. The

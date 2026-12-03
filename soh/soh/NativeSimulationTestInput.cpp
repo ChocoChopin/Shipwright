@@ -12,6 +12,7 @@
 extern "C" {
 #include "global.h"
 #include "player_input.h"
+#include "overlays/actors/ovl_En_Bom/z_en_bom.h"
 }
 
 namespace {
@@ -27,6 +28,7 @@ std::vector<PadEvent> sEvents;
 std::array<OSContPad, 4> sPads;
 size_t sNextEvent = 0;
 bool sWalkToward = false;
+bool sFollowThrownBomb = false;
 float sWalkX = 0, sWalkZ = 0;
 bool sAdvanceMinuetLesson = false;
 bool sContinueGameOver = false;
@@ -77,17 +79,28 @@ void SamplePad(PadMgr* padMgr, bool worldOpportunity) {
     // Optional fixture controller: steer with ordinary pad input toward a scene
     // coordinate, compensating for the real camera. Never assign Player/camera
     // state. Crawl/climb controls are already body-relative and remain literal.
-    if (sWalkToward && NativeSimTest_IsMeasuring() && gPlayState &&
+    if ((sWalkToward || sFollowThrownBomb) && NativeSimTest_IsMeasuring() && gPlayState &&
         (padMgr->pads[0].stick_x || padMgr->pads[0].stick_y)) {
         const auto* p = GET_PLAYER(gPlayState);
-        if (!(p->stateFlags2 & PLAYER_STATE2_CRAWLING) && !(p->stateFlags1 & PLAYER_STATE1_CLIMBING_LADDER)) {
-            const float dx = sWalkX-p->actor.world.pos.x, dz = sWalkZ-p->actor.world.pos.z;
+        const Vec3f fixedTarget = {sWalkX, 0.0f, sWalkZ};
+        const Vec3f* target = sWalkToward ? &fixedTarget : nullptr;
+        if (sFollowThrownBomb) {
+            for (auto* actor = gPlayState->actorCtx.actorLists[ACTORCAT_EXPLOSIVE].head; actor; actor = actor->next) {
+                if (actor->id == ACTOR_EN_BOM && actor->update && actor->params == BOMB_BODY && !actor->parent) {
+                    target = &actor->world.pos;
+                    break;
+                }
+            }
+        }
+        if (target && !(p->stateFlags2 & PLAYER_STATE2_CRAWLING) && !(p->stateFlags1 & PLAYER_STATE1_CLIMBING_LADDER)) {
+            const float dx = target->x-p->actor.world.pos.x, dz = target->z-p->actor.world.pos.z;
             const s16 angle = Math_Atan2S(dz,dx)-Camera_GetInputDirYaw(GET_ACTIVE_CAM(gPlayState));
             const auto raw = [](float v) -> int8_t {
                 return v == 0 ? 0 : static_cast<int8_t>(std::lround(v*60) + (v > 0 ? 7 : -7));
             };
-            padMgr->pads[0].stick_x = dx*dx+dz*dz < 1 ? 0 : raw(-Math_SinS(angle));
-            padMgr->pads[0].stick_y = dx*dx+dz*dz < 1 ? 0 : raw(Math_CosS(angle));
+            const float stopDistanceSquared = sFollowThrownBomb ? 35.0f * 35.0f : 1.0f;
+            padMgr->pads[0].stick_x = dx*dx+dz*dz < stopDistanceSquared ? 0 : raw(-Math_SinS(angle));
+            padMgr->pads[0].stick_y = dx*dx+dz*dz < stopDistanceSquared ? 0 : raw(Math_CosS(angle));
         }
     }
     if (worldOpportunity) PadMgr_ProcessInputs(padMgr);
@@ -104,6 +117,7 @@ void NativeSimTest_ValidateInput() {
     sLessonButtons = 0;
     sLessonPlaybackTicks = 0;
     sWalkToward = fixture.contains("walk_toward_xz");
+    sFollowThrownBomb = fixture.value("check_bomb_throw", false);
     if (sWalkToward) {
         const auto& point = fixture.at("walk_toward_xz");
         if (!point.is_array() || point.size()!=2 || !point[0].is_number() || !point[1].is_number())

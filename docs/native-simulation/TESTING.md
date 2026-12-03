@@ -1,5 +1,29 @@
 # Deterministic simulation testing contract and design
 
+## Checklist item 29, thrown bomb (2026-12-03)
+
+Base `d37518486`, unchanged dependencies. Release executable SHA256
+`68709213c55210a1fe997fcfb4cf1d7a239ec041f0d7fa26aac2bd8762a56b2a`.
+The build and replays are in `build/bomb-throw-20261203/`. Link draws an
+ordinary bag bomb with C-Left and presses A while moving to throw it. The
+fixture steers toward the detached bomb with stick input. The replay checks
+one ammo use, a positive launch velocity, one world decrement per fuse
+update, one half-heart loss and exactly 20 world ticks of invulnerability.
+
+| Player rate | First bomb observation | Remaining fuse | Throw | Blast | Player hit |
+| --- | --- | --- | --- | --- | --- |
+| 20 Hz | 4 | 69 | 24 | 73 | 75 |
+| 120 Hz | 3 | 70 | 23 | 73 | 75 |
+
+The 20 Hz bomb first appears in the replay after its first decrement. The
+120 Hz input arrives between world updates, so the first observation sees the
+full fuse. Both rates reach the same blast and hit updates. Earlier assertion
+failures preserve the incorrect expectation of knockback or an extra running
+reaction timer. Original20 showed the same health loss and invulnerability
+as Player120 in this route. Both final cases passed once. The 40 focused
+replay/storage tests passed. No native crash or human playtest occurred.
+Dropped bombs, bombchus and other explosive reactions remain checks.
+
 ## Checklist item 30, game-over restart (2026-12-03)
 
 Base `b798b227b`, unchanged dependencies. Release executable SHA256
