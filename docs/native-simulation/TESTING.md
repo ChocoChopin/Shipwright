@@ -1,5 +1,23 @@
 # Deterministic simulation testing contract and design
 
+## Checklist item 29, stationary bomb drop (2026-12-03)
+
+Base `43411ae54`, unchanged dependencies. Release executable SHA256
+`3b86029af3509e54dc2125845966942a38552a981d8b4d41a83db334e810291e`.
+Receipts are in `build/bomb-drop-20261203/`. The new `kokiri-bomb-drop-20`
+and `-120` cases draw a bomb with C-Left and drop it with A while the stick
+stays neutral. Both confirm one spent bomb, zero launch speed, the 70-update
+fuse, one half-heart hit and a 20-world-update protection countdown.
+
+| Player rate | First bomb observation | Remaining fuse | Drop | Blast | Player hit |
+| --- | --- | --- | --- | --- | --- |
+| 20 Hz | 4 | 69 | 25 | 73 | 75 |
+| 120 Hz | 3 | 70 | 23 | 73 | 75 |
+
+Both cases passed once. The adjacent Player120 running throw passed on the
+same build and retained its positive launch speed. No native crash or human
+playtest occurred. Bombchus and other blast reactions remain checks.
+
 ## Checklist item 29, thrown bomb (2026-12-03)
 
 Base `d37518486`, unchanged dependencies. Release executable SHA256

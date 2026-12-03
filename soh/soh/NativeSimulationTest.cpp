@@ -3068,27 +3068,29 @@ void FinishGameOver() {
     if (!passed) Fail("game-over route incomplete: " + report.dump());
 }
 
-struct BombThrowCheck {
+struct BombReleaseCheck {
     bool enabled = false;
+    bool drop = false;
     unsigned spawn = 0, release = 0, blast = 0, hit = 0;
     int initialTimer = 0, lastTimer = 0, health = 0, hitProtection = 0;
     bool held = false;
     float launchSpeed = 0.0f, blastDistance = 0.0f;
-} bombThrow;
+} bombRelease;
 
-void SetupBombThrow() {
-    bombThrow.enabled = fixture.value("check_bomb_throw", false);
-    if (!bombThrow.enabled) return;
+void SetupBombRelease() {
+    bombRelease.drop = fixture.value("check_bomb_drop", false);
+    bombRelease.enabled = bombRelease.drop || fixture.value("check_bomb_throw", false);
+    if (!bombRelease.enabled) return;
     Inventory_ChangeUpgrade(UPG_BOMB_BAG, 1);
     INV_CONTENT(ITEM_BOMB) = ITEM_BOMB;
     AMMO(ITEM_BOMB) = 3;
     gSaveContext.equips.buttonItems[1] = ITEM_BOMB;
     gSaveContext.equips.cButtonSlots[0] = SLOT_BOMB;
-    bombThrow.health = gSaveContext.health;
+    bombRelease.health = gSaveContext.health;
 }
 
-void ObserveBombThrow(PlayState* play) {
-    auto& c = bombThrow;
+void ObserveBombRelease(PlayState* play) {
+    auto& c = bombRelease;
     if (!c.enabled) return;
     auto* player = GET_PLAYER(play);
     const auto frame = static_cast<unsigned>(tick + 1);
@@ -3099,7 +3101,7 @@ void ObserveBombThrow(PlayState* play) {
             if (!c.spawn) {
                 c.spawn = frame;
                 c.initialTimer = bomb->timer;
-                if (c.initialTimer != 69 && c.initialTimer != 70) Fail("thrown bomb did not start with the original fuse");
+                if (c.initialTimer != 69 && c.initialTimer != 70) Fail("bomb did not start with the original fuse");
             } else if (c.lastTimer - bomb->timer != 1) {
                 Fail("bomb fuse did not decrement once per world update");
             }
@@ -3108,34 +3110,36 @@ void ObserveBombThrow(PlayState* play) {
             if (c.held && !c.release && !actor->parent && !player->heldActor) {
                 c.release = frame;
                 c.launchSpeed = actor->speedXZ;
-                if (c.launchSpeed <= 1.0f || actor->velocity.y <= 0.0f) Fail("bomb was dropped instead of thrown");
+                if (c.drop ? (c.launchSpeed != 0.0f || actor->velocity.y > 0.0f) :
+                             (c.launchSpeed <= 1.0f || actor->velocity.y <= 0.0f))
+                    Fail(c.drop ? "bomb was thrown instead of dropped" : "bomb was dropped instead of thrown");
             }
         } else if (actor->params == BOMB_EXPLOSION && !c.blast) {
             c.blast = frame;
             c.blastDistance = Math_Vec3f_DistXYZ(&actor->world.pos, &player->actor.world.pos);
             if (!c.release || c.lastTimer != 1 || bomb->timer != 10 || c.blast - c.spawn != c.initialTimer)
-                Fail("thrown bomb did not explode on the original fuse boundary");
+                Fail("bomb did not explode on the original fuse boundary");
         }
     }
     if (gSaveContext.health != c.health && !c.hit) {
         // This blast gives Link 20 world ticks of damage protection in Original20.
         c.hitProtection = player->invincibilityTimer;
         if (!c.blast || gSaveContext.health != c.health - 8 || c.hitProtection != 20)
-            Fail("thrown bomb damage or protection mismatch: " +
+            Fail("bomb damage or protection mismatch: " +
                  json({{"health_lost", c.health - gSaveContext.health}, {"blast_tick", c.blast},
                        {"invincibility", c.hitProtection},
                        {"action", NativeSimTest_PlayerActionName(player)}}).dump());
         c.hit = frame;
     }
     if (c.hit) {
-        if (gSaveContext.health != c.health - 8) Fail("health changed again after the thrown bomb hit");
+        if (gSaveContext.health != c.health - 8) Fail("health changed again after the bomb hit");
         const int remaining = std::max(0, c.hitProtection - static_cast<int>(frame - c.hit));
         if (player->invincibilityTimer != remaining) Fail("bomb hit protection did not count down at world cadence");
     }
 }
 
-void FinishBombThrow() {
-    const auto& c = bombThrow;
+void FinishBombRelease() {
+    const auto& c = bombRelease;
     if (!c.enabled) return;
     const auto* player = GET_PLAYER(gPlayState);
     const bool passed = c.spawn && c.release > c.spawn && c.blast > c.release && c.hit > c.blast &&
@@ -3144,8 +3148,8 @@ void FinishBombThrow() {
         {"release_tick", c.release}, {"release_speed", c.launchSpeed}, {"blast_tick", c.blast},
         {"blast_distance", c.blastDistance}, {"hit_tick", c.hit}, {"hit_protection", c.hitProtection},
         {"ammo_spent", 3 - AMMO(ITEM_BOMB)}};
-    { std::ofstream file(output / "bomb-throw.json"); file << report.dump(2) << '\n'; }
-    if (!passed) Fail("bomb throw route incomplete: " + report.dump());
+    { std::ofstream file(output / (c.drop ? "bomb-drop.json" : "bomb-throw.json")); file << report.dump(2) << '\n'; }
+    if (!passed) Fail("bomb release route incomplete: " + report.dump());
 }
 
 void ObserveHardLanding(const char* site, PlayState* play) {
@@ -3497,7 +3501,7 @@ void ApplySetup() {
     SetupHardLanding(gPlayState);
     SetupFairyRevival(gPlayState);
     SetupGameOver(gPlayState);
-    SetupBombThrow();
+    SetupBombRelease();
     if (fixture.value("check_minuet", false)) {
         gSaveContext.inventory.questItems |= 1u << QUEST_SONG_MINUET;
         minuet.verifyArrival = fixture.value("check_minuet_arrival", false);
@@ -4766,9 +4770,11 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
             (performanceOnly || !fixture.value("settle_initial_player", false) || fixture.contains("hard_landing_height") ||
              fixture.value("check_fairy_revival", false) || (playerHz != 20 && playerHz != 120)))
             throw std::runtime_error("game-over fixture requires settled Player20 or120 and its own fatal drop");
-        if (fixture.value("check_bomb_throw", false) &&
-            (performanceOnly || !fixture.value("settle_initial_player", false) || (playerHz != 20 && playerHz != 120)))
-            throw std::runtime_error("bomb throw fixture requires settled Player20 or120");
+        const bool bombThrow = fixture.value("check_bomb_throw", false);
+        const bool bombDrop = fixture.value("check_bomb_drop", false);
+        if ((bombThrow || bombDrop) && (performanceOnly || !fixture.value("settle_initial_player", false) ||
+            (playerHz != 20 && playerHz != 120) || (bombThrow && bombDrop)))
+            throw std::runtime_error("bomb release fixture requires settled Player20 or120 and one release mode");
         if (fixture.value("spawn_cuttable_sign", false) && !fixture.value("observe_player_state", false))
             throw std::runtime_error("cuttable sign recipe requires Player observation");
         if (fixture.value("validate_contact_bridge",false)) {
@@ -4987,7 +4993,7 @@ extern "C" void NativeSimTest_EndFrame() {
     ObserveMinuetLesson(gPlayState);
     ObserveFairyRevival(gPlayState);
     ObserveGameOver(gPlayState);
-    ObserveBombThrow(gPlayState);
+    ObserveBombRelease(gPlayState);
     ObserveFaroreReturnBoundary(gPlayState);
     ObserveLiveIndicators(GET_PLAYER(gPlayState));
     if (fixture.contains("mechanic_case")) {
@@ -5180,7 +5186,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishHardLanding();
         FinishFairyRevival();
         FinishGameOver();
-        FinishBombThrow();
+        FinishBombRelease();
         if (fixture.value("check_minuet", false)) FinishMinuetCheck();
         FinishMinuetLesson(gPlayState);
         if (performanceOnly) {

@@ -1,5 +1,12 @@
 # Native simulation conversion ledger
 
+## Stationary bomb drop (2026-12-03)
+
+Checklist item 29 gains a standing A-button drop at Player20 and Player120.
+The oracle checks zero launch speed and the original fuse, damage and
+invulnerability through the same test path used for thrown bombs. See
+[TESTING.md](TESTING.md).
+
 ## Thrown bomb fuse and self-damage (2026-12-03)
 
 Checklist item 29 gains a real C-item and moving-throw replay at Player20/120.
