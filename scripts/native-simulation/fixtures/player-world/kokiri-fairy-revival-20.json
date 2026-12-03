@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "id": "kokiri-fairy-revival-20",
+  "category": "player-world",
+  "description": "Take lethal fall damage, revive with one bottled fairy, then move",
+  "rate_hz": 20,
+  "player_hz": 20,
+  "ticks": 345,
+  "seed": 1314083889,
+  "entrance": 238,
+  "age": 1,
+  "setup_ticks": 100,
+  "initial_player_setup_frame": 80,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "initial_player": {
+    "pos": [
+      -250,
+      -80,
+      950
+    ],
+    "yaw": 0
+  },
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1800,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 55
+    },
+    {
+      "time_num": 1980,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "fall_landing",
+      "minimum_drop": 899
+    }
+  ],
+  "check_fairy_revival": true
+}

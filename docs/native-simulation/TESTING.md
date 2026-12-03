@@ -1,5 +1,32 @@
 # Deterministic simulation testing contract and design
 
+## Checklist item 30, fairy revival (2026-12-03)
+
+Base `369937ecd`, unchanged dependencies. Release executable SHA256
+`8eaab55f5faed69a7ba5c4375a68dd4f58f8efdca56e90a0e25056969cfa1abd`.
+Build logs and full provenance are in `build/fairy-revival-20261203/`.
+`kokiri-fairy-revival-20` and `-120` reuse the controlled 900-unit drop to the
+static Kokiri floor. Link starts with one heart and one bottled fairy. The game
+applies lethal damage, empties the bottle and restores health to capacity.
+
+| Player rate | Death observed | Revival complete | Movement after forward input | Resumed rate |
+| --- | --- | --- | --- | --- |
+| 20 Hz | 41 | 245 | 302 | 20 Hz |
+| 120 Hz | 40 | 245 | 301 | 120 Hz |
+
+The 120 Hz case committed 240 high-rate steps by the first death observation
+and held that count through revival. It completed 840 checked high-rate poses
+over the full run. The first run reached recovery but failed the harness pose
+comparison across the gap in high-rate samples. Legacy draws had advanced the
+global pose counter during the gap. The harness now renews its prior sample at
+the observed death boundary and preserves the suspended-step assertion.
+
+Both cases passed once on the final build, along with the adjacent nonfatal
+900-unit landing at Player120 and 40 replay/storage tests. Successful runs
+used compact receipts. The earlier assertion failure is retained. There was
+no native crash or human playtest. Death without a fairy, menu/restart and
+visual review remain open.
+
 ## Checklist items 43 and 44, Sheik’s first Minuet lesson (2026-12-03)
 
 Base `841d6368e`. Dependencies `libultraship` `5ad2ca80a` and `torch`

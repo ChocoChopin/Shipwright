@@ -2914,21 +2914,92 @@ void FinishLedgeTraversal(PlayState* play) {
     if (!passed) Fail("ledge route incomplete: " + report.dump());
 }
 
-void SetupHardLanding(PlayState* play) {
-    auto& check = hardLanding;
-    check.height = fixture.value("hard_landing_height", 0);
-    if (!check.height) return;
+void PlaceLandingFixture(PlayState* play, int height) {
     auto* player = GET_PLAYER(play);
     if (!(player->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || player->actor.floorBgId != BGCHECK_SCENE)
         Fail("hard landing fixture requires settled static ground");
-    check.initialHealth = gSaveContext.health;
     Player_ZeroSpeedXZ(player);
     player->actor.velocity.y = 0.0f;
-    player->actor.world.pos.y += check.height;
+    player->actor.world.pos.y += height;
     player->actor.prevPos = player->actor.world.pos;
     player->fallStartHeight = static_cast<s32>(player->actor.world.pos.y);
     player->actor.bgCheckFlags &= ~(BGCHECKFLAG_GROUND | BGCHECKFLAG_GROUND_TOUCH);
     func_80837B9C(player, play);
+}
+
+void SetupHardLanding(PlayState* play) {
+    hardLanding.height = fixture.value("hard_landing_height", 0);
+    if (!hardLanding.height) return;
+    hardLanding.initialHealth = gSaveContext.health;
+    PlaceLandingFixture(play, hardLanding.height);
+}
+
+struct FairyRevivalCheck {
+    bool enabled = false;
+    unsigned deathTick = 0, recoveryTick = 0, movementTick = 0, resumedHz = 0;
+    unsigned stages = 0;
+    uint64_t stepsAtDeath = 0;
+} fairyRevival;
+
+void SetupFairyRevival(PlayState* play) {
+    fairyRevival.enabled = fixture.value("check_fairy_revival", false);
+    if (!fairyRevival.enabled) return;
+    // Start with one heart and one unequipped fairy. The engine applies the
+    // ordinary hard-landing damage and handles death and bottle consumption.
+    gSaveContext.health = 16;
+    gSaveContext.inventory.items[SLOT_BOTTLE_1] = ITEM_FAIRY;
+    PlaceLandingFixture(play, 900);
+}
+
+void ObserveFairyRevival(PlayState* play) {
+    auto& check = fairyRevival;
+    if (!check.enabled) return;
+    auto* player = GET_PLAYER(play);
+    const auto state = play->gameOverCtx.state;
+    const auto frame = static_cast<unsigned>(tick + 1);
+    const auto rate = PlayerTemporal_RateStatus();
+    if (!check.deathTick && state != GAMEOVER_INACTIVE) {
+        if (state < GAMEOVER_REVIVE_START || gSaveContext.health != 0 ||
+            gSaveContext.inventory.items[SLOT_BOTTLE_1] != ITEM_BOTTLE ||
+            !(player->stateFlags1 & PLAYER_STATE1_DEAD))
+            Fail("fatal landing did not enter the fairy revival path");
+        check.deathTick = frame;
+        check.stepsAtDeath = highSteps;
+        // The legacy draw path continues to advance the pose counter while
+        // Player120 is suspended. Resume comparisons from the new high sample.
+        havePreviousStep = false;
+    }
+    if (!check.deathTick) return;
+    if (gSaveContext.inventory.items[SLOT_BOTTLE_1] != ITEM_BOTTLE)
+        Fail("revival did not leave the consumed fairy bottle empty");
+    if (state >= GAMEOVER_REVIVE_START && state <= GAMEOVER_REVIVE_FADE_OUT)
+        check.stages |= 1u << (state - GAMEOVER_REVIVE_START);
+    if (state != GAMEOVER_INACTIVE || (player->stateFlags1 & PLAYER_STATE1_DEAD)) {
+        if (check.recoveryTick || (frame > check.deathTick && highSteps != check.stepsAtDeath))
+            Fail("Player advanced at high rate during fairy revival");
+        return;
+    }
+    if (!check.recoveryTick) check.recoveryTick = frame;
+    if (!check.movementTick && play->state.input[0].cur.stick_y && player->linearVelocity > 0.1f) {
+        check.movementTick = frame;
+        check.resumedHz = rate.effective;
+    }
+}
+
+void FinishFairyRevival() {
+    const auto& check = fairyRevival;
+    if (!check.enabled) return;
+    const unsigned expected = fixture.value("player_hz", 20u);
+    const bool passed = check.deathTick && check.recoveryTick > check.deathTick &&
+        check.movementTick > check.recoveryTick && check.resumedHz == expected &&
+        (expected == 20 || check.stepsAtDeath > 0) && gSaveContext.health == gSaveContext.healthCapacity &&
+        (check.stages & (1u << (GAMEOVER_REVIVE_WAIT_FAIRY - GAMEOVER_REVIVE_START))) &&
+        (check.stages & (1u << (GAMEOVER_REVIVE_FADE_OUT - GAMEOVER_REVIVE_START)));
+    const json report = {{"passed", passed}, {"death_tick", check.deathTick}, {"recovery_tick", check.recoveryTick},
+        {"movement_tick", check.movementTick}, {"resumed_hz", check.resumedHz}, {"stages", check.stages},
+        {"high_steps_at_death", check.stepsAtDeath}, {"final_health", gSaveContext.health}};
+    { std::ofstream file(output / "fairy-revival.json"); file << report.dump(2) << '\n'; }
+    if (!passed) Fail("fairy revival incomplete: " + report.dump());
 }
 
 void ObserveHardLanding(const char* site, PlayState* play) {
@@ -3278,6 +3349,7 @@ void ApplySetup() {
     SetupShopPurchase(gPlayState);
     if (ledgeTraversal.wallIndex >= 0) ledgeTraversal.initialHealth = gSaveContext.health;
     SetupHardLanding(gPlayState);
+    SetupFairyRevival(gPlayState);
     if (fixture.value("check_minuet", false)) {
         gSaveContext.inventory.questItems |= 1u << QUEST_SONG_MINUET;
         minuet.verifyArrival = fixture.value("check_minuet_arrival", false);
@@ -4533,6 +4605,10 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
                 (playerHz != 20 && playerHz != 120))
                 throw std::runtime_error("hard landing fixture requires settled Player20 or120 with height 550 or 900");
         }
+        if (fixture.value("check_fairy_revival", false) &&
+            (performanceOnly || !fixture.value("settle_initial_player", false) || fixture.contains("hard_landing_height") ||
+             (playerHz != 20 && playerHz != 120)))
+            throw std::runtime_error("fairy revival fixture requires settled Player20 or120 and its own fatal drop");
         if (fixture.value("spawn_cuttable_sign", false) && !fixture.value("observe_player_state", false))
             throw std::runtime_error("cuttable sign recipe requires Player observation");
         if (fixture.value("validate_contact_bridge",false)) {
@@ -4746,6 +4822,7 @@ extern "C" void NativeSimTest_EndFrame() {
     ObserveLedgeTraversal(gPlayState);
     if (fixture.value("check_minuet", false)) ObserveMinuetBoundary(gPlayState);
     ObserveMinuetLesson(gPlayState);
+    ObserveFairyRevival(gPlayState);
     ObserveFaroreReturnBoundary(gPlayState);
     ObserveLiveIndicators(GET_PLAYER(gPlayState));
     if (fixture.contains("mechanic_case")) {
@@ -4936,6 +5013,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishShopPurchase(gPlayState);
         FinishLedgeTraversal(gPlayState);
         FinishHardLanding();
+        FinishFairyRevival();
         if (fixture.value("check_minuet", false)) FinishMinuetCheck();
         FinishMinuetLesson(gPlayState);
         if (performanceOnly) {

@@ -1,5 +1,11 @@
 # Native simulation conversion ledger
 
+## Fairy revival after a fatal landing (2026-12-03)
+
+Checklist item 30 gains a Player20/120 comparison through the real death,
+bottle consumption, revival and control handoff. The harness starts its next
+pose comparison from the first resumed high-rate sample. See [TESTING.md](TESTING.md).
+
 ## Sheik’s first Minuet lesson (2026-12-03)
 
 Checklist items 43 and 44 gain the first-visit lesson at Player20 and Player120.

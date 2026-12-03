@@ -67,7 +67,7 @@ instead of brittle line numbers. Existing evidence is linked from
 |27|Frozen and electrified actions: `8084FB10`, `8084FBF4`, `func_80832594`|E repaired passive waits/damage; real damage-entry20/120 checks pass. Freeze96 passive opportunities, one fresh A bonus,19 damage pulses; electric20 recovery opportunities. Analog freeze20/120 now matches35 points and q372 ice break; fresh A remains q31 at120. Actual enemy hits remain checks.|
 |28|Grabs/stuns: `8084F308`, `func_80832594`, enemy world update|E shared analog gesture scoring now retains world samples and passes frozen-action20/120 boundaries; button escape increments remain fresh edges. S actual enemy grab handoff is not yet qualified. Check ReDead/Wallmaster/LikeLike behavior, release and lost equipment. Do not divide button presses by six.|
 |29|Bombs/bombchus and self-hit: explosive actor world update, body AC|H held-bomb damage now works. Check throw/drop/fuse, bombchu release, explosion during other actions and one damage reaction. World fuse must stay20.|
-|30|Death/fairy revival/game-over: `PlayBoundary`, death/revival actions|S DEAD/game-over suspend high updates; raw revival counters are therefore not automatically rate bugs. Check actual death with/without fairy and restart; no intentional native-fault tests.|
+|30|Death/fairy revival/game-over: `PlayBoundary`, death/revival actions|E a fatal landing consumes one bottled fairy and runs revival at world cadence. Original20 and Player120 both finish revival on tick 245 and accept movement at the selected rate. Death without a fairy, the game-over menu and restart remain checks.|
 
 ## Items and water
 
