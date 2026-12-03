@@ -3002,6 +3002,72 @@ void FinishFairyRevival() {
     if (!passed) Fail("fairy revival incomplete: " + report.dump());
 }
 
+struct GameOverCheck {
+    bool enabled = false;
+    unsigned death = 0, savePrompt = 0, continuePrompt = 0, departure = 0, arrival = 0, movement = 0;
+    unsigned resumedHz = 0;
+    int initialDeaths = 0;
+    int entrance = -1;
+    uint64_t stepsAtDeath = 0;
+} gameOverCheck;
+
+void SetupGameOver(PlayState* play) {
+    auto& check = gameOverCheck;
+    check.enabled = fixture.value("check_game_over", false);
+    if (!check.enabled) return;
+    for (int slot = SLOT_BOTTLE_1; slot <= SLOT_BOTTLE_4; ++slot)
+        if (gSaveContext.inventory.items[slot] == ITEM_FAIRY) Fail("game-over fixture requires no bottled fairy");
+    check.entrance = gSaveContext.entranceIndex;
+    check.initialDeaths = gSaveContext.deaths;
+    gSaveContext.health = 16;
+    PlaceLandingFixture(play, 900);
+}
+
+void ObserveGameOver(PlayState* play) {
+    auto& check = gameOverCheck;
+    if (!check.enabled) return;
+    const auto frame = static_cast<unsigned>(tick + 1);
+    auto* player = GET_PLAYER(play);
+    if (!check.death && play->gameOverCtx.state != GAMEOVER_INACTIVE) {
+        if (play->gameOverCtx.state >= GAMEOVER_REVIVE_START || gSaveContext.health != 0 ||
+            !(player->stateFlags1 & PLAYER_STATE1_DEAD)) Fail("fatal landing did not enter game over");
+        check.death = frame;
+        check.stepsAtDeath = highSteps;
+    }
+    if (!check.death) return;
+    if (!check.arrival) {
+        if (highSteps != check.stepsAtDeath) Fail("high-rate Player update during game over");
+        if (!check.savePrompt && play->pauseCtx.state == 0xE) check.savePrompt = frame;
+        if (!check.continuePrompt && play->pauseCtx.state == 0x10) check.continuePrompt = frame;
+        if (!check.departure && play->transitionTrigger == TRANS_TRIGGER_START) {
+            if (!check.continuePrompt || gSaveContext.respawnFlag != -2 || play->nextEntranceIndex != check.entrance ||
+                gSaveContext.health != STARTING_HEALTH || gSaveContext.deaths != check.initialDeaths + 1)
+                Fail("Continue did not request the expected restart");
+            check.departure = frame;
+        }
+    } else if (!check.movement && play->gameOverCtx.state == GAMEOVER_INACTIVE && !play->pauseCtx.state &&
+               !player->csAction && !(player->stateFlags1 & PLAYER_STATE1_DEAD) &&
+               (player->actor.bgCheckFlags & BGCHECKFLAG_GROUND) && play->state.input[0].cur.stick_y &&
+               player->linearVelocity > 0.1f) {
+        check.movement = frame;
+        check.resumedHz = PlayerTemporal_RateStatus().effective;
+    }
+}
+
+void FinishGameOver() {
+    const auto& c = gameOverCheck;
+    if (!c.enabled) return;
+    const unsigned requested = fixture.value("player_hz", 20u);
+    const bool passed = c.death && c.savePrompt > c.death && c.continuePrompt > c.savePrompt &&
+        c.departure > c.continuePrompt && c.arrival > c.departure && c.movement > c.arrival &&
+        c.resumedHz == requested && (requested == 20 || c.stepsAtDeath > 0);
+    const json report = {{"passed", passed}, {"death_tick", c.death}, {"save_prompt_tick", c.savePrompt},
+        {"continue_prompt_tick", c.continuePrompt}, {"restart_tick", c.departure}, {"arrival_tick", c.arrival},
+        {"movement_tick", c.movement}, {"resumed_hz", c.resumedHz}, {"entrance", c.entrance}};
+    { std::ofstream file(output / "game-over.json"); file << report.dump(2) << '\n'; }
+    if (!passed) Fail("game-over route incomplete: " + report.dump());
+}
+
 void ObserveHardLanding(const char* site, PlayState* play) {
     auto& check = hardLanding;
     if (!measuring || !check.height) return;
@@ -3350,6 +3416,7 @@ void ApplySetup() {
     if (ledgeTraversal.wallIndex >= 0) ledgeTraversal.initialHealth = gSaveContext.health;
     SetupHardLanding(gPlayState);
     SetupFairyRevival(gPlayState);
+    SetupGameOver(gPlayState);
     if (fixture.value("check_minuet", false)) {
         gSaveContext.inventory.questItems |= 1u << QUEST_SONG_MINUET;
         minuet.verifyArrival = fixture.value("check_minuet_arrival", false);
@@ -4225,7 +4292,12 @@ extern "C" void NativeSimTest_SceneInit() {
     PlayerTemporal_SceneInit();
     if (!enabled) return;
     if (measuring) {
-        if (minuet.verifyArrival) {
+        if (gameOverCheck.enabled) {
+            if (!gameOverCheck.departure || gameOverCheck.arrival || gSaveContext.respawnFlag != -2 ||
+                gSaveContext.entranceIndex != gameOverCheck.entrance)
+                Fail("scene reload outside the observed Continue request");
+            gameOverCheck.arrival = static_cast<unsigned>(tick + 1);
+        } else if (minuet.verifyArrival) {
             if (!minuet.transitionTick || minuet.arrivalTick || gSaveContext.respawnFlag != -3 ||
                 gSaveContext.entranceIndex != ENTR_SACRED_FOREST_MEADOW_WARP_PAD)
                 Fail("scene transition outside the fixture's observed Minuet warp");
@@ -4609,6 +4681,10 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
             (performanceOnly || !fixture.value("settle_initial_player", false) || fixture.contains("hard_landing_height") ||
              (playerHz != 20 && playerHz != 120)))
             throw std::runtime_error("fairy revival fixture requires settled Player20 or120 and its own fatal drop");
+        if (fixture.value("check_game_over", false) &&
+            (performanceOnly || !fixture.value("settle_initial_player", false) || fixture.contains("hard_landing_height") ||
+             fixture.value("check_fairy_revival", false) || (playerHz != 20 && playerHz != 120)))
+            throw std::runtime_error("game-over fixture requires settled Player20 or120 and its own fatal drop");
         if (fixture.value("spawn_cuttable_sign", false) && !fixture.value("observe_player_state", false))
             throw std::runtime_error("cuttable sign recipe requires Player observation");
         if (fixture.value("validate_contact_bridge",false)) {
@@ -4814,7 +4890,10 @@ extern "C" void NativeSimTest_EndFrame() {
         }
         return;
     }
-    if (R_UPDATE_RATE != 3 || updateCalls != 1 || drawCalls != 1)
+    const bool gameOverMenuClock = gameOverCheck.enabled && !gameOverCheck.arrival &&
+        gPlayState->gameOverCtx.state >= GAMEOVER_DEATH_MENU && gPlayState->gameOverCtx.state < GAMEOVER_REVIVE_START &&
+        gPlayState->pauseCtx.state >= 8 && gPlayState->pauseCtx.state <= 0x11 && R_UPDATE_RATE == 2;
+    if ((!gameOverMenuClock && R_UPDATE_RATE != 3) || updateCalls != 1 || drawCalls != 1)
         Fail("fixture left canonical cadence or did not execute exactly one update and CPU draw");
     ObserveDoorLockBoundary(gPlayState);
     ObserveDungeonProgressionBoundary(gPlayState);
@@ -4823,6 +4902,7 @@ extern "C" void NativeSimTest_EndFrame() {
     if (fixture.value("check_minuet", false)) ObserveMinuetBoundary(gPlayState);
     ObserveMinuetLesson(gPlayState);
     ObserveFairyRevival(gPlayState);
+    ObserveGameOver(gPlayState);
     ObserveFaroreReturnBoundary(gPlayState);
     ObserveLiveIndicators(GET_PLAYER(gPlayState));
     if (fixture.contains("mechanic_case")) {
@@ -5014,6 +5094,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishLedgeTraversal(gPlayState);
         FinishHardLanding();
         FinishFairyRevival();
+        FinishGameOver();
         if (fixture.value("check_minuet", false)) FinishMinuetCheck();
         FinishMinuetLesson(gPlayState);
         if (performanceOnly) {

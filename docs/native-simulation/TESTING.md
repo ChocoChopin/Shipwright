@@ -1,5 +1,27 @@
 # Deterministic simulation testing contract and design
 
+## Checklist item 30, game-over restart (2026-12-03)
+
+Base `b798b227b`, unchanged dependencies. Release executable SHA256
+`b044724a884a2debccbf49038dc35d1746102a13159c0280713c13c1bc71689d`.
+Build and replay receipts are in `build/game-over-20261203/`.
+`kokiri-game-over-20` and `-120` start with one heart and no fairy, then use
+the controlled 900-unit landing. The replay uses stick and A input to choose
+No at Save and Yes at Continue. It checks one death count, a restart to
+entrance 238 with three hearts, one scene reload and movement after recovery.
+The high-rate step counter holds between death and reload.
+
+| Player rate | Death observed | Save prompt | Continue prompt | Restart request | Reload | Movement |
+| --- | --- | --- | --- | --- | --- | --- |
+| 20 Hz | 41 | 200 | 202 | 230 | 253 | 302 |
+| 120 Hz | 40 | 200 | 202 | 230 | 253 | 301 |
+
+Indices count update/draw transactions, including the menu. The replay accepts
+the existing pause cadence only inside this observed game-over flow. Both
+cases passed once, and the adjacent fairy revival passed at Player120. Saving,
+returning to the title screen and other restart entrances remain checks. No
+native crash or human playtest occurred.
+
 ## Checklist item 30, fairy revival (2026-12-03)
 
 Base `369937ecd`, unchanged dependencies. Release executable SHA256

@@ -1,5 +1,11 @@
 # Native simulation conversion ledger
 
+## Game-over restart after a fatal landing (2026-12-03)
+
+Checklist item 30 gains the no-fairy branch at Player20 and Player120. The
+replay chooses No at Save and Yes at Continue through controller input, checks
+one entrance reload and verifies the restored Player cadence. See [TESTING.md](TESTING.md).
+
 ## Fairy revival after a fatal landing (2026-12-03)
 
 Checklist item 30 gains a Player20/120 comparison through the real death,

@@ -1,11 +1,11 @@
 # Ordinary playthrough
 
-The current build has verified fairy revival after a fatal fall at 20 and
-120 Hz. Earlier checks cover Sheik’s first Minuet lesson, the Minuet warp,
+The current build has verified fairy revival and game-over Continue after a
+fatal fall at 20 and 120 Hz. Earlier checks cover Sheik’s first Minuet lesson, the Minuet warp,
 Farore’s return, Nayru’s Love through expiry, boomerang returns and dungeon rewards.
 See TESTING.md for the scope of each check.
 The tested executable SHA256 is
-`8eaab55f5faed69a7ba5c4375a68dd4f58f8efdca56e90a0e25056969cfa1abd`.
+`b044724a884a2debccbf49038dc35d1746102a13159c0280713c13c1bc71689d`.
 The launcher uses this existing current executable; it does not select a copy
 from an older test folder. Build and gameplay coverage: [TESTING.md](TESTING.md).
 Remaining review: [COMPATIBILITY_REVIEW.md](COMPATIBILITY_REVIEW.md).

@@ -29,6 +29,8 @@ size_t sNextEvent = 0;
 bool sWalkToward = false;
 float sWalkX = 0, sWalkZ = 0;
 bool sAdvanceMinuetLesson = false;
+bool sContinueGameOver = false;
+bool sMenuA = false;
 uint16_t sLessonButtons = 0;
 unsigned sLessonPlaybackTicks = 0;
 
@@ -66,6 +68,12 @@ bool IsDue(const PadEvent& event, uint64_t timeQ) {
 void SamplePad(PadMgr* padMgr, bool worldOpportunity) {
     std::copy(sPads.begin(), sPads.end(), padMgr->pads);
     if (worldOpportunity) padMgr->pads[0].button |= sLessonButtons;
+    if (worldOpportunity && sContinueGameOver && gPlayState && NativeSimTest_IsMeasuring()) {
+        const auto& pause = gPlayState->pauseCtx;
+        // Decline the optional save prompt, then confirm Continue with a fresh A edge.
+        if (pause.state == 0xE && pause.promptChoice == 0) padMgr->pads[0].stick_x = 70;
+        if (sMenuA) padMgr->pads[0].button |= BTN_A;
+    }
     // Optional fixture controller: steer with ordinary pad input toward a scene
     // coordinate, compensating for the real camera. Never assign Player/camera
     // state. Crawl/climb controls are already body-relative and remain literal.
@@ -91,6 +99,8 @@ void SamplePad(PadMgr* padMgr, bool worldOpportunity) {
 void NativeSimTest_ValidateInput() {
     const auto& fixture = NativeSimTest_GetFixture();
     sAdvanceMinuetLesson = fixture.value("check_minuet_lesson", false);
+    sContinueGameOver = fixture.value("check_game_over", false);
+    sMenuA = false;
     sLessonButtons = 0;
     sLessonPlaybackTicks = 0;
     sWalkToward = fixture.contains("walk_toward_xz");
@@ -163,6 +173,11 @@ static int ReplayPadAt(PadMgr* padMgr, uint64_t timeQ, const char* site, bool wo
     NativeSimTest_Event("input_poll", site, 0);
     if (worldOpportunity && padMgr->retraceCallback) {
         padMgr->retraceCallback(padMgr, padMgr->retraceCallbackValue);
+    }
+    if (worldOpportunity && sContinueGameOver && gPlayState && NativeSimTest_IsMeasuring()) {
+        const auto& pause = gPlayState->pauseCtx;
+        sMenuA = !sMenuA && ((pause.state == 0xE && pause.promptChoice != 0) ||
+                            (pause.state == 0x10 && pause.promptChoice == 0));
     }
     // Cinematic text and the repeat-back prompt consume ordinary pad samples.
     // Hold each note for three world ticks and separate notes with a release.
