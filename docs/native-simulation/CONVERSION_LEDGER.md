@@ -1,5 +1,12 @@
 # Native simulation conversion ledger
 
+## Ledge release and authored ladder coverage (2026-12-02)
+
+Checklist items 13, 15 and 16 gain matched native cases for A release from the
+Kakariko ledge and the Kokiri ladder’s upper dismount. Both rates finish
+grounded at the expected height with unchanged health. The cases reuse the
+existing build and online assertions. See TESTING.md for scope.
+
 ## Ledge climb response (2026-12-02)
 
 Checklist item 16 covers a real Kakariko ledge grab and climb. Once Link’s grab

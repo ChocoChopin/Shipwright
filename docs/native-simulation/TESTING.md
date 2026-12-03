@@ -1,5 +1,27 @@
 # Deterministic simulation testing contract and design
 
+## Checklist items 13, 15 and 16, ledge release and ladder top (2026-12-02)
+
+Base `99c513c12`. Reused its executable SHA256
+`ef489e01aa24f3a20835582bed386efdeecca0f5261886353377a796e8120818`.
+Run provenance and compact receipts are in `build/ledge-ladder-20261202/`.
+
+- Kakariko: walk off the tested ledge, hang, then drop with A. The 120 Hz
+  input event starts the falling action at quantum 241. Both rates land 160
+  units below the start and finish with their original ground flags and health.
+- Kokiri: approach the authored ladder from below, hold up and dismount at
+  the top. Both rates clear the ladder state and finish grounded 180 units
+  above the start. All 690 Player steps remain admitted in the 120 Hz run.
+
+There is one passing run per case. Earlier exit-2 probes retain the missing
+pose-observation option and the incorrect assumption that the ladder mesh top
+was the standing-floor height. Existing engine assertions cover the final
+height and ground state directly. All 160 tooling tests passed. The
+`kokiri-ladder` scenario passed preparation with the current build and assets.
+No rebuild, runtime edits, crash or human playtest occurred. Camera and feet
+still need visual checks. Ladder descent, interruptions and larger fall
+variants remain open. The cleanup manifest records the removed success JSONL.
+
 ## Checklist item 16, ledge climb input (2026-12-02)
 
 Base `3c423c2bb`, unchanged dependencies. Build commands and receipts are in

@@ -30,7 +30,8 @@ the enemy's original cadence. Rendering remains120 for a useful A/B.
 |adult-combat|Forest Temple entrance; adult; bow/bombs/longshot; real entrance Wolfos|Config prepared; not separately booted; enemies remain20|
 |dungeon|Fire Temple entry room; adult; hammer/longshot/bombs; known position|Config prepared; position used by focused fixtures|
 |floor-switch|Dodongo’s Cavern upper ledge; start alongside the real latching floor switch|Position used by focused fixtures|
-|ledge|Kakariko Village; child Link faces the edge from six units back|Position used by the climb fixture; drop and visual check pending|
+|ledge|Kakariko Village; child Link faces the edge from six units back|Climb and drop pass in the engine; visual check pending|
+|kokiri-ladder|Kokiri Forest; child Link at the base of the authored ladder|Position used by the ascent fixture; visual and descent check pending|
 |ranged|Lake Hylia shore; adult; bow/fire arrow/longshot|Config prepared; known fixture position|
 |water|Lake Hylia shore; child; empty bottle/boomerang/bean|Config prepared; known fixture position|
 |water-adult|Same shore; adult; bottle/longshot/ocarina; boots in inventory|Config prepared; known fixture position|
@@ -43,7 +44,7 @@ the enemy's original cadence. Rendering remains120 for a useful A/B.
 |stalfos|Open Hyrule Field; adult sword/shield; one ground-following type2 enemy, automatic replacement and health refill|Engine death/respawn at20/120 passed; outdoor human feel pending|
 
 The authored-entrance option uses the scene's real spawn/room rather than guessed
-coordinates. The menu now has 16 configurations. Four config tests check
+coordinates. The menu now has 17 configurations. Four config tests check
 rate-only comparison, preferences, spawn selection and mounted-start isolation.
 Three12-second ordinary startup checks pass on SHA256
 `54f23ace408c9ad9e72a74a8a4e8d28bb019f24689a92fbab2a3f2ffd783a845`.
@@ -78,7 +79,7 @@ happen naturally during a playthrough. No need to complete the route in one sitt
 
 | Session | What to do once | What to watch for | Review IDs |
 | --- | --- | --- | --- |
-|1. Ordinary child route|Run/roll around Kokiri, talk/read/close, pick up and throw a pot, crawl both ways, climb/drop from a ledge.|One press per action; no reopened dialogue, missed offer, premature cancel or attachment jitter. Already accepted ordinary motion needs only a quick sanity check.|11–17,35–37,41|
+|1. Ordinary child route|Run/roll around Kokiri, talk/read/close, lift and throw a pot, and crawl both ways. Use `ledge` and `kokiri-ladder` for traversal.|Check clean control handoffs, camera motion and foot placement. Ledge climb, A drop and ladder top-out pass in the engine. Try the lower dismount in-game.|11–17,35–37,41|
 |2. First actual combat|Fight a Deku Baba or Skulltula, then one moving/shielded enemy when encountered. Try ordinary/targeted/crouch/jump attacks, block, take one hit and recover.|One hit response per attack, sane recovery/invulnerability, working block/bounce, no body vibration or lost lock-on. No need to compare every enemy at20.|21–26,28–29|
 |3. Dungeon coupling|Push then pull a block; release midway; stand/turn/jump off an actual lift or rotating platform; operate a floor switch and locked door.|No accumulating push force, sliding/drifting attachment, vibrating feet, early door release or duplicate key use. Bounded Armos/lift engine checks pass; this session checks other variants and visible alignment.|19–20,42,46|
 |4. Ranged objects|Use bow/slingshot on a switch and enemy; test the reported grotto beehive with the exact weapon noted; throw/recall a boomerang.|Stable hand/projectile alignment, one ammo use, sensible contact and return. A hive can legitimately shake rather than break depending on weapon.|05,31,33,46|
