@@ -1,5 +1,14 @@
 # Temporal semantics and mathematical contracts
 
+## Boomerang ownership (2026-12-02)
+
+Player advances the upper-body throw and catches its frame-six release marker.
+`EnBoom_Update` owns flight, early return and the catch proximity check on world
+ticks. The Kokiri fixture observes one actor lifecycle and verifies the world
+update counter even while Player advances between world ticks. During running,
+`func_80841EE4` samples the leg pose using `unk_868`; the base animation’s
+`curFrame` holds while this gait phase advances.
+
 ## Running off a ledge (2026-12-02)
 
 `func_8002E2AC` keeps the usual grounded downward velocity before leaving a

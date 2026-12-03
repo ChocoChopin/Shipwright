@@ -46,6 +46,7 @@ extern EffectSsInfo sEffectSsInfo;
 #include "message_data_textbox_types.h"
 #include "overlays/actors/ovl_En_Kanban/z_en_kanban.h"
 #include "overlays/actors/ovl_En_Bom/z_en_bom.h"
+#include "overlays/actors/ovl_En_Boom/z_en_boom.h"
 #include "overlays/actors/ovl_En_Box/z_en_box.h"
 #include "overlays/actors/ovl_En_Arrow/z_en_arrow.h"
 #include "overlays/actors/ovl_Door_Shutter/z_door_shutter.h"
@@ -120,6 +121,17 @@ struct ArrowSwitchCheck {
     Vec3f firstMovement{};
     bool haveMovement = false;
 } arrowSwitch;
+struct BoomerangCheck {
+    bool enabled = false;
+    Actor* projectile = nullptr;
+    unsigned spawns = 0;
+    unsigned worldUpdates = 0;
+    unsigned lastUpdateTick = 0;
+    unsigned returnTick = 0;
+    unsigned returnUpdate = 0;
+    unsigned catchTick = 0;
+    float catchSpeed = 0.0f;
+} boomerang;
 constexpr int ShopStartingRupees = 50;
 constexpr int ShopStartingNuts = 2;
 constexpr int ShopNutPrice = 15;
@@ -2604,6 +2616,45 @@ void FinishArrowSwitch(PlayState* play) {
     if (!passed) Fail("arrow switch incomplete: " + report.dump());
 }
 
+void ObserveBoomerangActor(const char* site, PlayState* play, Actor* actor) {
+    if (!measuring || !boomerang.enabled || !actor || actor != boomerang.projectile ||
+        std::strcmp(site, "actor.update.end")) return;
+
+    const auto& projectile = *reinterpret_cast<const EnBoom*>(actor);
+    const auto* player = GET_PLAYER(play);
+    const auto frame = static_cast<unsigned>(tick + 1);
+    ++boomerang.worldUpdates;
+    if (boomerang.lastUpdateTick == frame || projectile.activeTimer != static_cast<u8>(boomerang.worldUpdates))
+        Fail("boomerang flight did not advance once on its world update");
+    boomerang.lastUpdateTick = frame;
+    if (projectile.moveTo == &player->actor && !boomerang.returnTick) {
+        boomerang.returnTick = frame;
+        boomerang.returnUpdate = boomerang.worldUpdates;
+    }
+    if (!actor->update) {
+        if (!boomerang.returnTick || (player->stateFlags1 & PLAYER_STATE1_BOOMERANG_THROWN))
+            Fail("boomerang disappeared outside its return handoff");
+        boomerang.catchTick = frame;
+        boomerang.catchSpeed = std::abs(player->linearVelocity);
+        boomerang.projectile = nullptr;
+    }
+}
+
+void FinishBoomerang(PlayState* play) {
+    if (!boomerang.enabled) return;
+    const auto& check = boomerang;
+    const auto* player = GET_PLAYER(play);
+    const bool equipped = player->heldItemAction == PLAYER_IA_BOOMERANG;
+    const bool passed = check.spawns == 1 && check.returnTick && check.catchTick > check.returnTick &&
+        check.catchSpeed > 0.0f && !check.projectile && equipped &&
+        !(player->stateFlags1 & PLAYER_STATE1_BOOMERANG_THROWN);
+    const json report = {{"passed", passed}, {"spawns", check.spawns}, {"world_updates", check.worldUpdates},
+        {"return_tick", check.returnTick}, {"return_update", check.returnUpdate}, {"catch_tick", check.catchTick},
+        {"catch_speed", check.catchSpeed}, {"equipped", equipped}};
+    { std::ofstream file(output / "boomerang.json"); file << report.dump(2) << '\n'; }
+    if (!passed) Fail("boomerang launch/return/moving catch incomplete: " + report.dump());
+}
+
 void PlaceAtKokiriCounter(PlayState* play) {
     auto* player = GET_PLAYER(play);
     for (auto* actor = play->actorCtx.actorLists[ACTORCAT_NPC].head; actor; actor = actor->next) {
@@ -2982,6 +3033,7 @@ void ApplySetup() {
     SetupDungeonProgression(gPlayState);
     SetupPickupSwitch(gPlayState);
     SetupArrowSwitch(gPlayState);
+    boomerang.enabled = fixture.value("check_boomerang", false);
     SetupShopPurchase(gPlayState);
     if (ledgeTraversal.wallIndex >= 0) ledgeTraversal.initialHealth = gSaveContext.health;
     SetupHardLanding(gPlayState);
@@ -3259,6 +3311,11 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
             // func_808401B0 does not advance skelAnime.curFrame after entry.
             const bool heldGuardBlend = a.actionFunc == b.actionFunc && a.av2.actionVar2 == 0 &&
                 !std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_80840450");
+            // Both running actions sample their lower-body pose through unk_868
+            // in func_80841EE4. The base animation's curFrame holds.
+            const char* action = NativeSimTest_PlayerActionName(player);
+            const bool heldRunBlend = a.actionFunc == b.actionFunc &&
+                (!std::strcmp(action, "Player_Action_80842180") || !std::strcmp(action, "Player_Action_8084227C"));
             // The moving shutter walk samples locomotion through unk_868.
             // The locked wait and stationary exit instead advance skelAnime.
             const bool heldShutterWalkBlend = a.actionFunc == b.actionFunc && a.av2.actionVar2 != 0 &&
@@ -3276,7 +3333,8 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
                 (b.av1.actionVar1 == 0 && !std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_808435C4")) ||
                 (a.av1.actionVar1 == 0 && !std::strcmp(NativeSimTest_PlayerActionName(const_cast<Player*>(&a)), "Player_Action_808435C4"));
             float expected=(heldFirstPerson || heldFrozen || heldTalkClosing || heldDoorRelease || heldGuardBlend ||
-                heldShutterWalkBlend || heldShutterCutsceneHandoff || heldShieldRecoil || (y.mode==2 && x.curFrame==y.endFrame)) ?
+                heldRunBlend || heldShutterWalkBlend || heldShutterCutsceneHandoff || heldShieldRecoil ||
+                (y.mode==2 && x.curFrame==y.endFrame)) ?
                 x.curFrame : x.curFrame+y.playSpeed*(q*.25f);
             if (y.mode==2 && (expected-y.endFrame)*y.playSpeed>0) expected=y.endFrame;
             else if (expected<0) expected+=y.animLength;
@@ -3634,6 +3692,7 @@ extern "C" void NativeSimTest_PlayerSample(const char* site, PlayState* play) {
 extern "C" void NativeSimTest_PlayerActorSample(const char* site, PlayState* play, Actor* actor) {
     ObserveDyna(site,play,actor);
     ObserveArrowSwitchActor(site, play, actor);
+    ObserveBoomerangActor(site, play, actor);
     ObserveShopPurchase(site, play, actor);
     if (play && actor && actor == (Actor*)GET_PLAYER(play)) {
         PlayerTemporal_Sample(site, play);
@@ -3799,6 +3858,10 @@ extern "C" void NativeSimTest_ActorSpawn(Actor* actor) {
     PlayerTemporal_ActorCreated(actor);
     if (!enabled) return;
     actorIds[actor] = ++spawnOrdinal;
+    if (measuring && boomerang.enabled && actor->id == ACTOR_EN_BOOM) {
+        if (++boomerang.spawns != 1) Fail("one boomerang input spawned multiple projectiles");
+        boomerang.projectile = actor;
+    }
     if (verbose) NativeSimTest_TraceJson({{"kind", "spawn"}, {"identity", ActorId(actor)}, {"type", actor->id}});
 }
 extern "C" void NativeSimTest_ActorDestroy(Actor* actor) {
@@ -4122,7 +4185,7 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
         for (const char* key : {"observe_player_state", "spawn_cuttable_sign", "spawn_distant_target",
              "validate_contact_bridge", "bridge_invalidate_target", "bridge_require_duplicates", "bridge_z_target",
              "observe_live_indicators", "require_live_indicators", "require_first_person", "test_player_status_cadence",
-             "test_door_lock", "check_pickup_switch", "check_shop_purchase", "check_ledge_traversal"})
+             "test_door_lock", "check_pickup_switch", "check_shop_purchase", "check_ledge_traversal", "check_boomerang"})
             if (fixture.contains(key) && !fixture.at(key).is_boolean())
                 throw std::runtime_error(std::string(key) + " must be a boolean");
         if (fixture.value("test_player_status_cadence", false) &&
@@ -4152,6 +4215,11 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
             (performanceOnly || !fixture.value("settle_initial_player", false) || (playerHz != 20 && playerHz != 120) ||
              fixture.value("entrance", -1) != ENTR_KOKIRI_SHOP_0 || fixture.value("age", 0) != 1))
             throw std::runtime_error("shop fixture requires a settled child in the Kokiri Shop at Player20 or120");
+        if (fixture.value("check_boomerang", false) &&
+            (performanceOnly || !fixture.value("settle_initial_player", false) || (playerHz != 20 && playerHz != 120) ||
+             fixture.value("entrance", -1) != ENTR_KOKIRI_FOREST_0 || fixture.value("age", 0) != 1 ||
+             fixture.value("setup_aim_item", -1) != ITEM_BOOMERANG))
+            throw std::runtime_error("boomerang fixture requires a settled child with boomerang in Kokiri Forest at Player20 or120");
         if (fixture.value("check_ledge_traversal", false) &&
             (performanceOnly || !fixture.value("settle_initial_player", false) || (playerHz != 20 && playerHz != 120) ||
              fixture.value("entrance", -1) != ENTR_KAKARIKO_VILLAGE_FRONT_GATE || fixture.value("age", 0) != 1))
@@ -4558,6 +4626,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishDungeonProgression(gPlayState);
         FinishPickupSwitch();
         FinishArrowSwitch(gPlayState);
+        FinishBoomerang(gPlayState);
         FinishShopPurchase(gPlayState);
         FinishLedgeTraversal(gPlayState);
         FinishHardLanding();

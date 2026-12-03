@@ -1,5 +1,39 @@
 # Deterministic simulation testing contract and design
 
+## Checklist item 33, Kokiri boomerang return (2026-12-02)
+
+Base `8f4095fd1`, dependencies unchanged. Executable SHA256
+`91e890a8104c0002eaf0114732bdd97a351367baf087512ba0be0166e34c4c54`.
+Build invocation, compact receipts and the original failure are in
+`build/boomerang-20261202/`. The incremental build reused 96.8% of the linker
+codegen from the relocated B: cache. `build-environment.json` records the
+process-local `/LTCGOUT` override.
+
+Child Link holds and releases C-left once, then holds forward. Each fixture
+requires one real `EnBoom` spawn, one active timer increment per world tick,
+the return handoff, a positive Player movement speed at catch, and the equipped
+item afterward. The engine checks 90 world ticks and stable health and scene.
+
+| Player rate | Spawns | Flight updates | First return update | Catch tick | Speed at catch |
+| --- | --- | --- | --- | --- | --- |
+| 20 Hz | 1 | 10 | 6 | 38 | 0.039 |
+| 120 Hz | 1 | 10 | 6 | 38 | 2.018 |
+
+The route turns before the normal 20-update flight timer runs out. The
+starting speed at catch differs, and both rates continue forward afterward.
+At 120 Hz, the stick input at quantum 207 affects that same quantum and all
+540 Player steps complete. Unobstructed flight, targeted return, collecting
+items, enemy hits and held-model presentation are still checks.
+
+The first 120 Hz run exposed a harness assumption about `skelAnime.curFrame`
+during the running pose blend. The verifier now checks that the base frame
+holds while the run pose uses the separate gait phase. Both boomerang runs and
+the Kakariko autojump regression passed on the rebuilt harness. The latter
+matched 66 prior checkpoints exactly. All 39 focused replay/storage tests
+passed, and `child-items --prepare-only` attested the executable. No native
+crash or human playtest occurred. `cleanup.json` records the two redundant
+event logs and preserves the failed run.
+
 ## Checklist item 13, Kakariko autojump height diagnosis (2026-12-02)
 
 Base `18b2f5a9a`. Used the existing executable and the same two fixtures in
