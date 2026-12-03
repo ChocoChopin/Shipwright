@@ -1,5 +1,15 @@
 # Divergence and ambiguity register
 
+## Kakariko running autojump apex (2026-12-02)
+
+From the same standing start and forward input, the 120 Hz autojump is picked
+up seven 120-Hz quanta earlier and its observed common-boundary apex is 6.35
+units higher. From launch, the landing roll begins at 138/139 quanta and lasts
+66/64 quanta at 20/120 Hz. Both runs follow the same action sequence and land
+160 units lower without damage. The receipts establish a height difference in
+this route. They do not isolate launch position, impulse, or sampling as its
+cause. See TESTING.md for the fixture and evidence.
+
 ## Stalfos pit walking and outdoor repeat (2026-10-31)
 
 Confirmed in pre-mod `da4f927f0` source: the type1 pit encounter clamps actor Y

@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "id": "kakariko-autojump-120",
+  "category": "player-world",
+  "description": "Run off Kakariko's ledge using only the stick, then land on the lower floor",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "require_player_hz": true,
+  "ticks": 65,
+  "seed": 1314083889,
+  "entrance": 219,
+  "age": 1,
+  "setup_ticks": 220,
+  "initial_player_setup_frame": 200,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "initial_player": {
+    "pos": [
+      244,
+      160,
+      700
+    ],
+    "yaw": -32768
+  },
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 6,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 216,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.gameplay_frames",
+      "amount": 65
+    },
+    {
+      "kind": "ever_bits",
+      "field": "player.state_flags.0",
+      "mask": 262144
+    },
+    {
+      "kind": "at_least",
+      "field": "player.position.y.value",
+      "minimum": 166
+    },
+    {
+      "kind": "fall_landing",
+      "minimum_drop": 140
+    },
+    {
+      "kind": "counter_advance",
+      "field": "player.position.y.value",
+      "amount": -160
+    },
+    {
+      "kind": "counter_advance",
+      "field": "global.health",
+      "amount": 0
+    }
+  ],
+  "observe_player_state": true,
+  "observe_action_transitions": true
+}

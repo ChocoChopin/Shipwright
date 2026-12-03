@@ -1,5 +1,31 @@
 # Deterministic simulation testing contract and design
 
+## Checklist item 13, running autojump and landing roll (2026-12-02)
+
+Source baseline `bbe89aa87`, unchanged dependencies and executable
+`9280309f6581bdf4a9770ae2bd5dc79a1c003be7008f0f4f5e426083d35a3f59`.
+Receipts are in `build/autojump-20261202/`. Starting from solid ground in
+Kakariko, forward stick input alone takes Link over the 160-unit ledge. The
+online assertions require a jumping flag, a rise above the starting ledge,
+descent and ground contact on the lower floor, and unchanged health.
+
+Both rates enter `run_jump`, then `landing`, then `landing_roll_free` exactly
+once, before returning to idle. Quantum values below are relative to the start
+of the measured route. Each quantum is 1/120 second.
+
+| Rate | Launch | Landing roll | Roll exits to idle | Observed peak Y | Final Y change |
+| --- | --- | --- | --- | --- | --- |
+| 20 Hz | 66 | 204 | 270 | 189.25 | -160 |
+| 120 Hz | 59 | 198 | 262 | 195.6042 | -160 |
+
+The original pass measured position and health. One additional event-only run
+per rate identified the landing action and produced the same semantic hash as
+the first run. `action-receipt.json` records both ordered action sequences and
+hashes. `cleanup.json` lists the discarded event JSONL after summarization.
+The 120 Hz case executed all 390 Player steps. The 6.35-unit peak difference
+remains open. All 39 replay runner and storage tooling tests passed. No rebuild,
+gameplay edit, crash or human playtest occurred.
+
 ## Checklist item 13, hard landing damage and stun (2026-12-02)
 
 Base `278719952`, unchanged dependencies. Build and run receipts are in
