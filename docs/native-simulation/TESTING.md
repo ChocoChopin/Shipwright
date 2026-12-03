@@ -1,5 +1,22 @@
 # Deterministic simulation testing contract and design
 
+## Checklist item 28, stick-only ReDead escape (2026-12-03)
+
+Base `434e6bbab`, unchanged dependencies. Release executable SHA256
+`4d9e09d8a30b13cf0b53952cdc7e4793d768332f960c1663c57682cd9faec95a`.
+Receipts are in `build/redead-analog-20261203/`. Both `market-redead-analog`
+fixtures reuse their rate-specific approach and then alternate left/right
+stick on the same world boundaries. Each records 25 scoring updates before
+release, identical score-sequence signatures in `common-score-receipt.json`, an escape score of 98 just
+before release, and release at q870. No A/B presses contribute. Player120
+also checks 255 intermediate opportunities with no score change.
+
+Both replays took three damage pulses at the original intervals and moved
+afterward. The adjacent Player120 button replay still escapes on the 21st
+press. The pair and adjacent replay passed once each. There was no native
+crash or human playtest. Wallmaster, Like Like and visual alignment remain
+checks.
+
 ## Checklist item 28, ReDead grab (2026-12-03)
 
 Base `1259f75ad`, unchanged dependencies. Current Release SHA256

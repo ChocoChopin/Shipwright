@@ -1,5 +1,12 @@
 # Native simulation conversion ledger
 
+## ReDead analog escape (2026-12-03)
+
+Checklist item 28 gains a stick-only escape from the real Market Ruins grab.
+Both rates match the original world-sample score sequence and release boundary.
+The Player120 replay checks that no score is awarded on intermediate steps.
+See [TESTING.md](TESTING.md).
+
 ## ReDead grab and button escape (2026-12-03)
 
 Checklist item 28 gains a real ReDead gaze, grab, damage and release in

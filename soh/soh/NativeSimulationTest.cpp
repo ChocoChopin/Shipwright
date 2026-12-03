@@ -3234,15 +3234,20 @@ void FinishBombchu() {
 struct RedeadGrabCheck {
     Actor* enemy = nullptr;
     bool open = false;
+    bool analog = false;
     uint16_t pressed = 0;
     int score = 0, health = 0;
     unsigned grab = 0, firstDamage = 0, lastDamage = 0, pulses = 0, edges = 0, freshEdges = 0, moved = 0;
+    unsigned analogSamples = 0, intermediateHolds = 0;
+    uint64_t analogSignature = 0;
+    int scoreBeforeRelease = 0;
     uint64_t releaseQ = 0;
     Vec3f releasedAt{};
 } redeadGrab;
 
 void SetupRedeadGrab(PlayState* play) {
     if (!fixture.value("check_redead_grab", false)) return;
+    redeadGrab.analog = fixture.value("check_redead_analog", false);
     auto* p = GET_PLAYER(play);
     const int object = Object_GetIndex(&play->objectCtx, OBJECT_RD);
     if (!(p->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || p->actor.floorBgId != BGCHECK_SCENE ||
@@ -3277,19 +3282,32 @@ void ObserveRedeadPlayer(const char* site, PlayState* play) {
     if (!c.open || std::strcmp(site, world ? "actor.update.end" : "player_step.end")) return;
     c.open = false;
     const uint64_t q = tick * 6 + (t.high ? t.start % 6 : 0);
-    // The fixture uses button presses only. Every press adds five, and the
-    // twenty-first press must release Link on the same Player opportunity.
     const int delta = grabbed ? p->av2.actionVar2 - c.score : 5;
-    if (delta != ((c.pressed & (BTN_A | BTN_B)) ? 5 : 0))
-        Fail("ReDead struggle score did not match its fresh button edge");
+    const bool button = (c.pressed & (BTN_A | BTN_B)) != 0;
+    if (c.analog) {
+        if (button || delta < 0 || delta > 5 || (!world && delta != 0))
+            Fail("ReDead analog struggle escaped its world-sample clock");
+        if (!world) ++c.intermediateHolds;
+        if (grabbed && delta > 0) {
+            ++c.analogSamples;
+            c.analogSignature = c.analogSignature * 131u + static_cast<unsigned>(delta);
+        }
+        // Release clears the action score. The last observable score must be
+        // close enough to cross 100 on the next legal world input sample.
+        if (!grabbed && (c.score < 96 || c.score > 100))
+            Fail("ReDead released Link below the analog escape threshold");
+    } else {
+        if (delta != (button ? 5 : 0)) Fail("ReDead struggle score did not match its fresh button edge");
+        if (!grabbed && (c.score != 100 || c.edges != 20)) Fail("ReDead released Link before the escape score was met");
+        if (button) {
+            ++c.edges;
+            if (!world) ++c.freshEdges;
+        }
+    }
     if (!grabbed) {
-        if (c.score != 100 || c.edges != 20) Fail("ReDead released Link before the escape score was met");
+        c.scoreBeforeRelease = c.score;
         c.releaseQ = q;
         c.releasedAt = p->actor.world.pos;
-    }
-    if (delta == 5) {
-        ++c.edges;
-        if (!world) ++c.freshEdges;
     }
 }
 
@@ -3323,11 +3341,14 @@ void FinishRedeadGrab() {
     const auto& c = redeadGrab;
     if (!c.enemy) return;
     const bool high = fixture.value("player_hz", 20u) == 120;
-    const bool passed = c.grab && c.firstDamage > c.grab && c.pulses >= 2 && c.edges == 21 && c.releaseQ &&
-        c.moved && (!high || c.freshEdges > 0);
+    const bool gesture = c.analog ? c.analogSamples >= 20 && (!high || c.intermediateHolds > 0) :
+        c.edges == 21 && (!high || c.freshEdges > 0);
+    const bool passed = c.grab && c.firstDamage > c.grab && c.pulses >= 2 && c.releaseQ && c.moved && gesture;
     const json report = {{"passed", passed}, {"grab_tick", c.grab}, {"first_damage_tick", c.firstDamage},
         {"last_damage_tick", c.lastDamage}, {"damage_pulses", c.pulses}, {"escape_edges", c.edges},
-        {"intermediate_edges", c.freshEdges}, {"release_q", c.releaseQ}, {"movement_tick", c.moved}};
+        {"intermediate_edges", c.freshEdges}, {"analog_samples", c.analogSamples}, {"analog_signature", c.analogSignature},
+        {"intermediate_analog_holds", c.intermediateHolds}, {"score_before_release", c.scoreBeforeRelease},
+        {"release_q", c.releaseQ}, {"movement_tick", c.moved}};
     { std::ofstream file(output / "redead-grab.json"); file << report.dump(2) << '\n'; }
     if (!passed) Fail("ReDead grab route incomplete: " + report.dump());
 }
