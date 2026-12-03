@@ -1,5 +1,26 @@
 # Deterministic simulation testing contract and design
 
+## Checklist item 13, Kakariko autojump height diagnosis (2026-12-02)
+
+Base `18b2f5a9a`. Used the existing executable and the same two fixtures in
+`--diagnostic-snapshots` mode to check the launch velocity and position. The
+engine completed both runs and all 66 checkpoint hashes per rate matched the
+prior compact runs. The reduced receipt is
+`build/autojump-height-20261202/arc-receipt.json`.
+
+| Rate | Ground Y | Ground vertical velocity | Launch Y | Launch vertical velocity | Rise from launch |
+| --- | --- | --- | --- | --- | --- |
+| 20 Hz | 160 | -4 | 152.5 | 7.5 | 36.75 |
+| 120 Hz | 160 | -4 | 158.85417 | 7.5 | 36.75 |
+
+With gravity -1 and step fraction `s = 20 / player_hz`, the existing motion
+map predicts edge-leave displacement `1.5 * (-4*s - s*(s+1)/2)`. Both observed
+launch heights match within 0.0001 units. The first eight 50 ms boundaries
+after launch match the same integration relative to launch at both rates.
+The peak offset is therefore set before the launch impulse. The approximate
+16 MB full diagnostic output was reduced to a compact receipt with the exact
+cleanup manifest retained. No rebuild, runtime edit, crash or human playtest.
+
 ## Checklist item 13, running autojump and landing roll (2026-12-02)
 
 Source baseline `bbe89aa87`, unchanged dependencies and executable
@@ -22,9 +43,9 @@ The original pass measured position and health. One additional event-only run
 per rate identified the landing action and produced the same semantic hash as
 the first run. `action-receipt.json` records both ordered action sequences and
 hashes. `cleanup.json` lists the discarded event JSONL after summarization.
-The 120 Hz case executed all 390 Player steps. The 6.35-unit peak difference
-remains open. All 39 replay runner and storage tooling tests passed. No rebuild,
-gameplay edit, crash or human playtest occurred.
+The 120 Hz case executed all 390 Player steps. The follow-up above explains the
+6.35-unit peak difference. All 39 replay runner and storage tooling tests passed.
+No rebuild, gameplay edit, crash or human playtest occurred.
 
 ## Checklist item 13, hard landing damage and stun (2026-12-02)
 

@@ -1,5 +1,16 @@
 # Temporal semantics and mathematical contracts
 
+## Running off a ledge (2026-12-02)
+
+`func_8002E2AC` keeps the usual grounded downward velocity before leaving a
+dry floor. Player movement applies its gravity and displacement before scene
+collision. When the floor check clears ground contact, `func_8083AA10` can
+select `func_8083A4A8` and assign the authored jump velocity at that Player
+opportunity. That assignment is an impulse. The launch Y is the position at
+the end of the step that crossed the edge, so the launch point can differ
+between full and fractional steps even when the subsequent arc agrees. The
+Kakariko comparison in TESTING.md isolates this effect.
+
 ## Hard landing stun (2026-12-02)
 
 `func_80843E64` selects the fall damage band from distance and surface type.

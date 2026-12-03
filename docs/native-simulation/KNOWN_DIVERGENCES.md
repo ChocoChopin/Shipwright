@@ -6,9 +6,16 @@ From the same standing start and forward input, the 120 Hz autojump is picked
 up seven 120-Hz quanta earlier and its observed common-boundary apex is 6.35
 units higher. From launch, the landing roll begins at 138/139 quanta and lasts
 66/64 quanta at 20/120 Hz. Both runs follow the same action sequence and land
-160 units lower without damage. The receipts establish a height difference in
-this route. They do not isolate launch position, impulse, or sampling as its
-cause. See TESTING.md for the fixture and evidence.
+160 units lower without damage.
+
+Class 2 for the measured apex difference. The floor check maintains a downward
+velocity of -4 on the ledge. The movement step that crosses the edge applies
+gravity before the collision check finds the lower floor. Its Y displacement
+is -7.5 at 20 Hz and -1.14583 at 120 Hz, exactly accounting for the different
+launch heights. `func_8083A4A8` applies the same 7.5 upward velocity to both
+launches. The following eight 50 ms intervals match the same ballistic map
+relative to takeoff, with identical 36.75-unit sampled rise. See TESTING.md
+for the bounded fixture and arithmetic receipt.
 
 ## Stalfos pit walking and outdoor repeat (2026-10-31)
 

@@ -4,8 +4,9 @@
 
 Checklist item 13 adds the Kakariko running edge departure, automatic jump and
 landing roll at 20 and 120 Hz. Both routes finish on the lower floor without
-damage. The jump height difference is recorded in KNOWN_DIVERGENCES.md, with
-event timing and test scope in TESTING.md. Runtime source is unchanged.
+damage. The jump height difference comes from movement before takeoff, with
+the same impulse and launch-relative arc. See KNOWN_DIVERGENCES.md and
+TESTING.md for measurements. Runtime source is unchanged.
 
 ## Hard landing damage and stun coverage (2026-12-02)
 
