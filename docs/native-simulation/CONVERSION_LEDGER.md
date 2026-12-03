@@ -1,5 +1,14 @@
 # Native simulation conversion ledger
 
+## Sheik’s first Minuet lesson (2026-12-03)
+
+Checklist items 43 and 44 gain the first-visit lesson at Player20 and Player120.
+The replay drives the real dialogue and repeat-back input, observes the song
+and learned event, and verifies recovery. The pose oracle checks exact scripted
+placements and holds the outgoing base frame during scripted walk and exit
+handoffs. Scope is replay validation and a direct-boot scenario for visual
+review. See [TESTING.md](TESTING.md) for the observed boundaries.
+
 ## Minuet arrival and recovery (2026-12-03)
 
 Checklist items 43 and 44 gain the full Minuet route to the Meadow pad.

@@ -193,6 +193,19 @@ struct MinuetCheck {
     unsigned resumedHz = 0;
     Vec3f controlPosition{};
 } minuet;
+struct MinuetLessonCheck {
+    bool enabled = false;
+    unsigned grantTick = 0;
+    unsigned startTick = 0;
+    unsigned cutsceneFrames = 0;
+    unsigned controlTick = 0;
+    unsigned movementTick = 0;
+    unsigned resumedHz = 0;
+    unsigned advanceEdges = 0;
+    unsigned playbackSuccessTick = 0;
+    unsigned cuePlacements = 0;
+    Vec3f controlPosition{};
+} minuetLesson;
 struct FaroreReturnCheck {
     bool enabled = false;
     bool movedAfterArrival = false;
@@ -3065,6 +3078,59 @@ void FinishMinuetCheck() {
     if (!passed) Fail("Minuet warp coverage incomplete: " + report.dump());
 }
 
+void ObserveMinuetLesson(PlayState* play) {
+    auto& check = minuetLesson;
+    if (!check.enabled) return;
+    const auto frame = static_cast<unsigned>(tick + 1);
+    const bool ownsSong = CHECK_QUEST_ITEM(QUEST_SONG_MINUET);
+    if (ownsSong != static_cast<bool>(Flags_GetEventChkInf(EVENTCHKINF_LEARNED_MINUET_OF_FOREST)) ||
+        (check.grantTick && !ownsSong))
+        Fail("Minuet lesson grant and learned event diverged");
+    if (ownsSong && !check.grantTick) check.grantTick = frame;
+
+    if (play->csCtx.state != CS_STATE_IDLE) {
+        if (!check.startTick) check.startTick = frame;
+        check.cutsceneFrames = std::max(check.cutsceneFrames, static_cast<unsigned>(play->csCtx.frames));
+        if (play->state.input[0].press.button & BTN_A) ++check.advanceEdges;
+        if (play->msgCtx.msgMode == MSGMODE_SONG_PLAYBACK_SUCCESS &&
+            play->msgCtx.ocarinaAction == OCARINA_ACTION_PLAYBACK_MINUET &&
+            play->msgCtx.lastPlayedSong == OCARINA_SONG_MINUET && !check.playbackSuccessTick)
+            check.playbackSuccessTick = frame;
+        return;
+    }
+    auto* player = GET_PLAYER(play);
+    if (!check.startTick || !player->actor.draw || player->csAction ||
+        (player->stateFlags1 & PLAYER_STATE1_IN_CUTSCENE) || !(player->actor.bgCheckFlags & BGCHECKFLAG_GROUND)) return;
+    if (!check.controlTick) {
+        check.controlTick = frame;
+        check.controlPosition = player->actor.world.pos;
+    }
+    if (!check.movementTick && play->state.input[0].cur.stick_y && player->linearVelocity > 0.0f &&
+        Math_Vec3f_DistXYZ(&player->actor.world.pos, &check.controlPosition) > 8.0f) {
+        check.movementTick = frame;
+        check.resumedHz = PlayerTemporal_RateStatus().effective;
+    }
+}
+
+void FinishMinuetLesson(PlayState* play) {
+    const auto& check = minuetLesson;
+    if (!check.enabled) return;
+    const bool passed = check.grantTick && check.startTick >= check.grantTick && check.cutsceneFrames >= 1612 &&
+        check.advanceEdges && check.playbackSuccessTick > check.startTick &&
+        check.controlTick > check.playbackSuccessTick && check.movementTick > check.controlTick &&
+        check.resumedHz == fixture.value("player_hz", 20u) &&
+        (check.resumedHz == 20 || check.cuePlacements > 0);
+    const json report = {{"passed", passed}, {"grant_tick", check.grantTick}, {"start_tick", check.startTick},
+        {"cutscene_frames", check.cutsceneFrames}, {"advance_edges", check.advanceEdges},
+        {"playback_success_tick", check.playbackSuccessTick},
+        {"intermediate_cue_placements", check.cuePlacements},
+        {"control_tick", check.controlTick}, {"movement_tick", check.movementTick},
+        {"resumed_hz", check.resumedHz}, {"final_text_id", play->msgCtx.textId},
+        {"final_message_mode", play->msgCtx.msgMode}};
+    { std::ofstream file(output / "minuet-lesson.json"); file << report.dump(2) << '\n'; }
+    if (!passed) Fail("Minuet lesson incomplete: " + report.dump());
+}
+
 void ObserveFaroreReturnBoundary(PlayState* play) {
     auto& check = faroreReturn;
     if (!check.enabled) return;
@@ -3216,6 +3282,12 @@ void ApplySetup() {
         gSaveContext.inventory.questItems |= 1u << QUEST_SONG_MINUET;
         minuet.verifyArrival = fixture.value("check_minuet_arrival", false);
         if (minuet.verifyArrival) Flags_SetEventChkInf(EVENTCHKINF_LEARNED_MINUET_OF_FOREST);
+    }
+    minuetLesson.enabled = fixture.value("check_minuet_lesson", false);
+    if (minuetLesson.enabled) {
+        if (Flags_GetEventChkInf(EVENTCHKINF_LEARNED_MINUET_OF_FOREST))
+            Fail("Minuet lesson requires a save before Sheik's teaching event");
+        gSaveContext.inventory.questItems &= ~(1u << QUEST_SONG_MINUET);
     }
     SetupDynaChecks();
     SetupActionClocks();
@@ -3450,7 +3522,14 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
         const bool traversal = (a.stateFlags2 | b.stateFlags2) &
             (PLAYER_STATE2_CRAWLING | PLAYER_STATE2_GRABBING_DYNAPOLY) ||
             (a.stateFlags1 | b.stateFlags1) & (PLAYER_STATE1_CLIMBING_LADDER | PLAYER_STATE1_ON_HORSE);
-        if (!traversal && a.actionFunc == b.actionFunc && !a.skelAnime.movementFlags && !b.skelAnime.movementFlags &&
+        // func_808529D0 can place Link directly at a newly consumed cue.
+        // In that case the XZ endpoint is the authored cue, not a velocity integration.
+        const auto* cue = play->csCtx.linkAction;
+        const bool cuePlacement = intermediate && a.csAction == PLAYER_CSACTION_6 && b.csAction == PLAYER_CSACTION_6 &&
+            a.cueId != b.cueId && cue && b.cueId == cue->action &&
+            b.actor.world.pos.x == cue->startPos.x && b.actor.world.pos.z == cue->startPos.z;
+        if (cuePlacement && minuetLesson.enabled) ++minuetLesson.cuePlacements;
+        if (!traversal && !cuePlacement && a.actionFunc == b.actionFunc && !a.skelAnime.movementFlags && !b.skelAnime.movementFlags &&
             !((a.actor.bgCheckFlags|b.actor.bgCheckFlags)&8) && intermediate) {
             const float dx=b.actor.velocity.x*(q*.25f),dz=b.actor.velocity.z*(q*.25f);
             const auto contact = PlayerContact::ObserveBodyMotion();
@@ -3505,18 +3584,26 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
             const bool heldShutterCutsceneHandoff = b.csAction == 2 &&
                 !std::strcmp(NativeSimTest_PlayerActionName(const_cast<Player*>(&a)), "Player_Action_80845CA4") &&
                 !std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_CsAction");
-            // func_80851688 schedules the exit action as soon as the script
-            // stops. It returns before advancing the last cutscene pose.
-            const bool heldCutsceneExit = a.actionFunc == b.actionFunc && a.csAction == PLAYER_CSACTION_49 &&
-                b.csAction == PLAYER_CSACTION_7 && play->csCtx.state == CS_STATE_IDLE &&
-                !std::strcmp(action, "Player_Action_CsAction");
+            // Both exit paths return before advancing the last pose. The pose
+            // continues to hold until func_80852944 completes action 7 and clears it.
+            const bool heldCutsceneExit = a.actionFunc == b.actionFunc && b.csAction == PLAYER_CSACTION_7 &&
+                !std::strcmp(action, "Player_Action_CsAction") &&
+                (a.csAction == PLAYER_CSACTION_7 ||
+                 (a.csAction == PLAYER_CSACTION_49 && play->csCtx.state == CS_STATE_IDLE) ||
+                 (b.prevCsAction == PLAYER_CSACTION_6 && play->csCtx.state == CS_STATE_UNSKIPPABLE_INIT &&
+                  b.cueId == PLAYER_CUEID_NONE));
+            // No cue holds the pose. Scripted walks sample unk_868 in func_80845964
+            // and can initialize a stop animation without advancing the outgoing base frame.
+            const bool heldCutsceneBase = a.actionFunc == b.actionFunc && b.csAction == PLAYER_CSACTION_6 &&
+                a.csAction == PLAYER_CSACTION_6 && !std::strcmp(action, "Player_Action_CsAction") &&
+                ((!cue && intermediate) || b.cueId == PLAYER_CUEID_1 || b.cueId == PLAYER_CUEID_2);
             // Standing shield recoil advances only upperSkelAnime, including
             // the world damage handoff into it and its return to guard.
             const bool heldShieldRecoil =
                 (b.av1.actionVar1 == 0 && !std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_808435C4")) ||
                 (a.av1.actionVar1 == 0 && !std::strcmp(NativeSimTest_PlayerActionName(const_cast<Player*>(&a)), "Player_Action_808435C4"));
             float expected=(heldFirstPerson || heldFrozen || heldTalkClosing || heldDoorRelease || heldGuardBlend ||
-                heldRunBlend || heldShutterWalkBlend || heldShutterCutsceneHandoff || heldCutsceneExit || heldShieldRecoil ||
+                heldRunBlend || heldShutterWalkBlend || heldShutterCutsceneHandoff || heldCutsceneExit || heldCutsceneBase || heldShieldRecoil ||
                 (y.mode==2 && x.curFrame==y.endFrame)) ?
                 x.curFrame : x.curFrame+y.playSpeed*(q*.25f);
             if (y.mode==2 && (expected-y.endFrame)*y.playSpeed>0) expected=y.endFrame;
@@ -3527,7 +3614,8 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
                       {"previous_action",NativeSimTest_PlayerActionName(const_cast<Player*>(&a))},
                       {"previous_frame",x.curFrame},{"expected",expected},{"actual",y.curFrame},
                       {"av1",b.av1.actionVar1},{"av2",b.av2.actionVar2},
-                      {"previous_cs_action",a.csAction},{"cs_action",b.csAction}}).dump());
+                      {"previous_cs_action",a.csAction},{"cs_action",b.csAction},
+                      {"consumed_cue",b.cueId},{"script_cue",cue ? cue->action : 0}}).dump());
             ++animationChecks;
         }
         if (intermediate && std::memcmp(&current.cameraInput,&previousStep.cameraInput,sizeof(Vec3s))) ++cameraChanges;
@@ -4387,7 +4475,7 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
              "validate_contact_bridge", "bridge_invalidate_target", "bridge_require_duplicates", "bridge_z_target",
              "observe_live_indicators", "require_live_indicators", "require_first_person", "test_player_status_cadence",
              "test_door_lock", "check_pickup_switch", "check_shop_purchase", "check_ledge_traversal", "check_boomerang",
-             "check_farore_return", "check_minuet_arrival"})
+             "check_farore_return", "check_minuet_arrival", "check_minuet_lesson"})
             if (fixture.contains(key) && !fixture.at(key).is_boolean())
                 throw std::runtime_error(std::string(key) + " must be a boolean");
         if (fixture.value("test_player_status_cadence", false) &&
@@ -4412,6 +4500,10 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
             (performanceOnly || !fixture.value("check_minuet", false) || (playerHz != 20 && playerHz != 120) ||
              fixture.value("check_farore_return", false)))
             throw std::runtime_error("Minuet arrival requires an observed Minuet departure at Player20 or120");
+        if (fixture.value("check_minuet_lesson", false) &&
+            (performanceOnly || fixture.value("check_minuet", false) || (playerHz != 20 && playerHz != 120) ||
+             fixture.value("entrance", -1) != ENTR_SACRED_FOREST_MEADOW_SOUTH_EXIT || fixture.value("age", 1) != 0))
+            throw std::runtime_error("Minuet lesson requires adult Link entering the Meadow at Player20 or120");
         if (fixture.contains("arrow_switch_position")) {
             const auto& pos = fixture.at("arrow_switch_position");
             if (!pos.is_array() || pos.size() != 3 ||
@@ -4653,6 +4745,7 @@ extern "C" void NativeSimTest_EndFrame() {
     ObservePickupSwitchBoundary(gPlayState);
     ObserveLedgeTraversal(gPlayState);
     if (fixture.value("check_minuet", false)) ObserveMinuetBoundary(gPlayState);
+    ObserveMinuetLesson(gPlayState);
     ObserveFaroreReturnBoundary(gPlayState);
     ObserveLiveIndicators(GET_PLAYER(gPlayState));
     if (fixture.contains("mechanic_case")) {
@@ -4844,6 +4937,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishLedgeTraversal(gPlayState);
         FinishHardLanding();
         if (fixture.value("check_minuet", false)) FinishMinuetCheck();
+        FinishMinuetLesson(gPlayState);
         if (performanceOnly) {
             const double fps = frameTiming.intervals * 1000.0 / frameTiming.totalMs;
             const double steadyFps = steadyFrameTiming.intervals * 1000.0 / steadyFrameTiming.totalMs;

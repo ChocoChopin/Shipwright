@@ -42,10 +42,11 @@ the enemy's original cadence. Rendering remains120 for a useful A/B.
 |horse|Hyrule Field; adult; existing already-mounted setup enabled|Passed boot to Field, exit0; no new human ride acceptance|
 |fishing|Fishing Pond authored entrance; adult with rupees; obtain rod from owner|Passed boot to pond, exit0; actual minigame not played|
 |gallery|Gallery authored entrance; child with slingshot and rupees|Config prepared; not separately booted|
+|minuet-lesson|Sacred Forest Meadow; adult Link just before Sheik’s trigger|Direct-boot config prepared. Walk forward to start the lesson, follow the prompts and check the camera and return to movement.|
 |stalfos|Open Hyrule Field; adult sword/shield; one ground-following type2 enemy, automatic replacement and health refill|Engine death/respawn at20/120 passed; outdoor human feel pending|
 
 The authored-entrance option uses the scene's real spawn/room rather than guessed
-coordinates. The menu now has 18 configurations. Four config tests check
+coordinates. The menu now has 19 configurations. Four config tests check
 rate-only comparison, preferences, spawn selection and mounted-start isolation.
 Three12-second ordinary startup checks pass on SHA256
 `54f23ace408c9ad9e72a74a8a4e8d28bb019f24689a92fbab2a3f2ffd783a845`.
@@ -89,7 +90,7 @@ happen naturally during a playthrough. No need to complete the route in one sitt
 |7. Bottles/trade/magic|Catch and release one creature, drink a bottle, plant a bean, offer one trade item. Cast Din/Nayru/Farore when available.|One inventory/magic change, correct actor response and wait, camera/control return; no repeated sound or message. All three casts, Nayru expiry and same-room Farore return pass engine checks.|35,37–38,41|
 |8. Adverse states|Encounter real ice/electric damage and one grabbing enemy during normal play; test fairy revival when convenient.|Original-duration passive damage/recovery; fresh escape inputs still respond; no multiplied health loss. Passive waits/damage and analog freeze release are engine-checked; real enemy hits/grabs remain checks.|27–30|
 |9. Horse and minigames|Brief mounted ride with mount/dismount/carrot/fence; later gallery finish and fishing cast/reel/catch.|No missed A, rider/horse separation, premature completion or fast animation. Accepted ordinary ride needs no long repeat. Bounded clock checks pass; full minigame progression is still untested.|06,39|
-|10. Progression and busy scene|Open a large chest, arrive via a warp song, change room, and save/reload. Buy an item that plays a first-acquisition fanfare when convenient. Watch one story cutscene and one busy encounter.|Watch item alignment, the warp camera, control handoffs and warmed frame pacing. Check one charge for the fanfare purchase. Engine checks cover the chest award, Minuet through arrival and a Kokiri Shop refill.|02–04,07–10,42–48|
+|10. Progression and busy scene|Open a large chest, arrive via a warp song, change room, and save/reload. Buy an item that plays a first-acquisition fanfare when convenient. Use `minuet-lesson` to watch Sheik’s cutscene and check one busy encounter during play.|Watch item alignment, the warp and story cameras, control handoffs and warmed frame pacing. Check one charge for the fanfare purchase. Engine checks cover the chest award, Minuet’s lesson and warp arrival, and a Kokiri Shop refill.|02–04,07–10,42–48|
 
 For a suspected timing bug, compare only that action in Original20, with rendering
 unchanged. Note scene, child/adult, equipment, action and whether120 differs.

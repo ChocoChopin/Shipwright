@@ -1,5 +1,46 @@
 # Deterministic simulation testing contract and design
 
+## Checklist items 43 and 44, Sheik’s first Minuet lesson (2026-12-03)
+
+Base `841d6368e`. Dependencies `libultraship` `5ad2ca80a` and `torch`
+`2ab12fe96`. The current executable SHA256 is
+`78c6ca1b0b2cec596539203830c1cd15391643f5a3425a33013296842ce45072`.
+The Player20 control used
+`e67a2294e1110776689600b5f0790e80dde23c491694a355cf34683c24c3e67e`,
+before the final high-rate-only oracle corrections. See
+`build/minuet-lesson-20261203/` for the incremental Release build logs and
+source, binary and asset provenance in each corpus receipt.
+
+Both cases start adult Link in the Meadow before Sheik’s event with Minuet
+absent from inventory. Ordinary walking triggers the scene. The fixture feeds
+A at text prompts and six controller notes during the repeat-back prompt.
+It checks the song and learned event stay in agreement, the game accepts the
+playback, the authored cutscene reaches frame 1612, and forward input moves
+Link after the game restores control. Each case measures 2,070 world updates.
+
+| Player rate | Song and scene start | Repeat-back accepted | Control ready | Forward movement | Resumed rate |
+| --- | --- | --- | --- | --- | --- |
+| 20 Hz | 9 | 1109 | 1799 | 2027 | 20 Hz |
+| 120 Hz | 8 | 1108 | 1797 | 2025 | 120 Hz |
+
+Player120 checked 12,420 pose commits, 11,868 animation phases, 9,868 horizontal
+movement steps and 16 exact scripted placements on intermediate steps. The
+oracle distinguishes a newly published cue from the cue Link consumed. Scripted
+walks sample the locomotion channel while the base frame holds. Exit dispatch
+can hold the final frame across several steps until action 7 is cleared.
+The retained `full`, `cue-placement`, `cue-hold`, `consumed-cue`, `exit`, and
+`exit-dispatch` failures record the earlier incorrect movement and base-frame
+expectations. They exited through the test harness with diagnostics.
+
+`control/` and `exit-wait/` hold the passing lesson receipts. The adjacent
+`ocarina-minuet-arrival-120` passed on the final build with the lesson input
+driver off. The 40 replay/storage, 22 semantic-oracle, one temporal-inventory
+and four scenario-config tests passed. Both launchers prepared the current
+binary. `cleanup.json` records four redundant successful event logs. There
+was no native crash. Standalone scenario startup and human camera review remain
+open. The `minuet-lesson` direct-boot scenario is for visual review with a maxed
+temporary save. The inventory-grant evidence comes from the engine fixtures.
+
 ## Checklist items 43 and 44, Minuet arrival (2026-12-03)
 
 Base `1399f1261`, unchanged dependencies. Executable SHA256
@@ -23,8 +64,7 @@ Initial failures retain the missing learned event and the incorrect
 animation-advance assumption. The final pair and earlier Farore120 route
 passed. All 40 focused replay/storage tests passed. The cleanup manifest
 records the redundant successful event logs. No native crash or human
-playtest occurred. The teaching cutscene and visible camera transition are
-separate checks.
+playtest occurred. The visible camera transition remains a separate check.
 
 ## Checklist items 38 and 44, Farore’s Wind return (2026-12-03)
 

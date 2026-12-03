@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "id": "sheik-minuet-lesson-120",
+  "category": "player-world",
+  "description": "Approach Sheik, advance the live lesson text, learn Minuet and walk again",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "ticks": 2070,
+  "seed": 1314083889,
+  "entrance": 252,
+  "age": 0,
+  "setup_ticks": 140,
+  "initial_player_setup_frame": 95,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "initial_player": {
+    "pos": [
+      0,
+      490,
+      -2200
+    ],
+    "yaw": -32768
+  },
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "observe_action_transitions": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 12,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 70
+    },
+    {
+      "time_num": 138,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 12120,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 45
+    },
+    {
+      "time_num": 12240,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.event_flags.5",
+      "amount": 1
+    },
+    {
+      "kind": "ever_nonzero",
+      "field": "global.cutscene_state"
+    },
+    {
+      "kind": "counter_advance",
+      "field": "global.cutscene_state",
+      "amount": 0
+    }
+  ],
+  "check_minuet_lesson": true
+}

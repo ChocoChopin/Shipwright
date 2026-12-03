@@ -1,11 +1,12 @@
 # Ordinary playthrough
 
-The current build has verified Minuet from ocarina input to arrival and
-movement at the Meadow pad at 20 and 120 Hz. Earlier checks cover Farore’s
-return, Nayru’s Love through expiry, boomerang returns and dungeon rewards.
+The current build has verified Sheik’s first Minuet lesson, including the
+repeat-back prompt and return to movement at 20 and 120 Hz. Earlier checks cover
+the Minuet warp, Farore’s return, Nayru’s Love through expiry, boomerang returns
+and dungeon rewards.
 See TESTING.md for the scope of each check.
 The tested executable SHA256 is
-`8e76f5f50f27f5cc09ef975b79f8c66c0c5305cc169e8135557842aae9a737cb`.
+`78c6ca1b0b2cec596539203830c1cd15391643f5a3425a33013296842ce45072`.
 The launcher uses this existing current executable; it does not select a copy
 from an older test folder. Build and gameplay coverage: [TESTING.md](TESTING.md).
 Remaining review: [COMPATIBILITY_REVIEW.md](COMPATIBILITY_REVIEW.md).
