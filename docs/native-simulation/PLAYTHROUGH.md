@@ -1,11 +1,11 @@
 # Ordinary playthrough
 
-The current build allows Link to start a ledge climb on the first eligible
-Player120 step. Kakariko grab and climb were verified at both rates. Earlier
-checks cover a Kokiri Shop purchase, switch interactions and dungeon rewards.
+The current build has verified both hard landing damage bands and recovery at
+20 and 120 Hz. It includes the fresh-input ledge climb fix. Earlier checks cover
+the Kokiri Shop purchase, switch interactions and dungeon rewards.
 See TESTING.md for the scope of each check.
 The tested executable SHA256 is
-`ef489e01aa24f3a20835582bed386efdeecca0f5261886353377a796e8120818`.
+`9280309f6581bdf4a9770ae2bd5dc79a1c003be7008f0f4f5e426083d35a3f59`.
 The launcher uses this existing current executable; it does not select a copy
 from an older test folder. Build and gameplay coverage: [TESTING.md](TESTING.md).
 Remaining review: [COMPATIBILITY_REVIEW.md](COMPATIBILITY_REVIEW.md).

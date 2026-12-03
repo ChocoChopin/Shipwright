@@ -1,5 +1,37 @@
 # Deterministic simulation testing contract and design
 
+## Checklist item 13, hard landing damage and stun (2026-12-02)
+
+Base `278719952`, unchanged dependencies. Build and run receipts are in
+`build/hard-landing-20261202/`. Executable SHA256
+`9280309f6581bdf4a9770ae2bd5dc79a1c003be7008f0f4f5e426083d35a3f59`.
+
+One run per rate and damage band sets the initial airborne position and fall
+origin over static Kokiri ground. Normal engine gravity, collision, damage,
+animation and recovery handle the rest. Forward input begins after contact
+and remains held through the stun. The observer asserts one damage event, no
+movement while stunned, exact world decrements and movement after recovery.
+
+| Drop | Impact tick at 20/120 | Health units lost | Stun decrements | First decrement at 20/120 | Recovery at 20/120 |
+| --- | --- | --- | --- | --- | --- |
+| 550 | 28 / 28 | 8 | 10 | 35 / 35 | 44 / 44 |
+| 900 | 40 / 40 | 16 | 20 | 47 / 46 | 66 / 65 |
+
+The first decrement follows the landing animation’s completion. The longer
+drop’s recovery boundary differs by one world tick. During 76 and 122
+intermediate 120 Hz steps respectively, the active stun counter holds. The
+cases cover neutral dry contact and recovery. Landing rolls, targeting and
+special surfaces remain separate checks. Gameplay code is unchanged.
+
+The first corpus stopped at the free-space preflight before launching. Four
+generated incremental-link cache files were relocated with verified hashes.
+The relocation manifest records 883,134,595 bytes. Both runnable builds,
+assets, saves and existing evidence were retained. The measured corpus then
+passed all four cases. All 160 tooling tests passed and the inventory reported
+429 actor entries. The playthrough launcher verified the executable and assets
+with `--prepare-only`. `cleanup.json` lists zero redundant success traces.
+No native crash or human playtest occurred.
+
 ## Checklist item 13, river fall-to-swim (2026-12-02)
 
 Base `f5ed69519`. Reused executable SHA256

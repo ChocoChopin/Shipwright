@@ -1,5 +1,12 @@
 # Native simulation conversion ledger
 
+## Hard landing damage and stun coverage (2026-12-02)
+
+Checklist item 13 adds the two fall-damage bands at 20 and 120 Hz. Each
+landing charges once, holds its 10 or 20 world decrements and allows movement
+when recovery ends. The longer drop’s first decrement differs by one world
+tick. See TESTING.md and TIMING_SEMANTICS.md for the phase boundaries.
+
 ## River fall-to-swim coverage (2026-12-02)
 
 Checklist item 13 gains a matched Zora’s River route covering initial water

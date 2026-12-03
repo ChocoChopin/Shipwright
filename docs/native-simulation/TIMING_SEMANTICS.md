@@ -1,5 +1,16 @@
 # Temporal semantics and mathematical contracts
 
+## Hard landing stun (2026-12-02)
+
+`func_80843E64` selects the fall damage band from distance and surface type.
+The neutral dry landing hands off to `Player_Action_Idle` with an animation
+endpoint of frame 8 and a stun count of 10 or 20. Once the animation completes,
+idle decrements the count at world opportunities. Movement becomes eligible
+when the count reaches zero. Player-only steps can advance the landing
+animation and keep the active counter held. The 900-unit fixture observes the
+first eligible world decrement at tick 47 in Original20 and tick 46 at
+Player120. Both consume 20 decrements. See TESTING.md for the 550-unit case.
+
 ## Ledge climb input (2026-12-02)
 
 `Player_Action_8084BBE4` accepts a climb only after the grab animation reaches

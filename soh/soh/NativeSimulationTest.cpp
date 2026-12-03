@@ -150,6 +150,19 @@ struct LedgeTraversalCheck {
     float maxHangDrift = 0.0f;
     int initialHealth = 0;
 } ledgeTraversal;
+struct HardLandingCheck {
+    int height = 0;
+    int initialHealth = 0;
+    int healthBefore = 0;
+    int stunBefore = 0;
+    unsigned damageEvents = 0;
+    unsigned impactTick = 0;
+    unsigned firstDecrementTick = 0;
+    unsigned recoveryTick = 0;
+    unsigned worldDecrements = 0;
+    unsigned heldSubsteps = 0;
+    bool movedAfterRecovery = false;
+} hardLanding;
 struct MinuetCheck {
     unsigned promptTick = 0;
     unsigned destinationTick = 0;
@@ -2774,6 +2787,79 @@ void FinishLedgeTraversal(PlayState* play) {
     if (!passed) Fail("ledge route incomplete: " + report.dump());
 }
 
+void SetupHardLanding(PlayState* play) {
+    auto& check = hardLanding;
+    check.height = fixture.value("hard_landing_height", 0);
+    if (!check.height) return;
+    auto* player = GET_PLAYER(play);
+    if (!(player->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || player->actor.floorBgId != BGCHECK_SCENE)
+        Fail("hard landing fixture requires settled static ground");
+    check.initialHealth = gSaveContext.health;
+    Player_ZeroSpeedXZ(player);
+    player->actor.velocity.y = 0.0f;
+    player->actor.world.pos.y += check.height;
+    player->actor.prevPos = player->actor.world.pos;
+    player->fallStartHeight = static_cast<s32>(player->actor.world.pos.y);
+    player->actor.bgCheckFlags &= ~(BGCHECKFLAG_GROUND | BGCHECKFLAG_GROUND_TOUCH);
+    func_80837B9C(player, play);
+}
+
+void ObserveHardLanding(const char* site, PlayState* play) {
+    auto& check = hardLanding;
+    if (!measuring || !check.height) return;
+    const bool world = !std::strncmp(site, "actor.update.", 13);
+    const bool begin = std::strcmp(site, world ? "actor.update.begin" : "player_step.begin") == 0;
+    if (!begin && std::strcmp(site, world ? "actor.update.end" : "player_step.end")) return;
+    const auto frame = static_cast<unsigned>(tick + 1);
+    auto* player = GET_PLAYER(play);
+    const bool idle = std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_Idle") == 0;
+    const int stun = idle ? player->av2.fallDamageStunTimer : 0;
+    if (begin) {
+        check.healthBefore = gSaveContext.health;
+        check.stunBefore = stun;
+        return;
+    }
+    if (gSaveContext.health != check.healthBefore) {
+        ++check.damageEvents;
+        check.impactTick = frame;
+        const int expectedStun = check.height < 800 ? 10 : 20;
+        const int expectedDamage = check.height < 800 ? 8 : 16;
+        if (check.damageEvents != 1 || stun != expectedStun ||
+            gSaveContext.health != check.initialHealth - expectedDamage)
+            Fail("hard landing did not deliver its expected damage and initial stun");
+    } else if (check.stunBefore != 0) {
+        if (stun != check.stunBefore) {
+            if (!world || check.stunBefore - stun != 1) Fail("fall stun changed outside one world decrement");
+            if (!check.firstDecrementTick) check.firstDecrementTick = frame;
+            ++check.worldDecrements;
+            if (!stun) check.recoveryTick = frame;
+        } else if (!world) {
+            ++check.heldSubsteps;
+        }
+        if (stun && player->linearVelocity != 0.0f) Fail("movement interrupted hard landing stun");
+    }
+    if (check.recoveryTick && (player->actor.bgCheckFlags & BGCHECKFLAG_GROUND) && player->linearVelocity > 0.0f)
+        check.movedAfterRecovery = true;
+}
+
+void FinishHardLanding() {
+    const auto& check = hardLanding;
+    if (!check.height) return;
+    const unsigned expectedStun = check.height < 800 ? 10 : 20;
+    const int expectedDamage = check.height < 800 ? 8 : 16;
+    const bool passed = check.damageEvents == 1 && check.firstDecrementTick > check.impactTick &&
+        check.worldDecrements == expectedStun && check.recoveryTick == check.firstDecrementTick + expectedStun - 1 &&
+        check.movedAfterRecovery && check.initialHealth - gSaveContext.health == expectedDamage &&
+        (fixture.value("player_hz", 20) == 20 || check.heldSubsteps > 0);
+    const json report = {{"passed", passed}, {"starting_height", check.height}, {"damage_events", check.damageEvents},
+        {"health_lost", check.initialHealth - gSaveContext.health}, {"impact_tick", check.impactTick},
+        {"first_decrement_tick", check.firstDecrementTick}, {"recovery_tick", check.recoveryTick},
+        {"world_decrements", check.worldDecrements}, {"held_substeps", check.heldSubsteps},
+        {"moved_after_recovery", check.movedAfterRecovery}};
+    { std::ofstream file(output / "hard-landing.json"); file << report.dump(2) << '\n'; }
+    if (!passed) Fail("hard landing recovery incomplete: " + report.dump());
+}
+
 void ObserveMinuetBoundary(PlayState* play) {
     const auto& message = play->msgCtx;
     const auto& destination = gSaveContext.respawn[RESPAWN_MODE_RETURN];
@@ -2898,6 +2984,7 @@ void ApplySetup() {
     SetupArrowSwitch(gPlayState);
     SetupShopPurchase(gPlayState);
     if (ledgeTraversal.wallIndex >= 0) ledgeTraversal.initialHealth = gSaveContext.health;
+    SetupHardLanding(gPlayState);
     if (fixture.value("check_minuet", false)) {
         gSaveContext.inventory.questItems |= 1u << QUEST_SONG_MINUET;
     }
@@ -3457,6 +3544,7 @@ extern "C" void NativeSimTest_PlayerSample(const char* site, PlayState* play) {
     ObserveActionClocks(site, play);
     ObserveDungeonProgressionPlayer(site, play);
     ObserveMotionEffects(site, play);
+    ObserveHardLanding(site, play);
     if (enabled && measuring && fixture.value("stalfos_arena",0)) {
         static uint64_t beforeRng=0;
         if (!std::strcmp(site,"stalfos.step.begin")) beforeRng=streams["gameplay"].calls;
@@ -3556,6 +3644,7 @@ extern "C" void NativeSimTest_PlayerActorSample(const char* site, PlayState* pla
         ObserveActionClocks(site, play);
         ObserveDungeonProgressionPlayer(site, play);
         ObserveMotionEffects(site, play);
+        ObserveHardLanding(site, play);
         ObservePlayerItemTimer(site, play);
         ObserveDoorLockPlayer(site, play);
     }
@@ -4067,6 +4156,12 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
             (performanceOnly || !fixture.value("settle_initial_player", false) || (playerHz != 20 && playerHz != 120) ||
              fixture.value("entrance", -1) != ENTR_KAKARIKO_VILLAGE_FRONT_GATE || fixture.value("age", 0) != 1))
             throw std::runtime_error("ledge fixture requires a settled child in Kakariko Village at Player20 or120");
+        if (fixture.contains("hard_landing_height")) {
+            const auto height = integer(fixture, "hard_landing_height", 550, 900, 0);
+            if ((height != 550 && height != 900) || performanceOnly || !fixture.value("settle_initial_player", false) ||
+                (playerHz != 20 && playerHz != 120))
+                throw std::runtime_error("hard landing fixture requires settled Player20 or120 with height 550 or 900");
+        }
         if (fixture.value("spawn_cuttable_sign", false) && !fixture.value("observe_player_state", false))
             throw std::runtime_error("cuttable sign recipe requires Player observation");
         if (fixture.value("validate_contact_bridge",false)) {
@@ -4465,6 +4560,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishArrowSwitch(gPlayState);
         FinishShopPurchase(gPlayState);
         FinishLedgeTraversal(gPlayState);
+        FinishHardLanding();
         if (fixture.value("check_minuet", false)) FinishMinuetCheck();
         if (performanceOnly) {
             const double fps = frameTiming.intervals * 1000.0 / frameTiming.totalMs;
