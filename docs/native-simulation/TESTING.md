@@ -1,5 +1,31 @@
 # Deterministic simulation testing contract and design
 
+## Checklist item 29, Bombchu release (2026-12-03)
+
+Base `662434f17`, unchanged dependencies. Release executable SHA256
+`6106bc38487742d2b478b60973ff1cffe9121022be4ee7d82e4fa985560f1a14`.
+Build and replay receipts are in `build/bombchu-20261203/`. The two
+`kokiri-bombchu` fixtures use C-Left to draw a Bombchu on known static ground,
+A to release it, and B to exit first person. Both use one ammo and take no
+damage. Both check 24 flat steps of 12 units, the world-clock countdown, and
+an explosion produced one update after detonation.
+
+| Player rate | Spawn | Release | First person | Camera return | Detonation | Explosion |
+| --- | --- | --- | --- | --- | --- | --- |
+| 20 Hz | 4 | 25 | 34 | 42 | 91 | 92 |
+| 120 Hz | 3 | 24 | 31 | 41 | 90 | 91 |
+
+The release-to-detonation interval is 66 world updates in both cases. This
+route detonates before fuse expiry, with 33/34 counts remaining on the last
+live sample. The precise early detonation trigger was not classified. The
+retained initial assertion expected the speed field of eight to equal world
+displacement. `Actor_UpdatePos` multiplies it by 1.5 at world cadence.
+
+Both cases passed once on the final build. The 40 replay/storage tests passed.
+There was no native crash or human playtest. The replay covers the camera mode
+handoff. Visual continuity, named wall/ceiling transitions, and full Bombchu
+fuse expiry remain checks.
+
 ## Checklist item 29, stationary bomb drop (2026-12-03)
 
 Base `43411ae54`, unchanged dependencies. Release executable SHA256

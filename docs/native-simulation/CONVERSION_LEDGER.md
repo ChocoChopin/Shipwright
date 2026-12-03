@@ -1,5 +1,12 @@
 # Native simulation conversion ledger
 
+## Bombchu release and first-person exit (2026-12-03)
+
+Checklist item 29 gains a real C-item Bombchu release at Player20 and
+Player120. The replay checks ammo, flat-ground displacement and fuse
+decrements, the B-button camera exit, and the spawned explosion. See
+[TESTING.md](TESTING.md).
+
 ## Stationary bomb drop (2026-12-03)
 
 Checklist item 29 gains a standing A-button drop at Player20 and Player120.

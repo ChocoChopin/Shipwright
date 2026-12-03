@@ -1,12 +1,12 @@
 # Ordinary playthrough
 
-The current build has verified dropping and throwing bombs and taking their
-blasts at 20 and 120 Hz. Earlier checks cover fairy revival, game-over Continue,
+The current build has verified Bombchu release and camera exit at 20 and
+120 Hz. Earlier checks cover bomb drops and throws, fairy revival, game-over Continue,
 Sheik’s first Minuet lesson, the Minuet warp,
 Farore’s return, Nayru’s Love through expiry, boomerang returns and dungeon rewards.
 See TESTING.md for the scope of each check.
 The tested executable SHA256 is
-`3b86029af3509e54dc2125845966942a38552a981d8b4d41a83db334e810291e`.
+`6106bc38487742d2b478b60973ff1cffe9121022be4ee7d82e4fa985560f1a14`.
 The launcher uses this existing current executable; it does not select a copy
 from an older test folder. Build and gameplay coverage: [TESTING.md](TESTING.md).
 Remaining review: [COMPATIBILITY_REVIEW.md](COMPATIBILITY_REVIEW.md).

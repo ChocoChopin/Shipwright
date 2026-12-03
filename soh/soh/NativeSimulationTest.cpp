@@ -46,6 +46,7 @@ extern EffectSsInfo sEffectSsInfo;
 #include "message_data_textbox_types.h"
 #include "overlays/actors/ovl_En_Kanban/z_en_kanban.h"
 #include "overlays/actors/ovl_En_Bom/z_en_bom.h"
+#include "overlays/actors/ovl_En_Bom_Chu/z_en_bom_chu.h"
 #include "overlays/actors/ovl_En_Boom/z_en_boom.h"
 #include "overlays/actors/ovl_En_Box/z_en_box.h"
 #include "overlays/actors/ovl_En_Arrow/z_en_arrow.h"
@@ -3152,6 +3153,83 @@ void FinishBombRelease() {
     if (!passed) Fail("bomb release route incomplete: " + report.dump());
 }
 
+struct BombchuCheck {
+    bool enabled = false, held = false;
+    unsigned spawn = 0, release = 0, firstPerson = 0, cameraReturn = 0, burst = 0, blast = 0;
+    unsigned flatSteps = 0;
+    int timer = 0, lastLiveTimer = 0, initialHealth = 0;
+    Vec3f position{};
+    CollisionPoly* floor = nullptr;
+} bombchu;
+
+void SetupBombchu(PlayState* play) {
+    bombchu.enabled = fixture.value("check_bombchu", false);
+    if (!bombchu.enabled) return;
+    const auto& actor = GET_PLAYER(play)->actor;
+    if (!(actor.bgCheckFlags & BGCHECKFLAG_GROUND) || actor.floorBgId != BGCHECK_SCENE || !actor.floorPoly)
+        Fail("Bombchu fixture requires settled static floor");
+    INV_CONTENT(ITEM_BOMBCHU) = ITEM_BOMBCHU;
+    AMMO(ITEM_BOMBCHU) = 3;
+    gSaveContext.equips.buttonItems[1] = ITEM_BOMBCHU;
+    gSaveContext.equips.cButtonSlots[0] = SLOT_BOMBCHU;
+    bombchu.initialHealth = gSaveContext.health;
+}
+
+void ObserveBombchu(PlayState* play) {
+    auto& c = bombchu;
+    if (!c.enabled) return;
+    const auto* player = GET_PLAYER(play);
+    const auto frame = static_cast<unsigned>(tick + 1);
+    const bool firstPerson = GET_ACTIVE_CAM(play)->mode == CAM_MODE_FIRST_PERSON;
+    if (!c.firstPerson && firstPerson) c.firstPerson = frame;
+    if (c.firstPerson && !firstPerson && !c.cameraReturn) c.cameraReturn = frame;
+    for (auto* a = play->actorCtx.actorLists[ACTORCAT_EXPLOSIVE].head; a; a = a->next) {
+        if (!a->update) continue;
+        if (a->id == ACTOR_EN_BOM && a->params == BOMB_EXPLOSION && !c.blast) c.blast = frame;
+        if (a->id != ACTOR_EN_BOM_CHU) continue;
+        const auto* chu = reinterpret_cast<const EnBomChu*>(a);
+        if (!c.spawn) {
+            c.spawn = frame;
+            if (chu->timer != 119 && chu->timer != 120) Fail("Bombchu did not start with its original fuse");
+        } else if (!c.burst && chu->timer == 1 && a->speedXZ == 0.0f && c.release) {
+            c.burst = frame;
+            c.lastLiveTimer = c.timer;
+        } else if (!c.burst && c.timer - chu->timer != 1) {
+            Fail("Bombchu fuse did not decrement once per world update");
+        }
+        c.held |= a->parent == &player->actor && player->heldActor == a;
+        if (!c.release && !a->parent && a->speedXZ == 8.0f) {
+            if (!c.held || player->heldActor == a) Fail("Bombchu released without completing the held item handoff");
+            c.release = frame;
+        }
+        if (c.release && frame > c.release && !c.burst && a->speedXZ == 8.0f &&
+            a->floorPoly == c.floor && chu->axisUp.y == 1.0f) {
+            // Actor_UpdatePos applies R_UPDATE_RATE / 2 to the speed of eight.
+            const float step = Math_Vec3f_DistXYZ(&c.position, &a->world.pos);
+            if (std::abs(step - 12.0f) > 0.05f)
+                Fail("Bombchu did not advance twelve units on a flat world update: " + std::to_string(step));
+            ++c.flatSteps;
+        }
+        c.timer = chu->timer;
+        c.position = a->world.pos;
+        c.floor = a->floorPoly;
+    }
+}
+
+void FinishBombchu() {
+    const auto& c = bombchu;
+    if (!c.enabled) return;
+    const bool passed = c.spawn && c.release > c.spawn && c.firstPerson >= c.release && c.cameraReturn > c.firstPerson &&
+        c.flatSteps >= 10 && c.burst > c.release && c.blast >= c.burst && c.blast <= c.burst + 1 &&
+        AMMO(ITEM_BOMBCHU) == 2 && gSaveContext.health == c.initialHealth;
+    const json report = {{"passed", passed}, {"spawn_tick", c.spawn}, {"release_tick", c.release},
+        {"first_person_tick", c.firstPerson}, {"camera_return_tick", c.cameraReturn}, {"flat_steps", c.flatSteps},
+        {"detonation_tick", c.burst}, {"explosion_tick", c.blast}, {"last_live_timer", c.lastLiveTimer},
+        {"ammo_spent", 3 - AMMO(ITEM_BOMBCHU)}, {"health_lost", c.initialHealth - gSaveContext.health}};
+    { std::ofstream file(output / "bombchu.json"); file << report.dump(2) << '\n'; }
+    if (!passed) Fail("Bombchu route incomplete: " + report.dump());
+}
+
 void ObserveHardLanding(const char* site, PlayState* play) {
     auto& check = hardLanding;
     if (!measuring || !check.height) return;
@@ -3502,6 +3580,7 @@ void ApplySetup() {
     SetupFairyRevival(gPlayState);
     SetupGameOver(gPlayState);
     SetupBombRelease();
+    SetupBombchu(gPlayState);
     if (fixture.value("check_minuet", false)) {
         gSaveContext.inventory.questItems |= 1u << QUEST_SONG_MINUET;
         minuet.verifyArrival = fixture.value("check_minuet_arrival", false);
@@ -4775,6 +4854,9 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
         if ((bombThrow || bombDrop) && (performanceOnly || !fixture.value("settle_initial_player", false) ||
             (playerHz != 20 && playerHz != 120) || (bombThrow && bombDrop)))
             throw std::runtime_error("bomb release fixture requires settled Player20 or120 and one release mode");
+        if (fixture.value("check_bombchu", false) && (performanceOnly || bombThrow || bombDrop ||
+            !fixture.value("settle_initial_player", false) || (playerHz != 20 && playerHz != 120)))
+            throw std::runtime_error("Bombchu fixture requires settled Player20 or120 and a separate equipment setup");
         if (fixture.value("spawn_cuttable_sign", false) && !fixture.value("observe_player_state", false))
             throw std::runtime_error("cuttable sign recipe requires Player observation");
         if (fixture.value("validate_contact_bridge",false)) {
@@ -4994,6 +5076,7 @@ extern "C" void NativeSimTest_EndFrame() {
     ObserveFairyRevival(gPlayState);
     ObserveGameOver(gPlayState);
     ObserveBombRelease(gPlayState);
+    ObserveBombchu(gPlayState);
     ObserveFaroreReturnBoundary(gPlayState);
     ObserveLiveIndicators(GET_PLAYER(gPlayState));
     if (fixture.contains("mechanic_case")) {
@@ -5187,6 +5270,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishFairyRevival();
         FinishGameOver();
         FinishBombRelease();
+        FinishBombchu();
         if (fixture.value("check_minuet", false)) FinishMinuetCheck();
         FinishMinuetLesson(gPlayState);
         if (performanceOnly) {
