@@ -176,12 +176,22 @@ struct HardLandingCheck {
     bool movedAfterRecovery = false;
 } hardLanding;
 struct MinuetCheck {
+    bool verifyArrival = false;
     unsigned promptTick = 0;
     unsigned destinationTick = 0;
     unsigned firstWarpUpdateTick = 0;
     unsigned playerHiddenTick = 0;
     unsigned transitionTick = 0;
     unsigned maxDepartureActors = 0;
+    unsigned arrivalTick = 0;
+    unsigned arrivalEffectTick = 0;
+    unsigned hiddenWaitUpdates = 0;
+    unsigned revealTick = 0;
+    unsigned groundedTick = 0;
+    unsigned controlTick = 0;
+    unsigned movementTick = 0;
+    unsigned resumedHz = 0;
+    Vec3f controlPosition{};
 } minuet;
 struct FaroreReturnCheck {
     bool enabled = false;
@@ -2964,10 +2974,50 @@ void FinishHardLanding() {
     if (!passed) Fail("hard landing recovery incomplete: " + report.dump());
 }
 
+void ObserveMinuetArrivalBoundary(PlayState* play, unsigned frame) {
+    auto* player = GET_PLAYER(play);
+    if (play->sceneNum != SCENE_SACRED_FOREST_MEADOW || gSaveContext.entranceIndex != ENTR_SACRED_FOREST_MEADOW_WARP_PAD)
+        Fail("Minuet arrival did not load its destination");
+
+    if (!minuet.arrivalEffectTick) {
+        for (const auto& list : play->actorCtx.actorLists) {
+            for (auto* actor = list.head; actor; actor = actor->next) {
+                if (actor->id == ACTOR_DEMO_KANKYO && actor->params == DEMOKANKYO_WARP_IN && actor->update)
+                    minuet.arrivalEffectTick = frame;
+            }
+        }
+    }
+    if (!player->actor.draw && player->av2.actionVar2 > 0 &&
+        !std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_WaitForCutscene")) {
+        if (minuet.hiddenWaitUpdates >= 40 || player->av2.actionVar2 != 40 - minuet.hiddenWaitUpdates)
+            Fail("Minuet arrival wait did not advance once per hidden world update");
+        ++minuet.hiddenWaitUpdates;
+    }
+    if (!player->actor.draw) return;
+    if (!minuet.revealTick) minuet.revealTick = frame;
+    if (!(player->actor.bgCheckFlags & BGCHECKFLAG_GROUND)) return;
+    if (!minuet.groundedTick) minuet.groundedTick = frame;
+    if (play->csCtx.state != CS_STATE_IDLE || (player->stateFlags1 & PLAYER_STATE1_IN_CUTSCENE) ||
+        play->transitionMode != TRANS_MODE_OFF) return;
+    if (!minuet.controlTick) {
+        minuet.controlTick = frame;
+        minuet.controlPosition = player->actor.world.pos;
+    }
+    if (!minuet.movementTick && player->linearVelocity > 0.0f &&
+        Math_Vec3f_DistXYZ(&player->actor.world.pos, &minuet.controlPosition) > 8.0f) {
+        minuet.movementTick = frame;
+        minuet.resumedHz = PlayerTemporal_RateStatus().effective;
+    }
+}
+
 void ObserveMinuetBoundary(PlayState* play) {
+    const auto frame = static_cast<unsigned>(tick + 1);
+    if (minuet.arrivalTick) {
+        ObserveMinuetArrivalBoundary(play, frame);
+        return;
+    }
     const auto& message = play->msgCtx;
     const auto& destination = gSaveContext.respawn[RESPAWN_MODE_RETURN];
-    const auto frame = static_cast<unsigned>(tick + 1);
     if (!minuet.promptTick && message.textId == 0x88D && Message_GetState(&play->msgCtx) == TEXT_STATE_CHOICE &&
         message.lastPlayedSong == OCARINA_SONG_MINUET)
         minuet.promptTick = frame;
@@ -2992,15 +3042,27 @@ void ObserveMinuetBoundary(PlayState* play) {
 }
 
 void FinishMinuetCheck() {
-    const bool passed = minuet.promptTick && minuet.destinationTick > minuet.promptTick && minuet.maxDepartureActors == 1 &&
+    const bool departed = minuet.promptTick && minuet.destinationTick > minuet.promptTick && minuet.maxDepartureActors == 1 &&
         minuet.firstWarpUpdateTick >= minuet.destinationTick && minuet.playerHiddenTick == minuet.firstWarpUpdateTick + 20 &&
         minuet.transitionTick > minuet.playerHiddenTick;
-    const json report = {{"passed", passed}, {"prompt_tick", minuet.promptTick}, {"destination_tick", minuet.destinationTick},
+    const bool arrived = minuet.arrivalTick > minuet.transitionTick && minuet.arrivalEffectTick >= minuet.arrivalTick &&
+        minuet.hiddenWaitUpdates == 40 && minuet.revealTick > minuet.arrivalEffectTick &&
+        minuet.groundedTick >= minuet.revealTick && minuet.controlTick >= minuet.groundedTick &&
+        minuet.movementTick > minuet.controlTick && minuet.resumedHz == fixture.value("player_hz", 20u);
+    const bool passed = departed && (!minuet.verifyArrival || arrived);
+    json report = {{"passed", passed}, {"prompt_tick", minuet.promptTick}, {"destination_tick", minuet.destinationTick},
         {"first_warp_update_tick", minuet.firstWarpUpdateTick}, {"player_hidden_tick", minuet.playerHiddenTick},
         {"transition_tick", minuet.transitionTick},
         {"peak_departure_actors", minuet.maxDepartureActors}};
+    if (minuet.verifyArrival) {
+        report["arrival"] = {{"tick", minuet.arrivalTick}, {"effect_tick", minuet.arrivalEffectTick},
+            {"hidden_wait_updates", minuet.hiddenWaitUpdates}, {"reveal_tick", minuet.revealTick},
+            {"grounded_tick", minuet.groundedTick}, {"control_tick", minuet.controlTick},
+            {"control_position", Vec(minuet.controlPosition)}, {"movement_tick", minuet.movementTick},
+            {"resumed_hz", minuet.resumedHz}};
+    }
     { std::ofstream file(output / "minuet.json"); file << report.dump(2) << '\n'; }
-    if (!passed) Fail("Minuet departure incomplete: " + report.dump());
+    if (!passed) Fail("Minuet warp coverage incomplete: " + report.dump());
 }
 
 void ObserveFaroreReturnBoundary(PlayState* play) {
@@ -3152,6 +3214,8 @@ void ApplySetup() {
     SetupHardLanding(gPlayState);
     if (fixture.value("check_minuet", false)) {
         gSaveContext.inventory.questItems |= 1u << QUEST_SONG_MINUET;
+        minuet.verifyArrival = fixture.value("check_minuet_arrival", false);
+        if (minuet.verifyArrival) Flags_SetEventChkInf(EVENTCHKINF_LEARNED_MINUET_OF_FOREST);
     }
     SetupDynaChecks();
     SetupActionClocks();
@@ -3441,13 +3505,18 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
             const bool heldShutterCutsceneHandoff = b.csAction == 2 &&
                 !std::strcmp(NativeSimTest_PlayerActionName(const_cast<Player*>(&a)), "Player_Action_80845CA4") &&
                 !std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_CsAction");
+            // func_80851688 schedules the exit action as soon as the script
+            // stops. It returns before advancing the last cutscene pose.
+            const bool heldCutsceneExit = a.actionFunc == b.actionFunc && a.csAction == PLAYER_CSACTION_49 &&
+                b.csAction == PLAYER_CSACTION_7 && play->csCtx.state == CS_STATE_IDLE &&
+                !std::strcmp(action, "Player_Action_CsAction");
             // Standing shield recoil advances only upperSkelAnime, including
             // the world damage handoff into it and its return to guard.
             const bool heldShieldRecoil =
                 (b.av1.actionVar1 == 0 && !std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_808435C4")) ||
                 (a.av1.actionVar1 == 0 && !std::strcmp(NativeSimTest_PlayerActionName(const_cast<Player*>(&a)), "Player_Action_808435C4"));
             float expected=(heldFirstPerson || heldFrozen || heldTalkClosing || heldDoorRelease || heldGuardBlend ||
-                heldRunBlend || heldShutterWalkBlend || heldShutterCutsceneHandoff || heldShieldRecoil ||
+                heldRunBlend || heldShutterWalkBlend || heldShutterCutsceneHandoff || heldCutsceneExit || heldShieldRecoil ||
                 (y.mode==2 && x.curFrame==y.endFrame)) ?
                 x.curFrame : x.curFrame+y.playSpeed*(q*.25f);
             if (y.mode==2 && (expected-y.endFrame)*y.playSpeed>0) expected=y.endFrame;
@@ -3457,7 +3526,8 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
                 json({{"action",NativeSimTest_PlayerActionName(player)},
                       {"previous_action",NativeSimTest_PlayerActionName(const_cast<Player*>(&a))},
                       {"previous_frame",x.curFrame},{"expected",expected},{"actual",y.curFrame},
-                      {"av1",b.av1.actionVar1},{"av2",b.av2.actionVar2}}).dump());
+                      {"av1",b.av1.actionVar1},{"av2",b.av2.actionVar2},
+                      {"previous_cs_action",a.csAction},{"cs_action",b.csAction}}).dump());
             ++animationChecks;
         }
         if (intermediate && std::memcmp(&current.cameraInput,&previousStep.cameraInput,sizeof(Vec3s))) ++cameraChanges;
@@ -3995,11 +4065,19 @@ extern "C" void NativeSimTest_SceneInit() {
     PlayerTemporal_SceneInit();
     if (!enabled) return;
     if (measuring) {
-        if (!faroreReturn.enabled) Fail("scene transitions are outside the schema-1 canonical fixture envelope");
-        if (!faroreReturn.departureTick || faroreReturn.arrivalTick ||
-            gSaveContext.respawnFlag != 3 || gSaveContext.entranceIndex != faroreReturn.entrance)
-            Fail("scene transition outside the fixture’s observed Farore return");
-        faroreReturn.arrivalTick = tick + 1;
+        if (minuet.verifyArrival) {
+            if (!minuet.transitionTick || minuet.arrivalTick || gSaveContext.respawnFlag != -3 ||
+                gSaveContext.entranceIndex != ENTR_SACRED_FOREST_MEADOW_WARP_PAD)
+                Fail("scene transition outside the fixture's observed Minuet warp");
+            minuet.arrivalTick = static_cast<unsigned>(tick + 1);
+        } else if (faroreReturn.enabled) {
+            if (!faroreReturn.departureTick || faroreReturn.arrivalTick ||
+                gSaveContext.respawnFlag != 3 || gSaveContext.entranceIndex != faroreReturn.entrance)
+                Fail("scene transition outside the fixture’s observed Farore return");
+            faroreReturn.arrivalTick = tick + 1;
+        } else {
+            Fail("scene transitions are outside the schema-1 canonical fixture envelope");
+        }
         havePreviousStep = false;
         haveTransitionPlayer = false;
     }
@@ -4309,7 +4387,7 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
              "validate_contact_bridge", "bridge_invalidate_target", "bridge_require_duplicates", "bridge_z_target",
              "observe_live_indicators", "require_live_indicators", "require_first_person", "test_player_status_cadence",
              "test_door_lock", "check_pickup_switch", "check_shop_purchase", "check_ledge_traversal", "check_boomerang",
-             "check_farore_return"})
+             "check_farore_return", "check_minuet_arrival"})
             if (fixture.contains(key) && !fixture.at(key).is_boolean())
                 throw std::runtime_error(std::string(key) + " must be a boolean");
         if (fixture.value("test_player_status_cadence", false) &&
@@ -4330,6 +4408,10 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
              fixture.value("entrance", -1) != ENTR_FIRE_TEMPLE_ENTRANCE || fixture.value("age", 1) != 0 ||
              fixture.value("test_spell_wait", std::string()) != "farore" || fixture.value("setup_aim_item", -1) != ITEM_FARORES_WIND))
             throw std::runtime_error("Farore return fixture requires an observed adult cast in Fire Temple at Player20 or120");
+        if (fixture.value("check_minuet_arrival", false) &&
+            (performanceOnly || !fixture.value("check_minuet", false) || (playerHz != 20 && playerHz != 120) ||
+             fixture.value("check_farore_return", false)))
+            throw std::runtime_error("Minuet arrival requires an observed Minuet departure at Player20 or120");
         if (fixture.contains("arrow_switch_position")) {
             const auto& pos = fixture.at("arrow_switch_position");
             if (!pos.is_array() || pos.size() != 3 ||

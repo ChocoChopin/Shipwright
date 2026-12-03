@@ -1,5 +1,13 @@
 # Native simulation conversion ledger
 
+## Minuet arrival and recovery (2026-12-03)
+
+Checklist items 43 and 44 gain the full Minuet route to the Meadow pad.
+Both rates preserve the arrival effect and 40-update hidden wait, ground
+Link at the same place, and resume the selected rate on forward movement.
+The oracle validates the held frame at the cutscene exit handoff. See
+TESTING.md for the test setup and measured boundaries.
+
 ## Farore’s Wind return and arrival (2026-12-03)
 
 Checklist items 38 and 44 gain a real set, confirm, reload and recovery route.

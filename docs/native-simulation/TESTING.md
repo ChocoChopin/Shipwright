@@ -1,5 +1,31 @@
 # Deterministic simulation testing contract and design
 
+## Checklist items 43 and 44, Minuet arrival (2026-12-03)
+
+Base `1399f1261`, unchanged dependencies. Executable SHA256
+`8e76f5f50f27f5cc09ef975b79f8c66c0c5305cc169e8135557842aae9a737cb`.
+Receipts are in `build/minuet-arrival-20261203/`. Both fixtures play the
+authored song input, confirm departure and load the Sacred Forest Meadow
+pad. Their save setup grants the song and sets its learned event. This
+represents a return visit after Sheik’s lesson. The observer accepts one
+observed Minuet transition and renews the Player sample at the scene boundary.
+
+| Rate | Departure trigger | Load | Hidden wait updates | Visible and grounded | Idle action quantum | Resumed rate |
+| --- | --- | --- | --- | --- | --- | --- |
+| 20 Hz | 294 | 317 | 40 | 357 | 2532 | 20 Hz |
+| 120 Hz | 294 | 317 | 40 | 357 | 2522 | 120 Hz |
+
+Both runs recover at `(10, 500, -2610)`, then respond to the forward input
+at q2700. The 120 Hz handoff holds the prior pose when it requests the exit
+action. The oracle now checks that hold before the next Player step returns
+to idle. `recovery-receipt.json` records the action changes and hashes.
+Initial failures retain the missing learned event and the incorrect
+animation-advance assumption. The final pair and earlier Farore120 route
+passed. All 40 focused replay/storage tests passed. The cleanup manifest
+records the redundant successful event logs. No native crash or human
+playtest occurred. The teaching cutscene and visible camera transition are
+separate checks.
+
 ## Checklist items 38 and 44, Farore’s Wind return (2026-12-03)
 
 Base `6b931b409`, unchanged dependencies. Executable SHA256

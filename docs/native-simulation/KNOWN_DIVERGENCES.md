@@ -1,5 +1,14 @@
 # Divergence and ambiguity register
 
+## Minuet arrival control handoff (2026-12-03)
+
+Class 2 for the measured post-cutscene control boundary. Both routes load the
+Meadow on tick 317, retain the 40-update hidden wait, and reveal Link grounded
+on tick 357. The scripted exit schedules its cleanup before returning to
+idle on the following Player step. Those two steps run at finer cadence in
+Player120. Idle starts at q2532/2522 from the same position. The control input
+at q2700 begins the running action at q2700 in both runs.
+
 ## Nayru’s Love casting boundaries (2026-12-03)
 
 The cast starts at q12 at both rates. Preparation, the first cast clip,

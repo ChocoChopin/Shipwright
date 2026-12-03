@@ -1,0 +1,199 @@
+{
+  "schema": 1,
+  "id": "ocarina-minuet-arrival-20",
+  "category": "player-world",
+  "description": "Play Minuet, arrive at the Meadow pad and walk after the cutscene releases Link",
+  "rate_hz": 20,
+  "player_hz": 20,
+  "require_player_hz": false,
+  "ticks": 480,
+  "seed": 1314083889,
+  "entrance": 205,
+  "age": 0,
+  "setup_ticks": 100,
+  "initial_player_setup_frame": 80,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "initial_player": {
+    "pos": [
+      -10,
+      0,
+      1200
+    ],
+    "yaw": -32768
+  },
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 7,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 2,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 13,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 150,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 168,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 186,
+      "time_den": 120,
+      "sequence": 5,
+      "buttons": 8,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 204,
+      "time_den": 120,
+      "sequence": 6,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 222,
+      "time_den": 120,
+      "sequence": 7,
+      "buttons": 2,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 240,
+      "time_den": 120,
+      "sequence": 8,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 258,
+      "time_den": 120,
+      "sequence": 9,
+      "buttons": 1,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 276,
+      "time_den": 120,
+      "sequence": 10,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 294,
+      "time_den": 120,
+      "sequence": 11,
+      "buttons": 2,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 312,
+      "time_den": 120,
+      "sequence": 12,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 330,
+      "time_den": 120,
+      "sequence": 13,
+      "buttons": 1,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 348,
+      "time_den": 120,
+      "sequence": 14,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1321,
+      "time_den": 120,
+      "sequence": 15,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1327,
+      "time_den": 120,
+      "sequence": 16,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2700,
+      "time_den": 120,
+      "sequence": 17,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 45
+    },
+    {
+      "time_num": 2820,
+      "time_den": 120,
+      "sequence": 18,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.scene_epoch",
+      "amount": 1
+    },
+    {
+      "kind": "counter_advance",
+      "field": "global.health",
+      "amount": 0
+    }
+  ],
+  "setup_aim_item": 8,
+  "observe_action_transitions": true,
+  "check_minuet": true,
+  "check_minuet_arrival": true
+}

@@ -1,5 +1,14 @@
 # Temporal semantics and mathematical contracts
 
+## Warp-song arrival (2026-12-03)
+
+Minuet enters `Player_StartMode_WarpSong` with the draw callback cleared.
+`Player_Action_8084F698` starts the arrival effect and assigns the 40-tick
+wait. The hidden Player updates stay at world cadence. When the cutscene
+ends, `func_80851688` queues action 7 and holds the previous animation frame
+on that step. The next Player opportunity exits to idle. The two handoff
+steps can occur between world ticks at Player120.
+
 ## Farore’s Wind return (2026-12-03)
 
 The message system closes the Return choice, and `Player_Action_8085063C`
