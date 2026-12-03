@@ -35,6 +35,7 @@ the enemy's original cadence. Rendering remains120 for a useful A/B.
 |ranged|Lake Hylia shore; adult; bow/fire arrow/longshot|Config prepared; known fixture position|
 |water|Lake Hylia shore; child; empty bottle/boomerang/bean|Config prepared; known fixture position|
 |water-adult|Same shore; adult; bottle/longshot/ocarina; boots in inventory|Config prepared; known fixture position|
+|river-entry|Zora’s River; child Link starts above the upper pool facing downstream|Placement used by the fall-to-swim fixture; visual check pending|
 |spells|Fire Temple entry room; Din/Nayru/Farore on C buttons|Config prepared; known fixture position|
 |ice|Ice Cavern authored entrance; adult; empty bottle/bow/longshot|Config prepared; not separately booted|
 |slopes|DMT authored entrance; child; bombs/Bunny Hood/ocarina|Config prepared; uphill force checked; extended artificial slope correctly enters a real void transition; no whole-terrain equivalence claim|
@@ -44,7 +45,7 @@ the enemy's original cadence. Rendering remains120 for a useful A/B.
 |stalfos|Open Hyrule Field; adult sword/shield; one ground-following type2 enemy, automatic replacement and health refill|Engine death/respawn at20/120 passed; outdoor human feel pending|
 
 The authored-entrance option uses the scene's real spawn/room rather than guessed
-coordinates. The menu now has 17 configurations. Four config tests check
+coordinates. The menu now has 18 configurations. Four config tests check
 rate-only comparison, preferences, spawn selection and mounted-start isolation.
 Three12-second ordinary startup checks pass on SHA256
 `54f23ace408c9ad9e72a74a8a4e8d28bb019f24689a92fbab2a3f2ffd783a845`.
@@ -84,7 +85,7 @@ happen naturally during a playthrough. No need to complete the route in one sitt
 |3. Dungeon coupling|Push then pull a block; release midway; stand/turn/jump off an actual lift or rotating platform; operate a floor switch and locked door.|No accumulating push force, sliding/drifting attachment, vibrating feet, early door release or duplicate key use. Bounded Armos/lift engine checks pass; this session checks other variants and visible alignment.|19–20,42,46|
 |4. Ranged objects|Use bow/slingshot on a switch and enemy; test the reported grotto beehive with the exact weapon noted; throw/recall a boomerang.|Stable hand/projectile alignment, one ammo use, sensible contact and return. A hive can legitimately shake rather than break depending on weapon.|05,31,33,46|
 |5. Hookshot and carrying|Hookshot a fixed target near/far, release and land; hook a moving target if convenient. Lift/throw a heavy object and carry a bomb or cucco.|Travel duration, latch/release, control return and prop alignment. Hookshot timing is engine-checked; Heavy20/120 controlled pickup/throw now passes; other variants remain checks.|32,36|
-|6. Water and terrain|Swim across a current, reverse direction, dive/let go/resurface, equip Iron Boots underwater; later cross ice/steep slope and a Hover gap.|Correct elapsed timing with finer control, no sudden speed/turn changes, float/drift or stuck transition. Swim and local slide clocks now pass; defer long slippery-slope paths while the known trajectory divergence is investigated.|18,40|
+|6. Water and terrain|Use `river-entry` for the waterfall, reverse direction, dive and resurface, and try Iron Boots underwater. Later cross ice, a steep slope and a Hover gap.|Check the splash and camera handoffs, steering and boots. Both river entries pass engine checks. Swim and local slide clocks pass. The longer slippery-slope path still needs investigation.|13,18,40|
 |7. Bottles/trade/magic|Catch and release one creature, drink a bottle, plant a bean, offer one trade item. Cast Din/Nayru/Farore when available.|One inventory/magic change, correct actor response and wait, camera/control return; no repeated sound or message. Din/Farore engine checks pass; Nayru and return warp remain checks.|35,37–38,41|
 |8. Adverse states|Encounter real ice/electric damage and one grabbing enemy during normal play; test fairy revival when convenient.|Original-duration passive damage/recovery; fresh escape inputs still respond; no multiplied health loss. Passive waits/damage and analog freeze release are engine-checked; real enemy hits/grabs remain checks.|27–30|
 |9. Horse and minigames|Brief mounted ride with mount/dismount/carrot/fence; later gallery finish and fishing cast/reel/catch.|No missed A, rider/horse separation, premature completion or fast animation. Accepted ordinary ride needs no long repeat. Bounded clock checks pass; full minigame progression is still untested.|06,39|

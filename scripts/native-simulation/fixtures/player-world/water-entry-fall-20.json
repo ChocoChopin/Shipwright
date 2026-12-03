@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "id": "water-entry-fall-20",
+  "category": "player-world",
+  "description": "Fall into Zora\u2019s River, swim downstream over the waterfall and regain swimming in the lower pool",
+  "rate_hz": 20,
+  "player_hz": 20,
+  "require_player_hz": false,
+  "ticks": 110,
+  "seed": 1314083889,
+  "entrance": 234,
+  "age": 1,
+  "setup_ticks": 100,
+  "initial_player_setup_frame": 99,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "initial_player": {
+    "pos": [
+      2455,
+      660,
+      -598
+    ],
+    "yaw": -16384
+  },
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 186,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 45
+    },
+    {
+      "time_num": 330,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.gameplay_frames",
+      "amount": 110
+    },
+    {
+      "kind": "range",
+      "field": "player.position.y.value",
+      "minimum_span": 300
+    },
+    {
+      "kind": "ever_bits",
+      "field": "player.state_flags.0",
+      "mask": 134217728
+    },
+    {
+      "kind": "counter_advance",
+      "field": "player.state_flags.0",
+      "amount": 134217728
+    },
+    {
+      "kind": "counter_advance",
+      "field": "global.health",
+      "amount": 0
+    },
+    {
+      "kind": "range",
+      "field": "player.position.x.value",
+      "minimum_span": 260
+    }
+  ]
+}

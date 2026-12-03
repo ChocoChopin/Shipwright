@@ -1,5 +1,28 @@
 # Deterministic simulation testing contract and design
 
+## Checklist item 13, river fall-to-swim (2026-12-02)
+
+Base `f5ed69519`. Reused executable SHA256
+`ef489e01aa24f3a20835582bed386efdeecca0f5261886353377a796e8120818`.
+Run provenance and receipts are in `build/water-entry-20261202/`.
+
+One run per rate places child Link above the exposed upper pool in Zora’s River.
+The engine handles the fall, water entry, surfacing, sustained swim stroke,
+waterfall and lower-pool entry. Both runs span 392.5 vertical units, make over
+510 units of downstream progress and finish swimming with unchanged health.
+The 120 Hz run stays admitted throughout the 110 world transactions.
+
+With the earlier shorter stick hold, the 120 Hz stroke reached its propulsion
+phase before release. The 20 Hz stroke was still winding up. At the end of
+that probe the 120 Hz run was falling over the waterfall and the 20 Hz run
+was still upstream. Bounded diagnostic samples retain both paths. The final
+hold spans the propulsion phase at both rates and exercises the downstream
+handoff. No gameplay code or timing changed. Earlier failures also retain the
+out-of-range placement frame and the dry landing over the Hyrule bridge.
+All 160 tooling tests passed. The `river-entry` scenario passed preparation.
+No rebuild, native crash or human playtest occurred. Other water entry
+trajectories and visual camera alignment remain separate checks.
+
 ## Checklist items 13, 15 and 16, ledge release and ladder top (2026-12-02)
 
 Base `99c513c12`. Reused its executable SHA256

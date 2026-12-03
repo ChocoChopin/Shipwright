@@ -1,5 +1,12 @@
 # Native simulation conversion ledger
 
+## River fall-to-swim coverage (2026-12-02)
+
+Checklist item 13 gains a matched Zora’s River route covering initial water
+entry and re-entry below the waterfall. Both rates finish swimming with no
+health loss. The replay records the short-input stroke difference separately.
+The existing runtime is unchanged. See TESTING.md for the route and receipts.
+
 ## Ledge release and authored ladder coverage (2026-12-02)
 
 Checklist items 13, 15 and 16 gain matched native cases for A release from the
