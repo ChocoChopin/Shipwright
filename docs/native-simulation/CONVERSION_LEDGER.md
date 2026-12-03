@@ -1,5 +1,11 @@
 # Native simulation conversion ledger
 
+## Settled C-Up camera (2026-12-03)
+
+At 60/120 Hz, the settled C-Up view can consume the current Player focus
+without a static-floor query or a minimum-health check. FOV, collision and
+entry phase still follow the existing camera policy. See [TESTING.md](TESTING.md).
+
 ## Like Like grab and theft (2026-12-03)
 
 Checklist item 28 gains a timed Like Like attachment, ejection and theft of

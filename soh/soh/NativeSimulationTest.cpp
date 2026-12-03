@@ -3774,6 +3774,7 @@ void ApplyInitialPlayer() {
     if (progression == "chest" || progression == "large-chest") SpawnProgressionChest(gPlayState, progression == "large-chest");
 }
 void ApplySetup() {
+    if (fixture.value("mechanic_case", std::string()) == "c-up-look") gSaveContext.health = 16;
     SetupDungeonProgression(gPlayState);
     SetupPickupSwitch(gPlayState);
     SetupArrowSwitch(gPlayState);
@@ -4189,7 +4190,8 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
                 Fail("control did not respond at next intermediate Player boundary");
             // Starting a climb changes the action immediately. Its authored
             // body displacement happens later and need not move the camera.
-            controlChecks.push_back({{"edge_q",edge},{"response_q",due},{"movement_expected",!escapeHold && !ledgeClimbInput}});
+            const bool lookInput = current.cameraMode == CAM_MODE_FIRST_PERSON;
+            controlChecks.push_back({{"edge_q",edge},{"response_q",due},{"movement_expected",!escapeHold && !ledgeClimbInput && !lookInput}});
         }
     }
     previousStep=current;havePreviousStep=true;++highSteps;

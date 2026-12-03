@@ -7667,6 +7667,7 @@ const char* PlayerCamera_ProfileRejection(PlayState* play) {
     camera = GET_ACTIVE_CAM(play);
     if (!camera || camera->player != GET_PLAYER(play) || camera->status != CAM_STAT_ACTIVE)
         return "camera owner/status";
+    const s32 settledLook = camera->mode == CAM_MODE_FIRST_PERSON && PlayerCamera_SettledAim(camera);
     /* These actions need the ordinary dispatcher to enter their camera mode.
      * Selecting the fast normal-camera path before that handshake strands the
      * crawl action. This changes camera ownership, never the selected Player Hz. */
@@ -7688,7 +7689,7 @@ const char* PlayerCamera_ProfileRejection(PlayState* play) {
     if (CVarGetInteger(CVAR_ENHANCEMENT("FixCameraSwing"), 0)) return "modified camera swing";
     if (CVarGetInteger(CVAR_ENHANCEMENT("FixCameraDrift"), 0)) return "modified camera drift";
     if (sOOBTimer || sQuakeRequestCount || camera->distortionFlags || camera->waterDistortionTimer ||
-        (camera->unk_14C & 0x40) || camera->nextCamDataIdx != -1 || gSaveContext.health <= 16)
+        (camera->unk_14C & 0x40) || camera->nextCamDataIdx != -1 || (!settledLook && gSaveContext.health <= 16))
         return "camera environment/critical-health work";
     if (!isfinite(camera->dist) || camera->dist <= 0 || !isfinite(camera->pitchUpdateRateInv) ||
         camera->pitchUpdateRateInv <= 0 || !isfinite(camera->yawUpdateRateInv) || camera->yawUpdateRateInv <= 0 ||
@@ -7725,16 +7726,19 @@ int PlayerCamera_AdvanceControl(PlayState* play, unsigned quanta) {
     Vec3f up;
     if (sPlayerCameraQuanta || (quanta != 1 && quanta != 2) || PlayerCamera_ProfileRejection(play)) return 0;
     camera = GET_ACTIVE_CAM(play);
+    const s32 settledLook = camera->mode == CAM_MODE_FIRST_PERSON && PlayerCamera_SettledAim(camera);
     /* World frames still defer first-person camera work until the late draw
      * handshake. Intermediate steps have no new draw handshake; use the
      * settled pose directly, without setting a pending world draw request. */
     if (PlayerCamera_SettledAim(camera) && PlayerTemporal_WorldOpportunity(camera->player) &&
         play->view.unk_124 == 0) return 0;
     Actor_GetWorldPosShapeRot(&current, &camera->player->actor);
-    floorPoint = current.pos;
-    floorPoint.y += Player_GetHeight(camera->player);
-    ground = BgCheck_EntityRaycastFloor5(play, &play->colCtx, &floorPoly, &bgId, &camera->player->actor, &floorPoint);
-    if (!floorPoly || ground == BGCHECK_Y_MIN || bgId != BGCHECK_SCENE) return 0;
+    if (!settledLook) {
+        floorPoint = current.pos;
+        floorPoint.y += Player_GetHeight(camera->player);
+        ground = BgCheck_EntityRaycastFloor5(play, &play->colCtx, &floorPoly, &bgId, &camera->player->actor, &floorPoint);
+        if (!floorPoly || ground == BGCHECK_Y_MIN || bgId != BGCHECK_SCENE) return 0;
+    }
     /* All rejection is before mutation. Re-entry/mode changes reset only the
      * fractional policy; live camera transitions retain their own reset sites. */
     if (sPlayerCameraMode != camera->mode || RELOAD_PARAMS || camera->animState == 0x19) {
@@ -7747,12 +7751,16 @@ int PlayerCamera_AdvanceControl(PlayState* play, unsigned quanta) {
     camera->speedRatio = OLib_ClampMaxDist(camera->xzSpeed / (func_8002DCE4(camera->player) * PCT(OREG(8))), 1.0f);
     Math_Vec3f_Diff(&current.pos, &camera->playerPosRot.pos, &camera->playerPosDelta);
     camera->playerPosRot = current;
-    playerFloorPoly = floorPoly;
-    camera->floorNorm.x = COLPOLY_GET_NORMAL(floorPoly->normal.x);
-    camera->floorNorm.y = COLPOLY_GET_NORMAL(floorPoly->normal.y);
-    camera->floorNorm.z = COLPOLY_GET_NORMAL(floorPoly->normal.z);
-    camera->bgCheckId = bgId;
-    camera->playerGroundY = ground;
+    // Settled C-Up derives the view directly from current focus. Keep floor
+    // state with the world camera, including when Link stands on a platform.
+    if (!settledLook) {
+        playerFloorPoly = floorPoly;
+        camera->floorNorm.x = COLPOLY_GET_NORMAL(floorPoly->normal.x);
+        camera->floorNorm.y = COLPOLY_GET_NORMAL(floorPoly->normal.y);
+        camera->floorNorm.z = COLPOLY_GET_NORMAL(floorPoly->normal.z);
+        camera->bgCheckId = bgId;
+        camera->playerGroundY = ground;
+    }
     camera->unk_14A = 0;
     camera->unk_14C &= ~(0x400 | 0x20);
     camera->unk_14C |= 0x10;

@@ -1,5 +1,19 @@
 # Deterministic simulation testing contract and design
 
+## First-person look and shutter look-back (2026-12-03)
+
+The Player120 `c-up-look-120` replay verifies the prepared camera responds
+to the first due stick sample at one heart. Settled C-Up uses focus geometry
+and keeps floor state with the world camera. The bow aim replay also passes.
+Entry transitions and camera effects keep their existing world ownership.
+The Fire Temple lift probe uses a camera setting that rejects C-Up, so it
+does not qualify first-person look on moving platforms.
+
+The Dodongo's Cavern shutter played `gPlayerAnim_link_demo_goma_furimuki`
+at authored speed 1.0 at both rates. Animation start to idle took 186
+quanta at Player20 and 191 at Player120, about 1.55 and 1.59 seconds.
+Receipts are in `build/c-up-qa/final/` and `build/c-up-qa/doors/`.
+
 ## Checklist item 28, Like Like theft (2026-12-03)
 
 Base `89cd29267`, unchanged dependencies. Release executable SHA256
