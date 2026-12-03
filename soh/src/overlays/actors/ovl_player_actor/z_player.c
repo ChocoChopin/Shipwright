@@ -11334,7 +11334,7 @@ s32 Player_UpdateHoverBoots(Player* this) {
  * - Calculate floor poly angles
  *
  */
-void Player_ProcessSceneCollision(PlayState* play, Player* this) {
+void Player_ProcessSceneCollision(PlayState* play, Player* this, f32 wallProbeOffset) {
     static Vec3f sInteractWallCheckOffset = { 0.0f, 18.0f, 0.0f };
     u8 nextLedgeClimbType = PLAYER_LEDGE_CLIMB_NONE;
     CollisionPoly* floorPoly;
@@ -11401,7 +11401,9 @@ void Player_ProcessSceneCollision(PlayState* play, Player* this) {
     }
 
     Math_Vec3f_Copy(&unusedWorldPos, &this->actor.world.pos);
-    Actor_UpdateBgCheckInfo(play, &this->actor, vWallCheckHeight, vWallCheckRadius, ceilingCheckHeight, flags);
+    Actor_UpdateBgCheckInfo(play, &this->actor, vWallCheckHeight + wallProbeOffset, vWallCheckRadius,
+                            ceilingCheckHeight, flags);
+    PlayerTemporal_RecordDynaLanding(play, this);
 
     if (this->actor.bgCheckFlags & 0x10) {
         this->actor.velocity.y = 0.0f;
@@ -12057,7 +12059,7 @@ void Player_UpdateCommon(Player* this, PlayState* play, Input* input) {
             Actor_MoveXZGravity(&this->actor);
         }
 
-        Player_ProcessSceneCollision(play, this);
+        Player_ProcessSceneCollision(play, this, 0.0f);
     } else {
         f32 temp_f0;
         f32 phi_f12;
@@ -12157,6 +12159,7 @@ void Player_UpdateCommon(Player* this, PlayState* play, Input* input) {
                 this->actor.world.rot.y = this->yaw;
             }
 
+            f32 wallProbeOffset = 0.0f;
             if (PlayerTemporal_HighStepQuanta(this) != 0) {
                 f32 pushX = 0.0f;
                 f32 pushZ = 0.0f;
@@ -12169,7 +12172,17 @@ void Player_UpdateCommon(Player* this, PlayState* play, Input* input) {
                     pushX = this->pushedSpeed * Math_SinS(this->pushedYaw);
                     pushZ = this->pushedSpeed * Math_CosS(this->pushedYaw);
                 }
+                const f32 startY = this->actor.world.pos.y;
+                const f32 legacyStepY = MAX(this->actor.velocity.y + this->actor.gravity, this->actor.minVelocityY)
+                    * (R_UPDATE_RATE * 0.5f);
                 PlayerTemporal_AdvanceMotion(this, pushX, pushZ);
+                if ((this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) && legacyStepY < 0.0f &&
+                    this->actor.world.pos.y <= startY) {
+                    // Ground contact resets the downward bias after every solve.
+                    // Probe walls at the legacy height while keeping the real
+                    // substep position for floor, ceiling and movement.
+                    wallProbeOffset = MIN(0.0f, legacyStepY - (this->actor.world.pos.y - startY));
+                }
                 PlayerContact_ResolveBlockingBody(play, this);
             } else {
                 Actor_UpdateVelocityXZGravity(&this->actor);
@@ -12184,7 +12197,7 @@ void Player_UpdateCommon(Player* this, PlayState* play, Input* input) {
 
                 Actor_UpdatePos(&this->actor);
             }
-            Player_ProcessSceneCollision(play, this);
+            Player_ProcessSceneCollision(play, this, wallProbeOffset);
         } else {
             if (GameInteractor_Should(VB_SET_STATIC_FLOOR_TYPE, true, this)) {
                 sFloorType = 0;
@@ -15617,7 +15630,7 @@ void Player_Action_80850AEC(Player* this, PlayState* play) {
 
     if (func_80834FBC(this)) {
         Math_Vec3f_Copy(&this->actor.prevPos, &this->actor.world.pos);
-        Player_ProcessSceneCollision(play, this);
+        Player_ProcessSceneCollision(play, this, 0.0f);
 
         temp = this->actor.world.pos.y - this->actor.floorHeight;
         if (temp > 20.0f) {

@@ -5,6 +5,7 @@
  */
 
 #include "z_bg_sst_floor.h"
+#include "soh/PlayerTemporal.h"
 #include "objects/object_sst/object_sst.h"
 #include "soh/ResourceManagerHelpers.h"
 
@@ -68,7 +69,9 @@ void BgSstFloor_Update(BgSstFloor* thisx, PlayState* play) {
         Camera_RequestSetting(play->cameraPtrs[CAM_ID_MAIN], CAM_SET_DUNGEON0);
     }
 
-    if (DynaPolyActor_IsPlayerOnTop(&this->dyna) && (player->fallDistance > 1000.0f)) {
+    s32 fallDistance = player->fallDistance;
+    const s32 landed = PlayerTemporal_ReadDynaLanding(&this->dyna, &fallDistance, NULL);
+    if ((landed || DynaPolyActor_IsPlayerOnTop(&this->dyna)) && fallDistance > 1000.0f) {
         this->dyna.actor.params = 1;
         Audio_PlayActorSound2(&this->dyna.actor, NA_SE_EN_SHADEST_TAIKO_HIGH);
     }

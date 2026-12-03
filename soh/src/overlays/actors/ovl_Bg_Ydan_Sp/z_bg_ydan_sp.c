@@ -5,6 +5,7 @@
  */
 
 #include "z_bg_ydan_sp.h"
+#include "soh/PlayerTemporal.h"
 #include "objects/object_ydan_objects/object_ydan_objects.h"
 #include "soh/ResourceManagerHelpers.h"
 
@@ -292,10 +293,13 @@ void BgYdanSp_FloorWebIdle(BgYdanSp* this, PlayState* play) {
         BgYdanSp_BurnWeb(this, play);
         return;
     }
-    if (DynaPolyActor_IsPlayerOnTop(&this->dyna)) {
-        sqrtFallDistance = sqrtf(CLAMP_MIN(player->fallDistance, 0.0f));
-        if (player->fallDistance > 750.0f) {
-            if (this->dyna.actor.xzDistToPlayer < 80.0f) {
+    s32 fallDistance = player->fallDistance;
+    f32 distanceXZ = this->dyna.actor.xzDistToPlayer;
+    const s32 landed = PlayerTemporal_ReadDynaLanding(&this->dyna, &fallDistance, &distanceXZ);
+    if (landed || DynaPolyActor_IsPlayerOnTop(&this->dyna)) {
+        sqrtFallDistance = sqrtf(CLAMP_MIN(fallDistance, 0.0f));
+        if (fallDistance > 750.0f) {
+            if (distanceXZ < 80.0f) {
                 this->unk_16C = 200.0f;
                 this->dyna.actor.room = -1;
                 this->dyna.actor.flags |= ACTOR_FLAG_UPDATE_CULLING_DISABLED;

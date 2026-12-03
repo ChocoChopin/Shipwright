@@ -924,3 +924,12 @@ playable build launched for human animation/pacing review. No native crash.
 
 ### Epona mount offer (2026-10-16)
 Retain the BG-produced mount offer for the current world transaction only; canonical producer/reset slots remain unchanged. One run each of horse-mount-120, horse-mount-20 and horse-carrot-120 passed in build/mount-offer-01. The 120-Hz fixture asserts mount acceptance on the exact intermediate A step (q61). Prior mounted-start fixtures did not cover mounting. No horse cadence change.
+
+## Player/world collision boundaries (2026-12-03)
+
+Keep Player scene probes at the authored spatial envelope, separate active
+world attack shapes from private solid constraints, and carry a dynamic-floor
+landing to its next world-owned consumer. Scope covers the grounded wall pass,
+enemy AT/OC precedence, and the floor web and drum readers of landing distance.
+Player input and locomotion stay at Player rate. World actors, damage dispatch,
+and reciprocal OC remain world20. See TESTING.md for the exact checks.

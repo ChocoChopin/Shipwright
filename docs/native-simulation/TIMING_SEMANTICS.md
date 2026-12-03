@@ -910,3 +910,35 @@ long-run integer remainder; signed angle wrap; marker crossings/reverse/loops;
 duration off-by-one/reset/pause; coupled damping/integration; clamp boundaries;
 optional adversarial s=2/3 deadline dispatch; and invalid-runtime-rate rejection. Oracle success is not evidence
 that any actor has been converted.
+
+## Grounded wall probes and attacking overlap shapes (2026-12-03)
+
+The shared wall query samples at integrated Player Y plus wall-check height.
+Canonical grounded motion applies its full downward bias before the query and
+the floor solve removes that bias afterward. High-rate motion resolves the floor
+each substep, making the probe systematically higher. In particular, the
+dynamic-wall broad phase rejects a probe above the obstacle's top even when the
+floor ray can land on it. Grounded, nonascending Player substeps reconstruct the
+legacy probe height from the pre-integration vertical velocity and gravity.
+Only the wall query receives the offset. The Player position, floor and ceiling
+queries, 20-Hz world geometry, and canonical Player20 path retain their own inputs.
+
+The world checks attack overlap before object overlap. High-rate Player movement
+uses private copies of immovable world overlap colliders for solid contact.
+When the world has registered a collider as an active enemy attack, the private
+solid pass excludes its attack-enabled elements. Other elements of the same
+collider can still block. The original collider, world damage pass, and world
+overlap response remain authoritative.
+
+## DynaPoly landing delivery (2026-12-03)
+
+The floor web and Bongo drum are background actors that run before Player.
+Canonical Player gives those actors its last landing distance at the next
+world opportunity. At higher rates a second Player step can reset fall distance
+within the same world transaction. The Player background solve records the
+strongest positive ground-touch on a dynamic floor for that transaction.
+It captures truncated fall distance in scene units and horizontal distance
+to the hit actor at contact. Only that floor actor can read the sample,
+on the next world opportunity. Actor destruction and scene replacement clear
+the record. Player landing, damage, posture and motion continue to use their
+live state. Canonical20 publishes no sample and retains its original reads.

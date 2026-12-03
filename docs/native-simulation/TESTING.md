@@ -2571,3 +2571,25 @@ absent after release. Direct helper checks cover bow/arrow relative motion and
 attachment removal. Validation and human acceptance pending.
 
 Held-arrow validation: build and direct hand/arrow helper passed; aim-bow-release-120, aim-slingshot-120 and aim-bow-20 each passed once in build/aim-arrow-01. Bow test observed 198 attachment matrix checks, zero remaining at completion after release, and maximum view-space probe error 0.000367. Source build warning was an explicit size conversion in diagnostics, corrected; no native crash. SHA256 625659423a25e8351daecf654054bb9169ba3c903b3fc1d605f5a2002495f808. Human visual acceptance pending.
+
+
+## Player/world collision boundaries (2026-12-03)
+
+Base `508bc1fd2b90ae51d5733da6e34d7bb899aad717`. The Release build used unchanged
+libultraship `5ad2ca80a138df8bcded4edde0b674fd39663a34` and Torch
+`2ab12fe9660aec04e02ee89fe81baed304a1a1d6`. Built with
+`baseline.py build --jobs 4` and ran focused `run_corpus.py run` fixtures.
+Evidence roots below are under `build/`.
+
+| Check | Result |
+| --- | --- |
+| Small chest at 20 and 120 | `collision-qa-20261203-cases`. 28 and 176 wall samples and zero chest-floor samples. The old 120 path had zero wall samples and 14 chest-floor samples in `collision-qa-20261203-before120`. The old 20 geometry check passed internally. Its copied gameplay-tick assertion still expected the reward fixture length. |
+| Authored Deku Baba at 20 and 120 | `collision-qa-20261203-baba-contact`. Each observed five attack registration opportunities and health dropping from 224 to 184. Early approaches missed the attack even at 20 and exited gracefully. The final fixture steers toward the real enemy using ordinary controller input. |
+| Dynamic lift and Stalfos shield release at 120 | Both passed in `collision-qa-20261203-guided`. |
+| Authored Deku Tree floor web at 20 and 120 | The real web set switch 5 and Link dropped to Y -940 at both rates. Evidence is `collision-qa-20261203-web-settled` (20) and `collision-qa-20261203-web-impact` (120). The 110-tick 120 trial recorded the same web outcome before failing the idle animation verifier at tick 93. The focused fixture ends at tick 90 after crossing the web. The later animation mismatch remains open. |
+
+The floor-web executable SHA256 was
+`49c51be6faea188ff88652cf6b46da1c3ed7f73371826776eef492cd95264081`.
+Successful checks used compact receipts. Failures retain their inputs and bounded
+evidence. The floor-web discrepancy investigation kept one explicit 7.6 MB snapshot
+file. No broad matrix, human playthrough, or Bongo drum encounter was run.

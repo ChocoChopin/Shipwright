@@ -58,6 +58,12 @@ bool worldOpen = false, playerOpen = false, okay = true;
 bool pendingBurnFootstep = false;
 // World-opportunity ID, not Player steps or elapsed quanta; zero means no fence.
 uint64_t doorNotificationWorld = 0;
+struct DynaLanding {
+    Actor* surface = nullptr;
+    uint64_t world = 0;
+    int32_t fallDistance = 0;
+    float distanceXZ = 0.0f;
+} dynaLanding;
 struct HoverReset {
     Identity identity{};
     uint64_t nextTime = 0;
@@ -238,6 +244,7 @@ extern "C" void PlayerTemporal_SceneInit() {
     shieldPresentation={};
     StalfosTemporal_Reset();
     PlayerContact::Scene();
+    dynaLanding = {};
     Check(life.Scene()); boundPlayer = nullptr; worldOpen = playerOpen = false;
     ResetScope(); worldStep = {}; worldGuard.Reset({life.identity.scene,0,0}, Domain::World);
 }
@@ -252,6 +259,7 @@ extern "C" void PlayerTemporal_ActorDestroyed(Actor* actor) {
     if (actor == reinterpret_cast<Actor*>(boundPlayer)) shieldPresentation={};
     if (actor == mountOffer) mountOffer = nullptr;
     if (actor == earlyTalkOffer.actor) earlyTalkOffer = {};
+    if (actor == dynaLanding.surface || actor == reinterpret_cast<Actor*>(boundPlayer)) dynaLanding = {};
     StalfosTemporal_Destroyed(actor);
     PlayerContact::Destroyed(actor);
     if (actor != reinterpret_cast<Actor*>(boundPlayer)) return;
@@ -623,6 +631,27 @@ extern "C" unsigned PlayerTemporal_HighStepQuanta(const Player* player) {
 extern "C" int PlayerTemporal_WorldOpportunity(const Player* player) {
     return PlayerTemporal_HighStepQuanta(player) == 0 || playerStep.startTime.quanta == worldStep.startTime.quanta;
 }
+extern "C" void PlayerTemporal_RecordDynaLanding(PlayState* play, const Player* player) {
+    if (!PlayerTemporal_HighStepQuanta(player) || !(player->actor.bgCheckFlags & BGCHECKFLAG_GROUND_TOUCH) ||
+        !DynaPoly_IsBgIdBgActor(player->actor.floorBgId)) return;
+    auto* surface = DynaPoly_GetActor(&play->colCtx, player->actor.floorBgId);
+    const int32_t fallDistance = player->fallStartHeight - static_cast<int32_t>(player->actor.world.pos.y);
+    if (!surface || fallDistance <= 0 ||
+        (dynaLanding.world == worldStep.worldStepId && dynaLanding.fallDistance >= fallDistance)) return;
+
+    Vec3f playerPos = player->actor.world.pos;
+    dynaLanding = {&surface->actor, worldStep.worldStepId, fallDistance,
+                   Math_Vec3f_DistXZ(&surface->actor.world.pos, &playerPos)};
+}
+
+extern "C" int PlayerTemporal_ReadDynaLanding(const DynaPolyActor* surface, int32_t* fallDistance, float* distanceXZ) {
+    if (!worldOpen || dynaLanding.surface != &surface->actor || worldStep.worldStepId != dynaLanding.world + 1)
+        return false;
+    *fallDistance = dynaLanding.fallDistance;
+    if (distanceXZ) *distanceXZ = dynaLanding.distanceXZ;
+    return true;
+}
+
 extern "C" int16_t PlayerTemporal_AnalogStruggle(const Player* player, int16_t previousAngle,
                                                int16_t angle, float magnitude) {
     if (!PlayerTemporal_HighStepQuanta(player)) return 0; // Canonical caller keeps its original expression.

@@ -51,6 +51,8 @@ extern EffectSsInfo sEffectSsInfo;
 #include "overlays/actors/ovl_En_Rr/z_en_rr.h"
 #include "overlays/actors/ovl_En_Boom/z_en_boom.h"
 #include "overlays/actors/ovl_En_Box/z_en_box.h"
+#include "overlays/actors/ovl_Bg_Ydan_Sp/z_bg_ydan_sp.h"
+#include "overlays/actors/ovl_En_Dekubaba/z_en_dekubaba.h"
 #include "overlays/actors/ovl_En_Arrow/z_en_arrow.h"
 #include "overlays/actors/ovl_Door_Shutter/z_door_shutter.h"
 #include "overlays/actors/ovl_Demo_Kankyo/z_demo_kankyo.h"
@@ -97,6 +99,14 @@ struct DungeonProgressionCheck {
     float shutterRise = 0.0f;
     int chestStart = 0;
     bool itemShown = false;
+    unsigned chestWallSteps = 0;
+    unsigned chestFloorSteps = 0;
+    int initialHealth = 0;
+    int minimumHealth = 0;
+    int webSwitch = -1;
+    float webY = 0.0f;
+    unsigned attackWorldTicks = 0;
+    float closestAttackXZ = 10000.0f;
 } dungeonProgression;
 constexpr int ProgressionChestFlag = 31;
 constexpr int RouteSwitchFlag = 10; // Authored upper floor switch in Dodongo's Cavern.
@@ -2467,6 +2477,31 @@ void SetupDungeonProgression(PlayState* play) {
     check.kind = fixture.value("test_dungeon_progression", std::string());
     if (check.kind.empty()) return;
     auto* player = GET_PLAYER(play);
+    if (check.kind == "floor-web") {
+        for (auto* actor = play->actorCtx.actorLists[ACTORCAT_BG].head; actor; actor = actor->next) {
+            if (actor->id != ACTOR_BG_YDAN_SP || actor->params != 0 || !actor->update) continue;
+            auto* web = reinterpret_cast<BgYdanSp*>(actor);
+            check.webSwitch = web->isDestroyedSwitchFlag;
+            check.webY = actor->home.pos.y;
+            auto& body = player->actor;
+            body.world.pos = actor->home.pos;
+            body.world.pos.y += 780.0f;
+            body.prevPos = body.home.pos = body.world.pos;
+            body.velocity = {};
+            body.bgCheckFlags = 0;
+            body.floorBgId = BGCHECK_SCENE;
+            body.floorPoly = nullptr;
+            player->fallStartHeight = static_cast<s16>(body.world.pos.y);
+            return;
+        }
+        Fail("fixture did not find the authored Deku Tree floor web");
+    }
+    if (check.kind == "baba-damage") {
+        if (!check.actor) Fail("fixture Deku Baba missing");
+        check.initialHealth = check.minimumHealth = gSaveContext.health;
+        return;
+    }
+    if (check.kind == "chest-wall") return;
     if (check.kind == "shutter") {
         Vec3f relative{};
         Actor_WorldToActorCoords(check.actor, &relative, &player->actor.world.pos);
@@ -2500,6 +2535,17 @@ void ObserveDungeonProgressionPlayer(const char* site, PlayState* play) {
     const bool world = !std::strcmp(site, "actor.update.end");
     if (!world && std::strcmp(site, "player_step.end")) return;
     auto* player = GET_PLAYER(play);
+    if (check.kind == "baba-damage") {
+        check.minimumHealth = std::min(check.minimumHealth, static_cast<int>(gSaveContext.health));
+        return;
+    }
+    if (check.kind == "chest-wall") {
+        const auto& actor = player->actor;
+        const auto bgId = reinterpret_cast<EnBox*>(check.actor)->dyna.bgId;
+        if ((actor.bgCheckFlags & BGCHECKFLAG_WALL) && actor.wallBgId == bgId) ++check.chestWallSteps;
+        if ((actor.bgCheckFlags & BGCHECKFLAG_GROUND) && actor.floorBgId == bgId) ++check.chestFloorSteps;
+        return;
+    }
     if (check.kind == "shutter") {
         if (std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_80845CA4") ||
             player->doorActor != check.actor) return;
@@ -2512,6 +2558,18 @@ void ObserveDungeonProgressionPlayer(const char* site, PlayState* play) {
 
 void ObserveDungeonProgressionBoundary(PlayState* play) {
     auto& check = dungeonProgression;
+    if (check.kind == "baba-damage") {
+        auto* baba = reinterpret_cast<EnDekubaba*>(check.actor);
+        auto& context = play->colChkCtx;
+        for (int i = 0; i < context.colATCount; ++i) {
+            if (context.colAT[i] != &baba->collider.base) continue;
+            ++check.attackWorldTicks;
+            const auto& head = baba->collider.elements[0].dim.worldSphere.center;
+            const auto& player = GET_PLAYER(play)->actor.world.pos;
+            check.closestAttackXZ = std::min(check.closestAttackXZ, std::hypot(player.x - head.x, player.z - head.z));
+            break;
+        }
+    }
     if (check.kind == "large-chest" && GET_PLAYER(play)->unk_862) check.itemShown = true;
     if (check.kind != "shutter") return;
     for (auto* actor = play->actorCtx.actorLists[ACTORCAT_DOOR].head; actor; actor = actor->next) {
@@ -2523,6 +2581,32 @@ void ObserveDungeonProgressionBoundary(PlayState* play) {
 void FinishDungeonProgression(PlayState* play) {
     const auto& check = dungeonProgression;
     if (check.kind.empty()) return;
+    if (check.kind == "floor-web") {
+        const bool passed = check.webSwitch >= 0 && Flags_GetSwitch(play, check.webSwitch) &&
+            GET_PLAYER(play)->actor.world.pos.y < check.webY - 20.0f;
+        const json report = {{"web_switch", check.webSwitch}, {"player_y", GET_PLAYER(play)->actor.world.pos.y},
+                             {"passed", passed}};
+        { std::ofstream file(output / "floor-web.json"); file << report.dump(2) << '\n'; }
+        if (!passed) Fail("Deku Tree floor web did not break and release Player: " + report.dump());
+        return;
+    }
+    if (check.kind == "baba-damage") {
+        const bool passed = check.attackWorldTicks > 0 && check.minimumHealth < check.initialHealth;
+        const json report = {{"starting_health", check.initialHealth}, {"minimum_health", check.minimumHealth},
+                             {"attack_world_ticks", check.attackWorldTicks}, {"closest_attack_xz", check.closestAttackXZ},
+                             {"passed", passed}};
+        { std::ofstream file(output / "baba-damage.json"); file << report.dump(2) << '\n'; }
+        if (!passed) Fail("Deku Baba did not damage Player: " + report.dump());
+        return;
+    }
+    if (check.kind == "chest-wall") {
+        const bool passed = check.chestWallSteps != 0 && check.chestFloorSteps == 0;
+        const json report = {{"chest_wall_steps", check.chestWallSteps}, {"chest_floor_steps", check.chestFloorSteps},
+                             {"passed", passed}};
+        { std::ofstream file(output / "chest-wall.json"); file << report.dump(2) << '\n'; }
+        if (!passed) Fail("small chest walking collision: " + report.dump());
+        return;
+    }
     const unsigned hz = fixture.value("player_hz", 20);
     const bool ready = !Player_InCsMode(play) && !(GET_PLAYER(play)->stateFlags1 & PLAYER_STATE1_GETTING_ITEM);
     bool passed = ready && check.acceptedQ == (hz == 120 ? 19 : 24);
@@ -3771,7 +3855,30 @@ void ApplyInitialPlayer() {
     }
     if (fixture.value("align_camera", false)) Camera_InitPlayerSettings(GET_ACTIVE_CAM(gPlayState), player);
     const auto progression = fixture.value("test_dungeon_progression", std::string());
-    if (progression == "chest" || progression == "large-chest") SpawnProgressionChest(gPlayState, progression == "large-chest");
+    if (progression == "baba-damage") {
+        auto* play = gPlayState;
+        float nearest = std::numeric_limits<float>::max();
+        for (auto* actor = play->actorCtx.actorLists[ACTORCAT_ENEMY].head; actor; actor = actor->next) {
+            if (actor->id != ACTOR_EN_DEKUBABA || !actor->update) continue;
+            const float distance = Math_Vec3f_DistXYZ(&player->actor.world.pos, &actor->home.pos);
+            if (distance >= nearest) continue;
+            nearest = distance;
+            dungeonProgression.actor = actor;
+        }
+        if (!dungeonProgression.actor) Fail("no authored Deku Baba in the starting room");
+        Vec3f home = dungeonProgression.actor->home.pos;
+        const s16 yaw = Math_Vec3f_Yaw(&player->actor.world.pos, &home);
+        Vec3f pos = {home.x - 42.0f * Math_SinS(yaw), home.y + 40.0f, home.z - 42.0f * Math_CosS(yaw)};
+        CollisionPoly* floor = nullptr;
+        s32 bgId = BGCHECK_SCENE;
+        pos.y = BgCheck_EntityRaycastFloor5(play, &play->colCtx, &floor, &bgId, &player->actor, &pos);
+        if (!floor || bgId != BGCHECK_SCENE || std::abs(pos.y - home.y) > 15.0f)
+            Fail("no level approach to the fixture Deku Baba");
+        player->actor.world.pos = player->actor.prevPos = player->actor.home.pos = pos;
+        player->yaw = player->actor.world.rot.y = player->actor.shape.rot.y = yaw;
+        Camera_InitPlayerSettings(GET_ACTIVE_CAM(play), player);
+    }
+    if (progression == "chest" || progression == "large-chest" || progression == "chest-wall") SpawnProgressionChest(gPlayState, progression == "large-chest");
 }
 void ApplySetup() {
     if (fixture.value("mechanic_case", std::string()) == "c-up-look") gSaveContext.health = 16;
@@ -4965,7 +5072,7 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
         }
         if (fixture.contains("test_dungeon_progression")) {
             const auto kind = fixture.at("test_dungeon_progression").get<std::string>();
-            if ((kind != "chest" && kind != "large-chest" && kind != "shutter") || !fixture.value("settle_initial_player", false) ||
+            if ((kind != "chest" && kind != "large-chest" && kind != "shutter" && kind != "chest-wall" && kind != "baba-damage" && kind != "floor-web") || !fixture.value("settle_initial_player", false) ||
                 !fixture.value("observe_player_state", false) || performanceOnly || (playerHz != 20 && playerHz != 120))
                 throw std::runtime_error("dungeon progression requires observed Player20/120 and settled placement");
         }

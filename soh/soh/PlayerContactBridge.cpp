@@ -340,12 +340,23 @@ void Capture(PlayState* play, const WorldStepContext& world) {
             const auto* sphere = reinterpret_cast<const ColliderJntSph*>(c);
             if (sphere->count <= 0 || !sphere->elements) continue;
         }
+        // The world tests AT before OC. A private solid constraint must not
+        // separate Link from a damaging shape before the world can test it.
+        const bool activeEnemyAttack = (c->atFlags & (AT_ON | AT_TYPE_ENEMY)) == (AT_ON | AT_TYPE_ENEMY) &&
+            Registered(play->colChkCtx.colAT, play->colChkCtx.colATCount, c);
+        if (activeEnemyAttack && c->shape == COLSHAPE_CYLINDER &&
+            (reinterpret_cast<const ColliderCylinder*>(c)->info.toucherFlags & TOUCH_ON)) continue;
         auto& body = blockingBodies[blockingBodyCount++];
         body.actor = c->actor; body.generation = found->second;
         body.spherical = c->shape == COLSHAPE_JNTSPH;
         if (body.spherical) {
             body.sphere = *reinterpret_cast<ColliderJntSph*>(c);
             body.elements.assign(body.sphere.elements, body.sphere.elements + body.sphere.count);
+            if (activeEnemyAttack) {
+                for (auto& element : body.elements) {
+                    if (element.info.toucherFlags & TOUCH_ON) element.info.ocElemFlags &= ~OCELEM_ON;
+                }
+            }
             body.sphere.elements = body.elements.data();
         } else body.cylinder = *reinterpret_cast<ColliderCylinder*>(c);
     }

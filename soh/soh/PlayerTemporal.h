@@ -5,6 +5,7 @@
 extern "C" {
 #endif
 struct Actor;
+struct DynaPolyActor;
 struct Player;
 struct PlayState;
 struct SkelAnime;
@@ -43,6 +44,9 @@ void PlayerTemporal_InputConsumed(void);
  * Callers retain their original expressions when these queries return zero. */
 unsigned PlayerTemporal_HighStepQuanta(const struct Player* player);
 int PlayerTemporal_WorldOpportunity(const struct Player* player);
+/* A high-rate DynaPoly landing remains observable at the following world update. */
+void PlayerTemporal_RecordDynaLanding(struct PlayState* play, const struct Player* player);
+int PlayerTemporal_ReadDynaLanding(const struct DynaPolyActor* surface, int32_t* fallDistance, float* distanceXZ);
 /* Analog escape retains integer world-sample scoring; button edges stay Player-rate. */
 int16_t PlayerTemporal_AnalogStruggle(const struct Player* player, int16_t previousAngle,
                                     int16_t angle, float magnitude);
