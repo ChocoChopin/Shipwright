@@ -1,8 +1,8 @@
 # Ordinary playthrough
 
-The current build has verified a Kokiri boomerang throw and early return at 20
-and 120 Hz. Earlier checks cover both hard landing damage bands, ledge climb,
-the Kokiri Shop purchase, switch interactions and dungeon rewards.
+The current build has verified Kokiri boomerang throws with early and timed
+returns at 20 and 120 Hz. Earlier checks cover both hard landing damage bands,
+ledge climb, the Kokiri Shop purchase, switch interactions and dungeon rewards.
 See TESTING.md for the scope of each check.
 The tested executable SHA256 is
 `91e890a8104c0002eaf0114732bdd97a351367baf087512ba0be0166e34c4c54`.

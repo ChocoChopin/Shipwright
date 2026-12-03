@@ -145,6 +145,10 @@ def validate_fixture(fixture: Any) -> dict[str, Any]:
     if player_hz not in (20, 60, 120):
         raise ReplayError("player_hz must be 20, 60 or 120")
     integer(fixture.get("presentation_fps", 20), "presentation_fps", 20, 360)
+    if "expected_boomerang_return_update" in fixture:
+        integer(fixture["expected_boomerang_return_update"], "expected_boomerang_return_update", 1, 20)
+        if fixture.get("check_boomerang") is not True:
+            raise ReplayError("expected_boomerang_return_update requires check_boomerang")
     if "initial_player" in fixture:
         player = fixture["initial_player"]
         if not isinstance(player, dict):
@@ -493,6 +497,14 @@ def validate_requested_fixture(manifest: dict[str, Any], fixture: dict[str, Any]
         raise ReplayError("Engine completion does not attest the expected pinned configuration")
 
 
+def validate_boomerang_return(report: Any, expected_update: int) -> None:
+    if not isinstance(report, dict) or report.get("passed") is not True:
+        raise ReplayError("Missing successful boomerang lifecycle receipt")
+    observed = integer(report.get("return_update"), "boomerang return update", 1, 20)
+    if observed != expected_update:
+        raise CoverageError(f"Boomerang returned on update {observed}, expected {expected_update}")
+
+
 def field_value(snapshot: dict[str, Any], path: str) -> Any:
     value: Any = snapshot
     try:
@@ -719,6 +731,8 @@ def launch(executable: Path, fixture_path: Path, directory: Path, assets: dict[s
         write_json(output / "assertions.json", coverage)
     if coverage["status"] != "pass":
         raise CoverageError(f"Fixture behavior assertion failed: {output / 'assertions.json'}")
+    if "expected_boomerang_return_update" in fixture:
+        validate_boomerang_return(read_json(output / "boomerang.json"), fixture["expected_boomerang_return_update"])
     receipt["released_staged_assets"] = release_staged_assets(work, assets)
     receipt.update(status="pass", snapshot_count=len(hashes["snapshots"]), sequence_sha256=hashes["sequence_sha256"])
     write_json(directory / "invocation.json", receipt)

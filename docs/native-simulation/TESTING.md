@@ -1,5 +1,29 @@
 # Deterministic simulation testing contract and design
 
+## Checklist item 33, full boomerang flight (2026-12-02)
+
+Base `d17a7d30e`. Reused executable SHA256
+`91e890a8104c0002eaf0114732bdd97a351367baf087512ba0be0166e34c4c54`.
+Child Link throws toward the Kokiri clearing and moves forward while the
+boomerang returns. The existing in-engine observer counts one projectile and
+one increment per active world update. The runner checks that return starts on
+exactly update 20 using the compact `boomerang.json` receipt.
+
+| Player rate | Return update | Return tick | Catch tick | Total flight updates | Speed at catch |
+| --- | --- | --- | --- | --- | --- |
+| 20 Hz | 20 | 48 | 67 | 39 | 4.256 |
+| 120 Hz | 20 | 48 | 66 | 38 | 4.256 |
+
+The initial placement turned on update 19 at both rates. Moving the starting
+point 60 units back reached the full timer on the next pair. The expected
+return update was added to the committed fixtures after the runs, so the
+runner check was applied to both measured receipts and both earlier returns.
+`build/boomerang-full-flight-20261202/full-flight-attestation.json` records the
+fixture and receipt hashes. All 40 focused replay and storage tests
+passed, including the early-return control. The one-tick catch difference is
+observed for this moving route. Targeting, item pickup, enemy hits and held-model
+alignment remain open. No engine rebuild, native crash or human playtest.
+
 ## Checklist item 33, Kokiri boomerang return (2026-12-02)
 
 Base `8f4095fd1`, dependencies unchanged. Executable SHA256
@@ -22,8 +46,8 @@ item afterward. The engine checks 90 world ticks and stable health and scene.
 The route turns before the normal 20-update flight timer runs out. The
 starting speed at catch differs, and both rates continue forward afterward.
 At 120 Hz, the stick input at quantum 207 affects that same quantum and all
-540 Player steps complete. Unobstructed flight, targeted return, collecting
-items, enemy hits and held-model presentation are still checks.
+540 Player steps complete. The follow-up above covers the full timer. Targeted
+return, collecting items, enemy hits and held-model presentation remain checks.
 
 The first 120 Hz run exposed a harness assumption about `skelAnime.curFrame`
 during the running pose blend. The verifier now checks that the base frame

@@ -26,7 +26,7 @@ the enemy's original cadence. Rendering remains120 for a useful A/B.
 | Name | Prepared setup | Startup check |
 | --- | --- | --- |
 |child-controls|Kokiri; child; slingshot/bombs/Bunny Hood; known open-ground position|Passed ordinary boot to Kokiri, exit0|
-|child-items|Same Kokiri position; boomerang/stick/nut|Config prepared; equipped boomerang release and early return pass at20/120 in isolated fixtures; visual check pending|
+|child-items|Same Kokiri position; boomerang/stick/nut|Config prepared; early and full-timer boomerang return pass at20/120 in isolated fixtures. Face into the clearing for a longer throw. Held-model alignment still needs a visual check.|
 |adult-combat|Forest Temple entrance; adult; bow/bombs/longshot; real entrance Wolfos|Config prepared; not separately booted; enemies remain20|
 |dungeon|Fire Temple entry room; adult; hammer/longshot/bombs; known position|Config prepared; position used by focused fixtures|
 |floor-switch|Dodongo’s Cavern upper ledge; start alongside the real latching floor switch|Position used by focused fixtures|

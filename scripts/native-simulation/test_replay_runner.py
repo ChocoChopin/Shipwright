@@ -71,6 +71,15 @@ class FixtureTests(unittest.TestCase):
             with self.subTest(fixture=path.name):
                 replay.validate_fixture(replay.read_json(path))
 
+    def test_full_boomerang_flight_rejects_successful_early_return(self):
+        expected = 20
+        report = {"passed": True, "return_update": expected}
+        replay.validate_boomerang_return(report, expected)
+        with self.assertRaises(replay.CoverageError):
+            replay.validate_boomerang_return(dict(report, return_update=19), expected)
+        with self.assertRaises(replay.ReplayError):
+            replay.validate_fixture(dict(fixture(), expected_boomerang_return_update=expected))
+
     def test_nonlattice_input_times_remain_exact(self):
         data = fixture()
         data["input"].append({"time_num": 1, "time_den": 100, "sequence": 1,

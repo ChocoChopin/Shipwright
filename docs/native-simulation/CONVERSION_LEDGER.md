@@ -1,11 +1,13 @@
 # Native simulation conversion ledger
 
-## Boomerang launch and early return (2026-12-02)
+## Boomerang launch and return (2026-12-02)
 
 Checklist item 33 gains native fixture coverage for a single C-item release
 and catch while moving. The online receipt checks world ownership through
-EnBoom’s active timer. The Player animation oracle checks the held base frame
-for the two running actions that sample by gait phase. See TESTING.md.
+EnBoom’s active timer. The full Kokiri route verifies return at update 20 and
+the shorter route exercises early return. The Player animation oracle checks
+the held base frame for the two running actions that sample by gait phase.
+See TESTING.md.
 
 ## Running autojump and landing roll coverage (2026-12-02)
 

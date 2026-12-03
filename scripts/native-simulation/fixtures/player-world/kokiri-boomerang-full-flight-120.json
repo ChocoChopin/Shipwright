@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "id": "kokiri-boomerang-full-flight-120",
+  "category": "player-world",
+  "description": "Release a boomerang toward the Kokiri clearing and catch it after its timed return",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "require_player_hz": true,
+  "ticks": 90,
+  "seed": 1314083889,
+  "entrance": 238,
+  "age": 1,
+  "setup_ticks": 100,
+  "initial_player_setup_frame": 80,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "initial_player": {
+    "pos": [
+      -250,
+      -80,
+      1260
+    ],
+    "yaw": -32768
+  },
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "setup_aim_item": 14,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 7,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 2,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 139,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 207,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 45
+    },
+    {
+      "time_num": 451,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.gameplay_frames",
+      "amount": 90
+    },
+    {
+      "kind": "ever_bits",
+      "field": "player.state_flags.0",
+      "mask": 33554432
+    },
+    {
+      "kind": "counter_advance",
+      "field": "player.state_flags.0",
+      "amount": 16777216
+    },
+    {
+      "kind": "range",
+      "field": "player.position.z.value",
+      "minimum_span": 40
+    },
+    {
+      "kind": "counter_advance",
+      "field": "global.scene_epoch",
+      "amount": 0
+    },
+    {
+      "kind": "counter_advance",
+      "field": "global.health",
+      "amount": 0
+    }
+  ],
+  "check_boomerang": true,
+  "expected_boomerang_return_update": 20
+}
