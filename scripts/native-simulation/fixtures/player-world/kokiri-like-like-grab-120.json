@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "id": "kokiri-like-like-grab-120",
+  "category": "player-world",
+  "description": "Observe Like Like grab timer, equipment theft, message closure and recovery",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "ticks": 195,
+  "seed": 1314083889,
+  "entrance": 238,
+  "age": 0,
+  "setup_ticks": 100,
+  "initial_player_setup_frame": 80,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "initial_player": {
+    "pos": [
+      -250,
+      -80,
+      950
+    ],
+    "yaw": 0
+  },
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "sequence": 0,
+      "time_num": 0,
+      "time_den": 120,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "sequence": 1,
+      "time_num": 750,
+      "time_den": 120,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "sequence": 2,
+      "time_num": 762,
+      "time_den": 120,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "sequence": 3,
+      "time_num": 840,
+      "time_den": 120,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "sequence": 4,
+      "time_num": 852,
+      "time_den": 120,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "sequence": 5,
+      "time_num": 936,
+      "time_den": 120,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "sequence": 6,
+      "time_num": 948,
+      "time_den": 120,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "sequence": 7,
+      "time_num": 1020,
+      "time_den": 120,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 70
+    },
+    {
+      "sequence": 8,
+      "time_num": 1116,
+      "time_den": 120,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.health",
+      "amount": -8
+    }
+  ],
+  "check_like_like_grab": true
+}

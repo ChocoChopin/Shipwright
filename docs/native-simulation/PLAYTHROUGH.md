@@ -1,12 +1,13 @@
 # Ordinary playthrough
 
-The current build has verified ReDead grab damage, button escape and stick-only
-escape at 20 and 120 Hz. Earlier checks cover Bombchu release, bomb drops and throws, fairy revival, game-over Continue,
+The current build has verified Like Like equipment theft and recovery of
+control at 20 and 120 Hz. Earlier checks cover ReDead escape, Bombchu release,
+bomb drops and throws, fairy revival, game-over Continue,
 Sheik’s first Minuet lesson, the Minuet warp,
 Farore’s return, Nayru’s Love through expiry, boomerang returns and dungeon rewards.
 See TESTING.md for the scope of each check.
 The tested executable SHA256 is
-`4d9e09d8a30b13cf0b53952cdc7e4793d768332f960c1663c57682cd9faec95a`.
+`19db9889a0956452371fcfc8df15b01951e067a12c4641f64252f09b933bec1d`.
 The launcher uses this existing current executable; it does not select a copy
 from an older test folder. Build and gameplay coverage: [TESTING.md](TESTING.md).
 Remaining review: [COMPATIBILITY_REVIEW.md](COMPATIBILITY_REVIEW.md).

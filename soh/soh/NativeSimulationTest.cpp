@@ -48,6 +48,7 @@ extern EffectSsInfo sEffectSsInfo;
 #include "overlays/actors/ovl_En_Bom/z_en_bom.h"
 #include "overlays/actors/ovl_En_Bom_Chu/z_en_bom_chu.h"
 #include "overlays/actors/ovl_En_Rd/z_en_rd.h"
+#include "overlays/actors/ovl_En_Rr/z_en_rr.h"
 #include "overlays/actors/ovl_En_Boom/z_en_boom.h"
 #include "overlays/actors/ovl_En_Box/z_en_box.h"
 #include "overlays/actors/ovl_En_Arrow/z_en_arrow.h"
@@ -3353,6 +3354,86 @@ void FinishRedeadGrab() {
     if (!passed) Fail("ReDead grab route incomplete: " + report.dump());
 }
 
+struct LikeLikeGrabCheck {
+    Actor* enemy = nullptr;
+    unsigned grab = 0, release = 0, messageClosed = 0, moved = 0;
+    unsigned timerSteps = 0;
+    int timer = 0, initialHealth = 0;
+    Vec3f releasePos{};
+} likeLikeGrab;
+
+const unsigned LikeLikeGear = OWNED_EQUIP_FLAG(EQUIP_TYPE_SHIELD, EQUIP_VALUE_SHIELD_HYLIAN - 1) |
+    OWNED_EQUIP_FLAG(EQUIP_TYPE_TUNIC, EQUIP_VALUE_TUNIC_GORON - 1);
+
+void SetupLikeLikeGrab(PlayState* play) {
+    if (!fixture.value("check_like_like_grab", false)) return;
+    auto* p = GET_PLAYER(play);
+    if (!(p->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || p->actor.floorBgId != BGCHECK_SCENE ||
+        !p->actor.floorPoly || p->csAction) Fail("Like Like fixture requires settled static floor");
+    gSaveContext.inventory.equipment |= LikeLikeGear;
+    Inventory_ChangeEquipment(EQUIP_TYPE_SHIELD, EQUIP_VALUE_SHIELD_HYLIAN);
+    Inventory_ChangeEquipment(EQUIP_TYPE_TUNIC, EQUIP_VALUE_TUNIC_GORON);
+    Player_SetEquipmentData(play, p);
+    const auto& pos = p->actor.world.pos;
+    const s16 yaw = p->actor.shape.rot.y;
+    likeLikeGrab.enemy = Actor_Spawn(&play->actorCtx, play, ACTOR_EN_RR, pos.x + 35.0f * Math_SinS(yaw),
+                                    pos.y, pos.z + 35.0f * Math_CosS(yaw), 0, yaw + 0x8000, 0, 0);
+    if (!likeLikeGrab.enemy) Fail("could not spawn the Like Like fixture actor");
+    likeLikeGrab.initialHealth = gSaveContext.health;
+}
+
+void ObserveLikeLikeGrab(PlayState* play) {
+    auto& c = likeLikeGrab;
+    if (!c.enemy) return;
+    auto* p = GET_PLAYER(play);
+    const auto frame = static_cast<unsigned>(tick + 1);
+    const EnRr* enemy = nullptr;
+    for (auto* a = play->actorCtx.actorLists[ACTORCAT_ENEMY].head; a; a = a->next)
+        if (a == c.enemy && a->update) enemy = reinterpret_cast<const EnRr*>(a);
+    if (!enemy) Fail("Like Like disappeared during the grab fixture");
+    const auto gear = gSaveContext.inventory.equipment & LikeLikeGear;
+    if (enemy->hasPlayer) {
+        if (c.release || p->actor.parent != c.enemy || !(p->stateFlags2 & PLAYER_STATE2_GRABBED_BY_ENEMY) ||
+            gear != LikeLikeGear) Fail("Like Like did not retain the Player and equipment until release");
+        if (!c.grab) {
+            c.grab = frame;
+            if (enemy->grabTimer != 100) Fail("Like Like started with the wrong grab timer");
+        } else {
+            if (enemy->grabTimer + 1 != c.timer) Fail("Like Like grab timer missed a world decrement");
+            ++c.timerSteps;
+        }
+        c.timer = enemy->grabTimer;
+    } else if (c.grab && !c.release) {
+        if (p->actor.parent || gear || c.timer != 1 || enemy->grabTimer ||
+            enemy->eatenShield != EQUIP_VALUE_SHIELD_HYLIAN || enemy->eatenTunic != EQUIP_VALUE_TUNIC_GORON ||
+            CUR_EQUIP_VALUE(EQUIP_TYPE_TUNIC) != EQUIP_VALUE_TUNIC_KOKIRI ||
+            CUR_EQUIP_VALUE(EQUIP_TYPE_SHIELD) != 0 || play->msgCtx.textId != 0x3061)
+            Fail("Like Like did not release Link and steal both equipment items at the timer boundary");
+        c.release = frame;
+        c.releasePos = p->actor.world.pos;
+    }
+    if (c.release) {
+        if (gear) Fail("stolen equipment was restored before defeating the Like Like");
+        if (!c.messageClosed && Message_GetState(&play->msgCtx) == TEXT_STATE_NONE) c.messageClosed = frame;
+        if (c.messageClosed && !c.moved && play->state.input[0].cur.stick_y && !p->actor.parent &&
+            !(p->stateFlags2 & PLAYER_STATE2_GRABBED_BY_ENEMY) && p->linearVelocity > 0.1f &&
+            Math_Vec3f_DistXYZ(&p->actor.world.pos, &c.releasePos) > 12.0f) c.moved = frame;
+    }
+}
+
+void FinishLikeLikeGrab() {
+    const auto& c = likeLikeGrab;
+    if (!c.enemy) return;
+    const int damage = c.initialHealth - gSaveContext.health;
+    const bool passed = c.grab && c.release == c.grab + 100 && c.timerSteps == 99 &&
+        c.messageClosed > c.release && c.moved >= c.messageClosed && damage == 8;
+    const json report = {{"passed", passed}, {"grab_tick", c.grab}, {"release_tick", c.release},
+        {"timer_steps", c.timerSteps}, {"message_closed_tick", c.messageClosed}, {"movement_tick", c.moved},
+        {"health_lost", damage}};
+    { std::ofstream file(output / "like-like-grab.json"); file << report.dump(2) << '\n'; }
+    if (!passed) Fail("Like Like grab route incomplete: " + report.dump());
+}
+
 void ObserveHardLanding(const char* site, PlayState* play) {
     auto& check = hardLanding;
     if (!measuring || !check.height) return;
@@ -3705,6 +3786,7 @@ void ApplySetup() {
     SetupBombRelease();
     SetupBombchu(gPlayState);
     SetupRedeadGrab(gPlayState);
+    SetupLikeLikeGrab(gPlayState);
     if (fixture.value("check_minuet", false)) {
         gSaveContext.inventory.questItems |= 1u << QUEST_SONG_MINUET;
         minuet.verifyArrival = fixture.value("check_minuet_arrival", false);
@@ -4986,6 +5068,9 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
         if (fixture.value("check_redead_grab", false) && (performanceOnly || (playerHz != 20 && playerHz != 120) ||
             fixture.value("entrance", -1) != ENTR_MARKET_SOUTH_EXIT || fixture.value("age", 1) != 0))
             throw std::runtime_error("ReDead grab fixture requires adult Link at the Market Ruins entrance at Player20 or120");
+        if (fixture.value("check_like_like_grab", false) && (performanceOnly || !fixture.value("settle_initial_player", false) ||
+            (playerHz != 20 && playerHz != 120) || fixture.value("age", 1) != 0))
+            throw std::runtime_error("Like Like grab fixture requires settled adult Link at Player20 or120");
         if (fixture.value("spawn_cuttable_sign", false) && !fixture.value("observe_player_state", false))
             throw std::runtime_error("cuttable sign recipe requires Player observation");
         if (fixture.value("validate_contact_bridge",false)) {
@@ -5207,6 +5292,7 @@ extern "C" void NativeSimTest_EndFrame() {
     ObserveBombRelease(gPlayState);
     ObserveBombchu(gPlayState);
     ObserveRedeadGrab(gPlayState);
+    ObserveLikeLikeGrab(gPlayState);
     ObserveFaroreReturnBoundary(gPlayState);
     ObserveLiveIndicators(GET_PLAYER(gPlayState));
     if (fixture.contains("mechanic_case")) {
@@ -5402,6 +5488,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishBombRelease();
         FinishBombchu();
         FinishRedeadGrab();
+        FinishLikeLikeGrab();
         if (fixture.value("check_minuet", false)) FinishMinuetCheck();
         FinishMinuetLesson(gPlayState);
         if (performanceOnly) {

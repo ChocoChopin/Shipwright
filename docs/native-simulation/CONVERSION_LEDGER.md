@@ -1,5 +1,11 @@
 # Native simulation conversion ledger
 
+## Like Like grab and theft (2026-12-03)
+
+Checklist item 28 gains a timed Like Like attachment, ejection and theft of
+both equipped items at Player20 and Player120. The replay also checks the
+theft message, half-heart loss and movement afterward. See [TESTING.md](TESTING.md).
+
 ## ReDead analog escape (2026-12-03)
 
 Checklist item 28 gains a stick-only escape from the real Market Ruins grab.

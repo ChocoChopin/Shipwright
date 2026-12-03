@@ -1,5 +1,22 @@
 # Deterministic simulation testing contract and design
 
+## Checklist item 28, Like Like theft (2026-12-03)
+
+Base `89cd29267`, unchanged dependencies. Release executable SHA256
+`19db9889a0956452371fcfc8df15b01951e067a12c4641f64252f09b933bec1d`.
+The two `kokiri-like-like-grab` replays stage one real Like Like on ordinary
+Kokiri ground through Shipwright's actor spawn path. Adult Link starts with
+a Hylian Shield and Goron Tunic. Both rates attach on world tick 12 and eject
+Link on 112 after the original 100-update hold. Both confirm loss of the
+two equipped items, restoration of the default tunic, the joint theft
+message, one half-heart of ejection damage, and movement on tick 186.
+Player120 committed 1,170 poses across 195 world transactions.
+
+`build/like-like-grab-20261203/spawn/` contains the two passing receipts.
+The earlier fixture setup failure is retained. There was no native crash or
+human playtest. Equipment drops and retrieval after defeating the Like Like
+remain checks.
+
 ## Checklist item 28, stick-only ReDead escape (2026-12-03)
 
 Base `434e6bbab`, unchanged dependencies. Release executable SHA256
