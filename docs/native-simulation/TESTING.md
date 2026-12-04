@@ -2622,3 +2622,17 @@ See `build/recent-reports-deku`.
 The Player120 burn and expiry fixture and the Fire Temple lift fixture pass.
 See `build/recent-reports-control`. The reported rider and flame motion still
 need visual verification.
+
+## DirectX 11 pixel-perfect scaling (2026-12-03)
+
+The DirectX 11 game image uses point sampling in N64 mode and with integer
+scaling enabled. The ImGui render state is restored immediately after the game
+image so the menu keeps its own filtering. Supersampled downsampling and
+independent output resolution are still open.
+
+Release executable SHA256
+`8825034ddb94c3468fd2d37707f283ce69970be923795ffc92d678c0dbb0be84`.
+The N64 preset startup smoke reached one title scene and exited normally in
+`build/recent-reports-n64-startup-22s`. The initial ten-second observation ended
+during startup with a normal process exit and no scene receipt. The launcher
+resolves this executable and its current assets and saves.
