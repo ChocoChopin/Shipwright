@@ -2636,3 +2636,18 @@ The N64 preset startup smoke reached one title scene and exited normally in
 `build/recent-reports-n64-startup-22s`. The initial ten-second observation ended
 during startup with a normal process exit and no scene receipt. The launcher
 resolves this executable and its current assets and saves.
+
+## DirectX 11 sharp bilinear output (2026-12-03)
+
+Output Sharpness in Settings > Graphics uses the manual prescale mode from
+[Themaister's RetroArch shader](https://github.com/libretro/glsl-shaders/blob/master/interpolation/shaders/sharp-bilinear.glsl).
+The slider uses the upstream range 1 through 10 with default 4. The shader
+runs when the game framebuffer is drawn into the window. It uses a linear
+sampler for that image and its own pixel shader constant slot. Texture Filter
+still controls the game's texture sampling. The menu uses its ordinary shader.
+
+The embedded HLSL compiled as ps_4_0 with the installed DirectX compiler.
+The 240p preset at sharpness 7 reached the DirectX 11 title scene and exited
+normally in `build/dx11-sharp-bilinear-smoke`. The launcher's executable SHA256
+is `1ac5acf5bc6d73fe2a211d39d9708643a2f1822861ddda8da61588004459916e`.
+No visual comparison of the slider endpoints was performed.

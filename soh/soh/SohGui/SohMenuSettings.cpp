@@ -339,6 +339,11 @@ void SohMenu::AddMenuSettings() {
         .RaceDisable(false)
         .Callback([](WidgetInfo& info) { Ship::Context::GetRawInstance()->GetWindow()->ToggleFullscreen(); })
         .Options(ButtonOptions().Tooltip("Toggles Fullscreen On/Off."));
+    AddWidget(path, "Output Sharpness (DirectX 11)", WIDGET_CVAR_SLIDER_INT)
+        .CVar(CVAR_PREFIX_ADVANCED_RESOLUTION ".OutputSharpness")
+        .RaceDisable(false)
+        .Options(IntSliderOptions().Min(1).Max(10).DefaultValue(4).Format("%d").Tooltip(
+            "Scales the finished game image. 1 is ordinary bilinear. Higher values sharpen pixel edges."));
     AddWidget(path, "Internal Resolution", WIDGET_CVAR_SLIDER_FLOAT)
         .CVar(CVAR_INTERNAL_RESOLUTION)
         .RaceDisable(false)
