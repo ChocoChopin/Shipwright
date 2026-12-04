@@ -1,6 +1,8 @@
 #ifndef Z_EFF_SS_DUST_H
 #define Z_EFF_SS_DUST_H
 
+#define EFFECT_SS_DUST_STICK_FLAME 8
+
 #include <libultraship/libultra.h>
 #include "global.h"
 

@@ -5,6 +5,7 @@
  */
 
 #include "z_eff_ss_dust.h"
+#include "soh/PlayerTemporal.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
 
 #define rPrimColorR regs[0]
@@ -101,6 +102,11 @@ void EffectSsDust_Draw(PlayState* play, u32 index, EffectSs* this) {
     mtx = SkinMatrix_MtxFToNewMtx(gfxCtx, &mfResult);
 
     if (mtx != NULL) {
+        /* The newest flame follows the stick until the next world update.
+         * Older particles are the detached trail. */
+        if ((this->rDrawFlags & EFFECT_SS_DUST_STICK_FLAME) && this->life == this->rLifespan - 1) {
+            PlayerTemporal_RecordStickFlame(mtx);
+        }
         gSPMatrix(POLY_XLU_DISP++, mtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
         gDPPipeSync(POLY_XLU_DISP++);
         gSPSegment(POLY_XLU_DISP++, 0x08, SEGMENTED_TO_VIRTUAL(dustTextures[this->rTexIdx]));

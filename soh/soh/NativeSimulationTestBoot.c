@@ -40,6 +40,12 @@ void NativeSimTest_BootSave(void) {
     gSaveContext.nightFlag = 0;
     gSaveContext.skyboxTime = gSaveContext.dayTime = 0x8000;
     gSaveContext.entranceIndex = NativeSimTest_ConfigInt("entrance", ENTR_LINKS_HOUSE_CHILD_SPAWN);
+    if (NativeSimTest_ConfigInt("deku_tree_epilogue", 0)) {
+        gSaveContext.entranceIndex = ENTR_KOKIRI_FOREST_0;
+        gSaveContext.cutsceneIndex = 0xFFF1;
+        Flags_SetEventChkInf(EVENTCHKINF_OBTAINED_KOKIRI_EMERALD_DEKU_TREE_DEAD);
+        Flags_SetEventChkInf(EVENTCHKINF_USED_DEKU_TREE_BLUE_WARP);
+    }
     gSaveContext.respawnFlag = 0;
     gSaveContext.respawn[RESPAWN_MODE_DOWN].entranceIndex = ENTR_LOAD_OPENING;
     if (NativeSimTest_ConfigInt("stalfos_arena", 0)==1) {

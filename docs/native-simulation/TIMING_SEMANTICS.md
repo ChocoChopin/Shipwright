@@ -942,3 +942,18 @@ to the hit actor at contact. Only that floor actor can read the sample,
 on the next world opportunity. Actor destruction and scene replacement clear
 the record. Player landing, damage, posture and motion continue to use their
 live state. Canonical20 publishes no sample and retains its original reads.
+
+## Player presentation on world supports and effects (2026-12-03)
+
+Link's current pose is drawn against the interpolated Deku Tree platform.
+The render submission applies the same remaining translation to Link and the
+newest burning-stick flame. Collision and the camera inputs still use the
+authoritative position. The newest stick flame is placed from the current
+stick tip, then becomes part of the normal world-rate particle trail. Flame
+spawn and expiry still run on world opportunities.
+
+Scripted scene cutscenes dispatch Player cues on world opportunities. The
+scheduler keeps Player on that cadence while a scene script controls Link.
+It checks both at Player admission and before intermediate updates because
+the script dispatcher runs after the world Player update. The usual
+presentation interpolation supplies the frames between world updates.

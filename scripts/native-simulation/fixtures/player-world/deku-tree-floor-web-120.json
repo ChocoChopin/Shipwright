@@ -6,7 +6,7 @@
   "rate_hz": 20,
   "player_hz": 120,
   "require_player_hz": true,
-  "ticks": 90,
+  "ticks": 110,
   "seed": 1314083889,
   "entrance": 0,
   "age": 0,
@@ -35,7 +35,7 @@
     {
       "kind": "counter_advance",
       "field": "global.gameplay_frames",
-      "amount": 90
+      "amount": 110
     }
   ],
   "test_dungeon_progression": "floor-web"

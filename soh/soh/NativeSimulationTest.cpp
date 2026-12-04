@@ -4219,7 +4219,12 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
             const bool heldShieldRecoil =
                 (b.av1.actionVar1 == 0 && !std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_808435C4")) ||
                 (a.av1.actionVar1 == 0 && !std::strcmp(NativeSimTest_PlayerActionName(const_cast<Player*>(&a)), "Player_Action_808435C4"));
-            float expected=(heldFirstPerson || heldFrozen || heldTalkClosing || heldDoorRelease || heldGuardBlend ||
+            // The idle action extends the landing animation after its update
+            // has already reached the held frame on the last stun opportunity.
+            const bool releasedLandingHold = !std::strcmp(action, "Player_Action_Idle") &&
+                a.av2.fallDamageStunTimer == 1 && b.av2.fallDamageStunTimer == 0 &&
+                x.curFrame == x.endFrame && y.endFrame > x.endFrame;
+            float expected=(releasedLandingHold || heldFirstPerson || heldFrozen || heldTalkClosing || heldDoorRelease || heldGuardBlend ||
                 heldRunBlend || heldShutterWalkBlend || heldShutterCutsceneHandoff || heldCutsceneExit || heldCutsceneBase || heldShieldRecoil ||
                 (y.mode==2 && x.curFrame==y.endFrame)) ?
                 x.curFrame : x.curFrame+y.playSpeed*(q*.25f);

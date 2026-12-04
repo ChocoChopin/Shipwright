@@ -1962,8 +1962,41 @@ void RunCommands(Gfx* Commands, int time, int step, int denom, int count) {
                 // were not. Never rewind that first pose toward the previous world
                 // tick while displaying subsequent poses at their current time.
                 if (const auto* packet = static_cast<const PlayerPosePacket*>(PlayerTemporal_PresentationPacket())) {
-                    for (unsigned i = 0; i < packet->matrixCount; ++i)
-                        replacements.erase(const_cast<Mtx*>(&packet->matrices[i]));
+                    const Player* player = packet->playerIdentity;
+                    const auto& actor = player->actor;
+                    Vec3f supportOffset{};
+                    const auto alpha = static_cast<float>(time) / denom;
+                    if ((actor.bgCheckFlags & BGCHECKFLAG_GROUND) && gPlayState == packet->sceneIdentity) {
+                        const auto* support = DynaPoly_GetActor(&gPlayState->colCtx, actor.floorBgId);
+                        if (support && support->actor.id == ACTOR_BG_YDAN_HASI) {
+                            const auto& prev = support->actor.prevPos;
+                            const auto& pos = support->actor.world.pos;
+                            supportOffset = {(prev.x - pos.x) * (1.0f - alpha), (prev.y - pos.y) * (1.0f - alpha),
+                                             (prev.z - pos.z) * (1.0f - alpha)};
+                        }
+                    }
+                    for (unsigned i = 0; i < packet->matrixCount; ++i) {
+                        auto* key = const_cast<Mtx*>(&packet->matrices[i]);
+                        replacements.erase(key);
+                        if (supportOffset.x || supportOffset.y || supportOffset.z) {
+                            MtxF matrix;
+                            Matrix_MtxToMtxF(key, &matrix);
+                            matrix.xw += supportOffset.x;
+                            matrix.yw += supportOffset.y;
+                            matrix.zw += supportOffset.z;
+                            replacements[key] = matrix;
+                        }
+                    }
+                    auto* flame = static_cast<Mtx*>(PlayerTemporal_StickFlameMatrix());
+                    if (flame && player->heldItemAction == PLAYER_IA_DEKU_STICK && player->unk_860 > 0) {
+                        MtxF matrix;
+                        Matrix_MtxToMtxF(flame, &matrix);
+                        const auto& tip = player->meleeWeaponInfo[0].tip;
+                        matrix.xw = tip.x + supportOffset.x;
+                        matrix.yw = tip.y + supportOffset.y + 1.0f;
+                        matrix.zw = tip.z + supportOffset.z;
+                        replacements[flame] = matrix;
+                    }
                 }
                 MtxF projection, viewing;
                 void* projectionKey; void* viewingKey;

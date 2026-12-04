@@ -126,3 +126,9 @@ and expected results. The single high-rate Stalfos experiment uses a repeating
 outdoor duel for hands-on checks and the Forest Temple for focused engine checks.
 The user confirmed the attached-limb flashing fix. See STALFOS120.md and
 TESTING.md for evidence and remaining variants.
+
+## Recent playtest reports (2026-12-03)
+
+- **Deku Tree platform below the spiked roller.** Link visibly jitters while riding at Player120. Compare Link and platform motion together against Player20 with 120 FPS interpolation. Link's render pose now uses the platform's interpolated translation. The Fire Temple lift replay passed its physics check. The reported Deku Tree platform needs a visual check.
+- **Held burning Deku Stick.** The flame appears to move at 20 Hz while Link holds the stick at Player120. The newest flame sprite now follows the rendered stick tip. The burn and expiry replay passed. Flame alignment needs a visual check.
+- **Great Deku Tree dialogue cutscene.** Link appears suspended high in the air with his arms extended while the Great Deku Tree speaks after the dungeon. Scene-scripted Player cues now use world cadence. Both rates reached the dialogue with matching animation transitions and all 241 common checkpoints.

@@ -7,6 +7,7 @@
 #include <libultraship/libultra.h>
 #include "global.h"
 #include "soh/PlayerTemporal.h"
+#include "overlays/effects/ovl_Effect_Ss_Dust/z_eff_ss_dust.h"
 #include "soh/PlayerContactBridge.h"
 #include "player_step.h"
 #include "player_pose.h"
@@ -11772,8 +11773,9 @@ void Player_UpdateBurningDekuStick(PlayState* play, Player* this) {
         this->unk_85C = temp;
     }
 
-    func_8002836C(play, &this->meleeWeaponInfo[0].tip, &D_808547A4, &D_808547B0, &D_808547BC, &D_808547C0,
-                  temp * 200.0f, 0, 8);
+    const u16 drawFlags = PlayerTemporal_HighStepQuanta(this) ? EFFECT_SS_DUST_STICK_FLAME : 0;
+    EffectSsDust_Spawn(play, drawFlags, &this->meleeWeaponInfo[0].tip, &D_808547A4, &D_808547B0,
+                      &D_808547BC, &D_808547C0, temp * 200.0f, 0, 8, 0);
 }
 
 void Player_UpdateBodyShock(PlayState* play, Player* this) {

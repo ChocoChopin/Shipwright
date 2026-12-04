@@ -15,6 +15,8 @@ void PlayerTemporal_ActorCreated(struct Actor* actor);
 void PlayerTemporal_ActorDestroyed(struct Actor* actor);
 void PlayerTemporal_BeginFrame(void);
 void PlayerTemporal_EndFrame(void);
+void PlayerTemporal_RecordStickFlame(void* matrix);
+void* PlayerTemporal_StickFlameMatrix(void);
 typedef struct {
     unsigned requested, effective;
     int admitted, fallbackLatched;

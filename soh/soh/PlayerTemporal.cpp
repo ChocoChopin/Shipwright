@@ -84,6 +84,7 @@ std::string latchedRejection;
 std::string highRejection = "not requested";
 PlayState* highPlay = nullptr;
 Gfx* poseBinding = nullptr;
+void* stickFlameMatrix = nullptr;
 const PlayerPosePacket* presentationPacket = nullptr;
 int poseLod = 0;
 uintptr_t poseObjectSegment = 0;
@@ -265,7 +266,11 @@ extern "C" void PlayerTemporal_ActorDestroyed(Actor* actor) {
     if (actor != reinterpret_cast<Actor*>(boundPlayer)) return;
     Check(life.DestroyPlayer()); boundPlayer = nullptr; ResetScope();
 }
+extern "C" void PlayerTemporal_RecordStickFlame(void* matrix) { stickFlameMatrix = matrix; }
+extern "C" void* PlayerTemporal_StickFlameMatrix() { return stickFlameMatrix; }
+
 extern "C" void PlayerTemporal_BeginFrame() {
+    stickFlameMatrix = nullptr;
     // Physical right bumper is an edge-triggered live A/B shortcut. Do not
     // consume or remap gameplay input, and do not toggle during mapper capture.
     static bool bumperHeld = false;
@@ -350,7 +355,9 @@ extern "C" void PlayerTemporal_Sample(const char* site, PlayState* play) {
             // A scene can install the inert Player_StartMode_Nothing actor:
             // it has no action or draw callback. Unrestricted gameplay selection
             // must not bypass that actor lifecycle or execute a null action.
-            const char* rejection = suspended || !boundPlayer->actionFunc || !boundPlayer->actor.draw ?
+            const bool scriptedCue = play->csCtx.state != CS_STATE_IDLE &&
+                (play->csCtx.linkAction || gSaveContext.cutsceneIndex >= 0xFFF0);
+            const char* rejection = scriptedCue ? "scripted Player cutscene" : suspended || !boundPlayer->actionFunc || !boundPlayer->actor.draw ?
                 "Player update suspended or not initialized" :
                 (PlayerTemporal_UnrestrictedPilot() ? nullptr :
                  Player_HighRateProfileRejection(play, boundPlayer, &play->state.input[0], quanta, true));
@@ -434,6 +441,13 @@ extern "C" int PlayerTemporal_AdvanceIntermediate() {
     if (!boundPlayer || GET_PLAYER(highPlay) != boundPlayer ||
         !boundPlayer->actionFunc || !boundPlayer->actor.draw) {
         RevokeHigh("Player lifetime ended or update became unavailable");
+        return 0;
+    }
+    // Scene scripts dispatch after the world Player update and may start a
+    // cue in a transaction that was originally admitted for ordinary control.
+    if (highPlay->csCtx.state != CS_STATE_IDLE &&
+        (highPlay->csCtx.linkAction || gSaveContext.cutsceneIndex >= 0xFFF0)) {
+        RevokeHigh("scripted Player cutscene");
         return 0;
     }
     Input input;

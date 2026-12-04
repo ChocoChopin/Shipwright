@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "id": "deku-tree-epilogue-120",
+  "category": "player-world",
+  "description": "Play the authored Great Deku Tree epilogue after Gohma",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "ticks": 240,
+  "seed": 1314083889,
+  "entrance": 238,
+  "age": 1,
+  "setup_ticks": 1,
+  "presentation_fps": 120,
+  "unrestricted_player": 1,
+  "deku_tree_epilogue": 1,
+  "observe_player_state": true,
+  "observe_action_transitions": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.gameplay_frames",
+      "amount": 240
+    },
+    {
+      "kind": "at_least",
+      "field": "global.cutscene_frame",
+      "minimum": 40
+    },
+    {
+      "kind": "ever_nonzero",
+      "field": "global.text_id"
+    }
+  ]
+}

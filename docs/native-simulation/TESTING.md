@@ -2609,3 +2609,16 @@ Ordinary startup passed with one game window, one scene initialization and exit 
 in `build/collision-qa-20261203-controller-startup`. The playthrough launcher
 resolved this exact executable with the existing asset set. Physical stick
 snapback remains a controller playtest.
+
+## Deku Tree epilogue, landing recovery, platform and stick (2026-12-03)
+
+The two authored epilogue fixtures reach script frame 119 and show dialogue at
+141 measured world boundaries. All 241 common checkpoint hashes and the three
+animation transitions match between Player20 and Player120. The 110-tick
+Player120 floor-web replay passes after correcting the verifier's expectation
+on the update that releases the authored landing hold.
+See `build/recent-reports-deku`.
+
+The Player120 burn and expiry fixture and the Fire Temple lift fixture pass.
+See `build/recent-reports-control`. The reported rider and flame motion still
+need visual verification.
