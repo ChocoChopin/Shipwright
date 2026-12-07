@@ -181,15 +181,16 @@ void ResolutionCustomWidget(WidgetInfo& info) {
                                                                                : ImGuiTreeNodeFlags_None;
     UIWidgets::PushStyleHeader(THEME_COLOR);
     if (ImGui::CollapsingHeader("Integer Scaling Settings", IntegerScalingResolvedImGuiFlag)) {
+        const bool needsFixedSize = disabled_pixelCount && GetInterpreter().get()->mGameOutputHeight == 0;
         const bool disabled_pixelPerfectMode =
             !CVarGetInteger(CVAR_PREFIX_ADVANCED_RESOLUTION ".PixelPerfectMode", 0) || disabled_everything;
         // Pixel Perfect Mode
         UIWidgets::CVarCheckbox(
             "Pixel Perfect Mode", CVAR_PREFIX_ADVANCED_RESOLUTION ".PixelPerfectMode",
-            UIWidgets::CheckboxOptions({ { .disabled = disabled_pixelCount || disabled_everything } })
+            UIWidgets::CheckboxOptions({ { .disabled = needsFixedSize || disabled_everything } })
                 .Tooltip("Don't scale image to fill window.")
                 .Color(THEME_COLOR));
-        if (disabled_pixelCount && CVarGetInteger(CVAR_PREFIX_ADVANCED_RESOLUTION ".PixelPerfectMode", 0)) {
+        if (needsFixedSize && CVarGetInteger(CVAR_PREFIX_ADVANCED_RESOLUTION ".PixelPerfectMode", 0)) {
             CVarSetInteger(CVAR_PREFIX_ADVANCED_RESOLUTION ".PixelPerfectMode", 0);
             Ship::Context::GetRawInstance()->GetWindow()->GetGui()->SaveConsoleVariablesNextFrame();
         }
@@ -555,8 +556,13 @@ void UpdateResolutionVars() {
     max_integerScaleFactor = default_maxIntegerScaleFactor;
     integerScale_maximumBounds = 1; // can change when window is resized
     // This is mostly just for UX purposes, as Fit Automatically logic is part of LUS.
-    auto gfx_current_game_window_viewport = GetInterpreter().get()->mGameWindowViewport;
-    auto gfx_current_dimensions = GetInterpreter().get()->mCurDimensions;
+    const auto interpreter = GetInterpreter();
+    auto gfx_current_game_window_viewport = interpreter->mGameWindowViewport;
+    auto gfx_current_dimensions = interpreter->mCurDimensions;
+    if (interpreter->mGameOutputHeight) {
+        gfx_current_dimensions.width = interpreter->mGameOutputWidth;
+        gfx_current_dimensions.height = interpreter->mGameOutputHeight;
+    }
     if (((float)gfx_current_game_window_viewport.width / gfx_current_game_window_viewport.height) >
         ((float)gfx_current_dimensions.width / gfx_current_dimensions.height)) {
         // Scale to window height

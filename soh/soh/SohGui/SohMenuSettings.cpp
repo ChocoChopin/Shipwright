@@ -339,6 +339,14 @@ void SohMenu::AddMenuSettings() {
         .RaceDisable(false)
         .Callback([](WidgetInfo& info) { Ship::Context::GetRawInstance()->GetWindow()->ToggleFullscreen(); })
         .Options(ButtonOptions().Tooltip("Toggles Fullscreen On/Off."));
+    AddWidget(path, "Output Resolution (DirectX 11)", WIDGET_CVAR_COMBOBOX)
+        .CVar(CVAR_PREFIX_ADVANCED_RESOLUTION ".OutputHeight")
+        .RaceDisable(false)
+        .Options(ComboboxOptions()
+                     .ComboMap({{0, "Match internal resolution"}, {240, "240p"}, {360, "360p"}, {480, "480p"},
+                                {540, "540p"}, {720, "720p"}, {1080, "1080p"}, {1440, "1440p"}, {2160, "2160p"}})
+                     .Tooltip("Sets the game image resolution before it is scaled to the window. Rendering internally "
+                              "above this resolution averages source pixels for supersampled anti-aliasing."));
     AddWidget(path, "Output Sharpness (DirectX 11)", WIDGET_CVAR_SLIDER_INT)
         .CVar(CVAR_PREFIX_ADVANCED_RESOLUTION ".OutputSharpness")
         .RaceDisable(false)

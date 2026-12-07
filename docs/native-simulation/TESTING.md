@@ -2651,3 +2651,21 @@ The 240p preset at sharpness 7 reached the DirectX 11 title scene and exited
 normally in `build/dx11-sharp-bilinear-smoke`. The launcher's executable SHA256
 is `1ac5acf5bc6d73fe2a211d39d9708643a2f1822861ddda8da61588004459916e`.
 No visual comparison of the slider endpoints was performed.
+
+## Independent resolution and supersampling (2026-12-07)
+
+Output Resolution in Settings > Graphics sets the size of the game image
+before Sharp Bilinear scales it to the window. Match internal resolution is
+the default. Fixed output preserves the internal aspect ratio and uses a
+DirectX 11 compute shader on feature level 11 hardware. The shader averages
+covered source pixels, including partial coverage at fractional ratios.
+It operates on the resolved game color texture when MSAA is active.
+Integer scaling and its settings use the output dimensions.
+
+Direct3D pixel readback passed for the 4x4 to 2x2 checkerboard and the
+fractional 3x3 to 2x2 gradient. Both in-game startup checks reached the title
+scene and exited normally. The UHD run requested 2x MSAA and reported a
+3840x2160 source and a 427x240 output. The window-sized internal run reported
+a 640x480 source and a 320x240 output. See `build/independent-output-uhd`
+and `build/independent-output-window`. Release executable SHA256
+`b7c4da4b80ca6890786a79214523f9c08629d79630d24acd3d86b3b6b1a2b9b9`.
