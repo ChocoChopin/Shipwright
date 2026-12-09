@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "id": "kokiri-crawl-reverse-120",
+  "category": "player-world",
+  "description": "Reverse partway through the Kokiri sword tunnel and exit on the entry side",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "require_player_hz": true,
+  "ticks": 220,
+  "seed": 1314083889,
+  "entrance": 238,
+  "age": 1,
+  "setup_ticks": 100,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "initial_player": {
+    "pos": [
+      -785,
+      120,
+      1038
+    ],
+    "yaw": 0
+  },
+  "input": [
+    {
+      "time_num": 0,
+      "stick_x": 0,
+      "stick_y": 0,
+      "sequence": 0,
+      "buttons": 0,
+      "time_den": 120
+    },
+    {
+      "time_num": 60,
+      "stick_x": 0,
+      "stick_y": 80,
+      "sequence": 1,
+      "buttons": 0,
+      "time_den": 120
+    },
+    {
+      "time_num": 120,
+      "stick_x": 0,
+      "stick_y": 0,
+      "sequence": 2,
+      "buttons": 32768,
+      "time_den": 120
+    },
+    {
+      "time_num": 126,
+      "stick_x": 0,
+      "stick_y": 80,
+      "sequence": 3,
+      "buttons": 0,
+      "time_den": 120
+    },
+    {
+      "time_num": 595,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": -80
+    },
+    {
+      "time_num": 1170,
+      "time_den": 120,
+      "sequence": 5,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [],
+  "observe_player_state": true,
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "mechanic_case": "crawl",
+  "align_camera": true,
+  "walk_toward_xz": [
+    -785,
+    1450
+  ],
+  "crawl_return_to_entrance": true
+}

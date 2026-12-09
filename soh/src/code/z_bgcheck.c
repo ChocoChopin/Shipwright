@@ -2,6 +2,7 @@
 #include "vt.h"
 
 #include "soh/OTRGlobals.h"
+#include "soh/PlayerTemporal.h"
 #include "soh/ResourceManagerHelpers.h"
 #include "soh/Enhancements/game-interactor/GameInteractor_Hooks.h"
 #include <assert.h>
@@ -3013,6 +3014,7 @@ void DynaPoly_Setup(PlayState* play, DynaCollisionContext* dyna) {
 void DynaPoly_UpdateBgActorTransforms(PlayState* play, DynaCollisionContext* dyna) {
     s32 i;
 
+    PlayerTemporal_CaptureDynaSupport(play);
     for (i = 0; i < BG_ACTOR_MAX; i++) {
         if (dyna->bgActorFlags[i] & 1) {
             DynaPoly_SetBgActorPrevTransform(play, &dyna->bgActors[i]);

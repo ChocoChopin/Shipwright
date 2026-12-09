@@ -6,7 +6,14 @@
 
 #include <unordered_map>
 
+struct InterpolatedActorRoot {
+    Vec3f position{}, visualPosition{};
+    Vec3s rotation{}, visualRotation{};
+    Vec3f scale{}, visualScale{};
+};
+
 std::unordered_map<Mtx*, MtxF> FrameInterpolation_Interpolate(float step);
+void FrameInterpolation_InterpolateSupport(float step, InterpolatedActorRoot& root);
 
 extern "C" {
 

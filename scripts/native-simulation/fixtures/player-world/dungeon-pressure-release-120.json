@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "id": "dungeon-pressure-release-120",
+  "category": "player-world",
+  "description": "Press and release the authored weight-sensitive Dodongo's Cavern floor switch",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "require_player_hz": true,
+  "ticks": 115,
+  "seed": 1314083889,
+  "entrance": 4,
+  "age": 0,
+  "setup_ticks": 230,
+  "initial_player_setup_frame": 220,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "initial_player": {
+    "pos": [
+      3531,
+      42,
+      -331
+    ],
+    "yaw": 16384
+  },
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 68
+    },
+    {
+      "time_num": 52,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 360,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 68
+    },
+    {
+      "time_num": 500,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "ever_bits",
+      "field": "global.temp_switch_flags",
+      "mask": 4194304
+    },
+    {
+      "kind": "counter_advance",
+      "field": "global.temp_switch_flags",
+      "amount": 0
+    },
+    {
+      "kind": "distance",
+      "field": "player.position",
+      "minimum": 55
+    }
+  ],
+  "initial_room": 1,
+  "walk_toward_xz": [
+    3625,
+    -331
+  ]
+}

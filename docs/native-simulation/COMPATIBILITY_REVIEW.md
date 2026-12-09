@@ -1,5 +1,8 @@
 # Player120 compatibility review
 
+For terrain, water, traversal and moving supports, see the
+[surface checklist](SURFACE_CHECKLIST.md).
+
 Initial review 2026-10-30 against gameplay checkpoint `4c16f238e` (based on
 `8dbb8a1d9`). Entries are updated as focused checks finish.
 This is the working review list requested by the user, not a qualification
@@ -51,7 +54,7 @@ instead of brittle line numbers. Existing evidence is linked from
 |16|Ledge hang/climb/drop: `Player_Action_8084BBE4`, `8084BDFC`|E real Kakariko grab, steady hang, climb up and deliberate A release to the lower floor at 20 and 120 Hz. Both climb and release respond on the first eligible Player step at 120 Hz. Original20 climb checkpoints match and the spin boundary still passes. Moving ledges and visual alignment remain checks.|
 |17|Crawl entry/travel/exit: crawl actions, camera handshake/interpolation cut|H crawl movement and exit-flash fix. Parked vanilla black wedge remains cosmetic. Check reverse exit and another tunnel without redoing a capture campaign.|
 |18|Ice, Hover Boots, conveyors, steep slopes, sinking and damaging floors|E steep slide, uphill force and the slope-to-void handoff have focused coverage. Authored sand and quicksand keep world-tick depth updates. Ice Cavern braking and a real Jabu-Jabu conveyor pass elapsed-time checks. Fire Temple lava applies damage. Test moving between materials, boots on sand, timed lava exposure with the Goron Tunic, and sand respawn in a human run.|
-|19|Moving/rotating/falling platforms: `func_800433A4`, `DynaPoly_UpdateBgActorTransforms`|E real Fire Temple elevator20/120:70 world updates, rise272, zero support-height drift. No platform code change. **Check** rendered alignment, step-on/off, rotating/falling platforms; this lift does not qualify those variants.|
+|19|Moving/rotating/falling platforms: `func_800433A4`, `DynaPoly_UpdateBgActorTransforms`|E support carry applies once on the world tick. Fire Temple lift, Windmill gear and Deku Tree collapsing platform pass authority and intermediate pose checks. See the [surface checklist](SURFACE_CHECKLIST.md) for boarding, dismount and visual checks.|
 |20|Push/pull blocks and switches: `8084B898/8084B9E4`, `func_8084B840`, `func_8002DFA4`, ObjOshihiki|E producer now adds intent only on world opportunities. Real magnitude-sensitive Armos statue20/120:35 pushes/50 pulls, max intent2, max world step1.5;625 intermediate ownership checks. ObjOshihiki uses its sign. Other block types/switches remain checks.|
 
 ## Combat and damage

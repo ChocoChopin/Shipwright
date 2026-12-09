@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "id": "surface-damaging-wall-120",
+  "category": "player-world",
+  "description": "Approach an authored tall damaging wall from ordinary ground in Spirit Temple",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "require_player_hz": true,
+  "ticks": 42,
+  "seed": 1314083889,
+  "entrance": 130,
+  "age": 0,
+  "setup_ticks": 100,
+  "initial_player_setup_frame": 80,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 75
+    },
+    {
+      "time_num": 106,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "decreases",
+      "field": "global.health",
+      "minimum_drop": 4
+    }
+  ],
+  "initial_player": {
+    "pos": [
+      545,
+      844,
+      -57
+    ],
+    "yaw": -16384
+  },
+  "walk_toward_xz": [
+    495,
+    -57
+  ],
+  "test_motion_effect": "wall-damage"
+}

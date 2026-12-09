@@ -465,6 +465,23 @@ random draws use world opportunities. Grounded ice and Hover Boots still
 change speed and direction at Player cadence. Their looping slip sound and
 flame timer draws on the hot-floor death action use world cadence.
 
+### Moving supports
+
+DynaPoly advances a support transform on the world tick. Player120 collision
+samples the existing polygons every step, but applies the support carry on
+the world opportunity. The old intermediate inverse/forward multiply could
+change horizontal position even with an unchanged rotation and zero input.
+Original20 and other actors retain their existing carry path.
+
+The Player draw packet stays at the current authoritative coordinates.
+Before committing DynaPoly's world history, capture the rider's support
+transforms for that world interval. When rendering a grounded rider, use the
+same interpolation fraction and angle rule as the world renderer. Rebase
+only the emitted Player model matrices and held-stick flame for that frame.
+Position follows the same axes as geometric carry. Orientation follows the
+support's interpolated yaw only when its carry policy inherits yaw. Apply
+the rebase for a matched support before the final interpolation endpoint.
+
 ## Letterbox presentation and crawl camera cuts
 
 `ShrinkWindow_Update` still approaches the target once per world update using

@@ -534,6 +534,15 @@ unordered_map<Mtx*, MtxF> FrameInterpolation_Interpolate(float step) {
     return ctx.mtx_replacements;
 }
 
+void FrameInterpolation_InterpolateSupport(float step, InterpolatedActorRoot& root) {
+    InterpolateCtx ctx;
+    ctx.step = step;
+    ctx.w = 1.0f - step;
+    ctx.lerp_vec3f(&root.visualPosition, &root.visualPosition, &root.position);
+    ctx.lerp_vec3f(&root.visualScale, &root.visualScale, &root.scale);
+    ctx.interpolate_angles(&root.visualRotation, &root.visualRotation, &root.rotation);
+}
+
 void FrameInterpolation_StartRecord(void) {
     firstPersonScope = false;
     firstPersonAttachmentScope = false;

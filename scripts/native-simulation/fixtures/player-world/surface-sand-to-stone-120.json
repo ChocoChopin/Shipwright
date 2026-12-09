@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "id": "surface-sand-to-stone-120",
+  "category": "player-world",
+  "description": "Leave the Desert Colossus sand floor and clear accumulated sink depth",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "require_player_hz": true,
+  "ticks": 52,
+  "seed": 1314083889,
+  "entrance": 485,
+  "age": 0,
+  "setup_ticks": 100,
+  "initial_player_setup_frame": 80,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 48
+    },
+    {
+      "time_num": 246,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "player_detail.previous_floor_type",
+      "amount": -4
+    },
+    {
+      "kind": "decreases",
+      "field": "player_detail.root_offset.value",
+      "minimum_drop": 100
+    },
+    {
+      "kind": "distance",
+      "field": "player.position",
+      "minimum": 24
+    }
+  ],
+  "initial_player": {
+    "pos": [
+      967.29,
+      33,
+      2577.43
+    ],
+    "yaw": -26000
+  },
+  "walk_toward_xz": [
+    942,
+    2540
+  ]
+}

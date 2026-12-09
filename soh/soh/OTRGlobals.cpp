@@ -1831,6 +1831,43 @@ extern "C" void Graph_RunFrameCallback(void* context) {
     }
 }
 
+static bool GetRiderPresentationCorrection(const InterpolatedActorRoot& root, s32 flags, Vec3f rider,
+                                          MtxF& correction) {
+    Vec3f visualRider = rider;
+    if (flags & DPM_PLAYER) {
+        if (root.rotation.x == root.visualRotation.x && root.rotation.y == root.visualRotation.y &&
+            root.rotation.z == root.visualRotation.z && root.scale.x == root.visualScale.x &&
+            root.scale.y == root.visualScale.y && root.scale.z == root.visualScale.z) {
+            visualRider.x += root.visualPosition.x - root.position.x;
+            visualRider.y += root.visualPosition.y - root.position.y;
+            visualRider.z += root.visualPosition.z - root.position.z;
+        } else {
+            MtxF current, inverse, visual;
+            SkinMatrix_SetTranslateRotateYXZScale(&current, root.scale.x, root.scale.y, root.scale.z, root.rotation.x,
+                                                 root.rotation.y, root.rotation.z, root.position.x, root.position.y,
+                                                 root.position.z);
+            if (SkinMatrix_Invert(&current, &inverse) == 2) return false;
+            SkinMatrix_SetTranslateRotateYXZScale(&visual, root.visualScale.x, root.visualScale.y, root.visualScale.z,
+                                                 root.visualRotation.x, root.visualRotation.y, root.visualRotation.z,
+                                                 root.visualPosition.x, root.visualPosition.y, root.visualPosition.z);
+            Vec3f local;
+            SkinMatrix_Vec3fMtxFMultXYZ(&inverse, &rider, &local);
+            SkinMatrix_Vec3fMtxFMultXYZ(&visual, &local, &visualRider);
+        }
+    }
+
+    // The collision carry transforms position in all axes but inherits only yaw.
+    const s16 yaw = (flags & DPM_ENEMY) ? s16(root.visualRotation.y - root.rotation.y) : 0;
+    if (!yaw && visualRider.x == rider.x && visualRider.y == rider.y && visualRider.z == rider.z) return false;
+    SkinMatrix_SetTranslateRotateYXZScale(&correction, 1, 1, 1, 0, yaw, 0, 0, 0, 0);
+    Vec3f rotatedRider;
+    SkinMatrix_Vec3fMtxFMultXYZ(&correction, &rider, &rotatedRider);
+    correction.xw = visualRider.x - rotatedRider.x;
+    correction.yw = visualRider.y - rotatedRider.y;
+    correction.zw = visualRider.z - rotatedRider.z;
+    return true;
+}
+
 void RunCommands(Gfx* Commands, int time, int step, int denom, int count) {
     // Opt-in aggregate timing only: no per-frame files or gameplay snapshots.
     const bool profile = NativeSimTest_ConfigInt("profile_player", 0) != 0 ||
@@ -1955,46 +1992,52 @@ void RunCommands(Gfx* Commands, int time, int step, int denom, int count) {
                 waitUntil(renderDue);
                 time += step;
                 const auto interpolationStart = profile ? GetPerfCounter() : 0;
+                const auto* packet = static_cast<const PlayerPosePacket*>(PlayerTemporal_PresentationPacket());
+                const Player* player = packet ? packet->playerIdentity : nullptr;
+                const float fraction = static_cast<float>(time) / denom;
                 auto replacements = time == denom ? std::unordered_map<Mtx*, MtxF>() :
-                    FrameInterpolation_Interpolate(static_cast<float>(time) / denom);
+                    FrameInterpolation_Interpolate(fraction);
                 // Link already has a fresh authoritative pose. The world-slot
                 // packet was recorded by 20-Hz interpolation; intermediate packets
                 // were not. Never rewind that first pose toward the previous world
                 // tick while displaying subsequent poses at their current time.
-                if (const auto* packet = static_cast<const PlayerPosePacket*>(PlayerTemporal_PresentationPacket())) {
-                    const Player* player = packet->playerIdentity;
-                    const auto& actor = player->actor;
-                    Vec3f supportOffset{};
-                    const auto alpha = static_cast<float>(time) / denom;
-                    if ((actor.bgCheckFlags & BGCHECKFLAG_GROUND) && gPlayState == packet->sceneIdentity) {
-                        const auto* support = DynaPoly_GetActor(&gPlayState->colCtx, actor.floorBgId);
-                        if (support && support->actor.id == ACTOR_BG_YDAN_HASI) {
-                            const auto& prev = support->actor.prevPos;
-                            const auto& pos = support->actor.world.pos;
-                            supportOffset = {(prev.x - pos.x) * (1.0f - alpha), (prev.y - pos.y) * (1.0f - alpha),
-                                             (prev.z - pos.z) * (1.0f - alpha)};
-                        }
+                if (packet) {
+                    InterpolatedActorRoot supportRoot;
+                    const auto* support = time == denom || gPlayState != packet->sceneIdentity ? nullptr :
+                        PlayerTemporal_RiderSupport(gPlayState, player, &supportRoot);
+                    if (support) FrameInterpolation_InterpolateSupport(fraction, supportRoot);
+                    MtxF supportCorrection;
+                    const bool rebase = support &&
+                        GetRiderPresentationCorrection(supportRoot, support->transformFlags, player->actor.world.pos,
+                                                       supportCorrection);
+                    if (rebase && NativeSimTest_IsMeasuring()) {
+                        Vec3f rider = player->actor.world.pos;
+                        Vec3f visualRider;
+                        SkinMatrix_Vec3fMtxFMultXYZ(&supportCorrection, &rider, &visualRider);
+                        NativeSimTest_RiderPresentation(&support->actor, Math_Vec3f_DistXYZ(&rider, &visualRider));
                     }
                     for (unsigned i = 0; i < packet->matrixCount; ++i) {
                         auto* key = const_cast<Mtx*>(&packet->matrices[i]);
                         replacements.erase(key);
-                        if (supportOffset.x || supportOffset.y || supportOffset.z) {
+                        if (rebase) {
                             MtxF matrix;
                             Matrix_MtxToMtxF(key, &matrix);
-                            matrix.xw += supportOffset.x;
-                            matrix.yw += supportOffset.y;
-                            matrix.zw += supportOffset.z;
-                            replacements[key] = matrix;
+                            SkinMatrix_MtxFMtxFMult(&supportCorrection, &matrix, &replacements[key]);
                         }
                     }
                     auto* flame = static_cast<Mtx*>(PlayerTemporal_StickFlameMatrix());
                     if (flame && player->heldItemAction == PLAYER_IA_DEKU_STICK && player->unk_860 > 0) {
                         MtxF matrix;
                         Matrix_MtxToMtxF(flame, &matrix);
-                        const auto& tip = player->meleeWeaponInfo[0].tip;
-                        matrix.xw = tip.x + supportOffset.x;
-                        matrix.yw = tip.y + supportOffset.y + 1.0f;
-                        matrix.zw = tip.z + supportOffset.z;
+                        Vec3f tip = player->meleeWeaponInfo[0].tip;
+                        if (rebase) {
+                            Vec3f rebasedTip;
+                            SkinMatrix_Vec3fMtxFMultXYZ(&supportCorrection, &tip, &rebasedTip);
+                            tip = rebasedTip;
+                        }
+                        matrix.xw = tip.x;
+                        matrix.yw = tip.y + 1.0f;
+                        matrix.zw = tip.z;
                         replacements[flame] = matrix;
                     }
                 }

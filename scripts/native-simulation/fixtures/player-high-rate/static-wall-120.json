@@ -15,7 +15,7 @@
   "settle_initial_player": true,
   "initial_player": {
     "pos": [
-      95.0,
+      42.0,
       0.0,
       0.0
     ],
@@ -64,5 +64,9 @@
       "mask": 8
     }
   ],
-  "observe_player_state": true
+  "observe_player_state": true,
+  "walk_toward_xz": [
+    145,
+    4.6
+  ]
 }

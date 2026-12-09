@@ -1,5 +1,49 @@
 # Deterministic simulation testing contract and design
 
+## Full surface review and dynamic supports (2026-12-09)
+
+Base `835951d9a` with unchanged dependencies and resource archives. Final
+Release SHA256 `799319f76ed84612aeeb73c5e64cd0eaa235d5aea3033d0237015c33f3798c48`. The
+[surface checklist](SURFACE_CHECKLIST.md) tracks 33 interactions and their
+remaining variants. The receipts and retained failures are under
+`build/surface-coverage-20261209-*`. Across the review, 44 distinct replay
+fixtures passed. Successful runs kept compact receipts.
+
+- On the authored Windmill gear, stepping through an unchanged DynaPoly
+  rotation originally moved Link despite zero horizontal input. Once
+  carry was limited to the world opportunity, both Player20 and Player120
+  passed 46 rotating world ticks with radial drift below 0.005 units.
+  The complete renderer applied 230 grounded rider corrections at
+  Player120.
+- The authored Deku Tree platform shook, fell for 13 world updates,
+  broke, and released the rider at both rates. Player120 applied 165
+  display corrections during the ride, and the Fire Temple lift applied
+  320 while rising 272 units with zero support-height drift.
+- Authored seams and hazards covered ice to stone, sand to stone, both
+  alternate boots on sand, Goron Tunic lava delay, and Spirit Temple
+  wall damage. The wall caused two hits with the authored invulnerability
+  interval. The Goron Tunic's first hit came on world update 60.
+- Link sank for 29 Player steps and walked for 158 Player steps below the
+  Lake Hylia waterline in Iron Boots. The reverse crawl and reverse ladder
+  tests returned Link to their starting sides. The static-wall fixture now
+  starts farther from the house wall and steers toward it, exercising
+  both free movement and actual contact.
+- The authored Dodongo's Cavern pressure switch held its temporary flag
+  at 80 world boundaries and cleared it after Link stepped off. The
+  verifier now limits its held-target assertion to Player-controlled
+  targeting. The switch cutscene deliberately transfers focus to a
+  different actor.
+
+Earlier fixture attempts failed on an incorrect position or input pulse
+for the house wall, ice seam and damaging wall. The first gear-presentation
+attempt produced zero corrections and was replaced by transform capture
+before the DynaPoly history commit. These failures are retained. The pass
+kept about 18 MiB of diagnostics and receipts, excluding linked assets. All
+44 Python launcher and replay-tooling tests passed. The final build started
+the title scene and closed cleanly. The Windmill and Collapsing Platform
+launchers prepared successfully with that executable. No native crash or
+interactive playtest occurred.
+
 ## Player surface cadence (2026-12-09)
 
 Base `21967cd89` with unchanged dependencies and assets. Final Release SHA256

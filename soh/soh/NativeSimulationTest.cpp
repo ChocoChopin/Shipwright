@@ -363,6 +363,7 @@ void ObserveSpin(Player* p, uint64_t timeQ) {
 int mechanicHealth = 0;
 uint64_t mechanicHeldBombSteps = 0, mechanicHeldExplosionSteps = 0, mechanicDamageSteps = 0;
 uint64_t mechanicCrawlSteps = 0, mechanicCrawlCameraSteps = 0;
+float mechanicCrawlFarthestZ = 0;
 uint64_t mechanicMountedTicks = 0, mechanicHorseAEdges = 0, mechanicCarrotsUsed = 0;
 int mechanicLastCarrots = -1;
 uint64_t mechanicWaterTicks = 0, mechanicCurrentTicks = 0, aimResponseChecks = 0;
@@ -809,8 +810,11 @@ struct DynaChecks {
     DynaPolyActor* target = nullptr;
     Vec3f beforeActor{};
     float beforeIntent = 0, initialY = 0, firstHeight = 0;
-    bool open = false, haveHeight = false;
+    bool open = false, haveHeight = false, removed = false, detached = false;
     uint64_t worlds = 0, pushes = 0, pulls = 0, intermediates = 0, riders = 0;
+    uint64_t rotating = 0, falling = 0, presentationCorrections = 0;
+    s16 beforeYaw = 0;
+    float lastY = 0, maximumCorrection = 0, firstRadius = 0;
     double maximumIntent = 0, maximumActorStep = 0, maximumRideDrift = 0;
 } dynaChecks;
 
@@ -818,7 +822,34 @@ void SetupDynaChecks() {
     auto& c = dynaChecks; c = {};
     c.kind = fixture.value("test_dyna",std::string());
     if (c.kind.empty()) return;
-    auto* p = GET_PLAYER(gPlayState);
+    auto* play = gPlayState;
+    auto* p = GET_PLAYER(play);
+    if (c.kind == "rotate" || c.kind == "collapse") {
+        const bool rotate = c.kind == "rotate";
+        const int id = rotate ? ACTOR_BG_RELAY_OBJECTS : ACTOR_OBJ_LIFT;
+        auto* actor = play->actorCtx.actorLists[ACTORCAT_BG].head;
+        while (actor && (actor->id != id || !actor->update || (rotate && actor->params != 0))) actor = actor->next;
+        if (!actor) Fail("authored " + c.kind + " platform not loaded");
+        c.target = reinterpret_cast<DynaPolyActor*>(actor);
+        c.initialY = actor->world.pos.y;
+        Vec3f probe = actor->world.pos;
+        if (rotate) probe.x += 25.0f;
+        probe.y += 60.0f;
+        CollisionPoly* poly = nullptr;
+        s32 bgId = BGCHECK_SCENE;
+        const float y = BgCheck_EntityRaycastFloor5(play, &play->colCtx, &poly, &bgId, &p->actor, &probe);
+        if (!poly || bgId != c.target->bgId) Fail("could not place Link on the authored " + c.kind + " platform");
+        func_8083C0E8(p, play);
+        p->actor.world.pos = p->actor.prevPos = p->actor.home.pos = {probe.x, y, probe.z};
+        p->actor.floorPoly = poly;
+        p->actor.floorBgId = bgId;
+        p->actor.floorHeight = y;
+        p->actor.bgCheckFlags = BGCHECKFLAG_GROUND;
+        p->linearVelocity = p->actor.speedXZ = 0;
+        p->actor.velocity = {};
+        Camera_InitPlayerSettings(GET_ACTIVE_CAM(play), p);
+        return;
+    }
     Vec3f pos = p->actor.world.pos;
     const bool lift = c.kind == "lift";
     if (lift) {
@@ -845,9 +876,15 @@ void ObserveDyna(const char* site, PlayState* play, Actor* actor) {
     auto require = [&](bool okay, const char* why) {
         if (!okay) Fail(c.kind + " coupling at tick" + std::to_string(tick) + ": " + why);
     };
+    if (c.removed) {
+        if (actor == &GET_PLAYER(play)->actor && !std::strcmp(site,"actor.update.end") &&
+            !DynaPoly_IsBgIdBgActor(actor->floorBgId)) c.detached = true;
+        return;
+    }
     if (actor == &c.target->actor) {
         if (!std::strcmp(site,"actor.update.begin")) {
             c.beforeActor = actor->world.pos;
+            c.beforeYaw = actor->shape.rot.y;
             const float intent = c.target->unk_150;
             c.maximumIntent = std::max(c.maximumIntent,double(std::fabs(intent)));
             require(std::fabs(intent) <= 2.001f,"world push intent multiplied");
@@ -856,6 +893,10 @@ void ObserveDyna(const char* site, PlayState* play, Actor* actor) {
             const double distance = Math_Vec3f_DistXYZ(&c.beforeActor,&actor->world.pos);
             c.maximumActorStep = std::max(c.maximumActorStep,distance); ++c.worlds;
             if (c.kind == "lift") require(distance <= 4.001,"lift world displacement changed");
+            c.rotating += actor->shape.rot.y != c.beforeYaw;
+            c.falling += actor->world.pos.y < c.initialY - 2.0f && actor->velocity.y < 0.0f;
+            c.lastY = actor->world.pos.y;
+            c.removed = actor->update == nullptr;
         }
         return;
     }
@@ -869,11 +910,15 @@ void ObserveDyna(const char* site, PlayState* play, Actor* actor) {
     }
     if (!std::strcmp(site,"actor.update.end") || !std::strcmp(site,"player_step.end")) {
         auto* p = GET_PLAYER(play);
-        if (c.kind == "lift" && p->actor.floorBgId == c.target->bgId && (p->actor.bgCheckFlags & BGCHECKFLAG_GROUND)) {
+        if (c.kind != "push" && p->actor.floorBgId == c.target->bgId && (p->actor.bgCheckFlags & BGCHECKFLAG_GROUND)) {
             const float height = p->actor.world.pos.y - c.target->actor.world.pos.y;
-            if (!c.haveHeight) { c.haveHeight = true; c.firstHeight = height; }
-            c.maximumRideDrift = std::max(c.maximumRideDrift,double(std::fabs(height-c.firstHeight)));
-            require(c.maximumRideDrift < 0.1,"Player drifted from the supporting lift"); ++c.riders;
+            const float radius = Math_Vec3f_DistXZ(&p->actor.world.pos, &c.target->actor.world.pos);
+            if (!c.haveHeight) { c.haveHeight = true; c.firstHeight = height; c.firstRadius = radius; }
+            const float drift = c.kind == "rotate" ? std::abs(radius - c.firstRadius) : std::abs(height - c.firstHeight);
+            c.maximumRideDrift = std::max(c.maximumRideDrift, double(drift));
+            if (c.kind != "collapse") require(drift < (c.kind == "lift" ? 0.1f : 0.5f),
+                                              "Link moved off his platform-relative anchor");
+            ++c.riders;
         }
     }
 }
@@ -881,15 +926,20 @@ void ObserveDyna(const char* site, PlayState* play, Actor* actor) {
 void FinishDynaChecks() {
     const auto& c = dynaChecks;
     if (!c.target) return;
-    const bool lift = c.kind == "lift";
-    const bool passed = c.worlds == tick && !c.open && (lift ?
-        c.riders > 30 && c.target->actor.world.pos.y-c.initialY > 80.0f : c.pushes > 5 && c.pulls > 5);
+    const auto high = fixture.value("player_hz", 20) > 20;
+    const bool presentation = !high || c.presentationCorrections > 5;
+    const bool passed = !c.open && (c.kind == "collapse" ? c.riders > 10 && c.falling > 5 &&
+        c.removed && c.detached && presentation : c.worlds == tick &&
+        (c.kind == "rotate" ? c.rotating > 10 && c.riders > 30 && presentation :
+         c.kind == "lift" ? c.riders > 30 && c.lastY-c.initialY > 80.0f && presentation : c.pushes > 5 && c.pulls > 5));
     const json report = {{"status",passed ? "pass" : "fail"},{"mechanic",c.kind},
         {"player_hz",fixture.value("player_hz",20)},{"world_updates",c.worlds},
         {"push_opportunities",c.pushes},{"pull_opportunities",c.pulls},{"maximum_intent",c.maximumIntent},
         {"maximum_actor_step",c.maximumActorStep},{"intermediate_checks",c.intermediates},
         {"rider_checks",c.riders},{"maximum_ride_drift",c.maximumRideDrift},
-        {"rise",c.target->actor.world.pos.y-c.initialY}};
+        {"rise",c.lastY-c.initialY},{"rotation_ticks",c.rotating},{"fall_ticks",c.falling},{"removed",c.removed},
+        {"detached",c.detached},{"presentation_corrections",c.presentationCorrections},
+        {"maximum_presentation_correction",c.maximumCorrection}};
     { std::ofstream f(output / "dyna-coupling.json"); f << report.dump(2) << '\n'; }
     if (!passed) Fail("dyna coverage incomplete: " + report.dump());
 }
@@ -1089,7 +1139,9 @@ struct MotionEffectChecks {
     int materialPoly = -1;
     float depth = 0, drift = 0, ripple = 0, pushSpeed = 0;
     int startingHealth = 0;
-    uint64_t materialSamples = 0, waterHolds = 0;
+    int firstSurfaceDamage = -1;
+    uint64_t wallDamagePulses = 0, lastWallDamage = 0;
+    uint64_t materialSamples = 0, waterHolds = 0, ironSink = 0, ironWalk = 0;
     bool icePrimed = false;
 } motionEffectChecks;
 
@@ -1107,6 +1159,19 @@ void SetupMotionEffects() {
     c.kind = fixture.value("test_motion_effect",std::string());
     if (c.kind.empty()) return;
     auto* play = gPlayState; auto* p = GET_PLAYER(play);
+    c.startingHealth = gSaveContext.health;
+    const auto equipment = fixture.value("surface_equipment", std::string());
+    if (equipment == "iron" || equipment == "hover") {
+        const auto boots = equipment == "iron" ? EQUIP_VALUE_BOOTS_IRON : EQUIP_VALUE_BOOTS_HOVER;
+        gSaveContext.inventory.equipment |= OWNED_EQUIP_FLAG(EQUIP_TYPE_BOOTS, boots - 1);
+        Inventory_ChangeEquipment(EQUIP_TYPE_BOOTS, boots);
+        Player_SetEquipmentData(play, p);
+        Player_SetBootData(play, p);
+    } else if (equipment == "goron") {
+        gSaveContext.inventory.equipment |= OWNED_EQUIP_FLAG(EQUIP_TYPE_TUNIC, EQUIP_VALUE_TUNIC_GORON - 1);
+        Inventory_ChangeEquipment(EQUIP_TYPE_TUNIC, EQUIP_VALUE_TUNIC_GORON);
+        Player_SetEquipmentData(play, p);
+    }
     if (c.kind == "bunny" || c.kind == "scoop") {
         gSaveContext.equips.buttonItems[1] = c.kind == "bunny" ? ITEM_MASK_BUNNY : ITEM_BOTTLE;
         const int slot = c.kind == "bunny" ? SLOT_TRADE_CHILD : SLOT_BOTTLE_1;
@@ -1117,6 +1182,37 @@ void SetupMotionEffects() {
         p->actor.prevPos = p->actor.world.pos;
         if (Player_SetStartingMovement(play,p,180.0f)) Fail("swim entry requires deep water");
         Inventory_ChangeUpgrade(UPG_SCALE,2);
+    } else if (c.kind == "iron-water") {
+        const auto* header = play->colCtx.colHeader;
+        for (int i = 0; i < header->numPolygons; ++i) {
+            auto* poly = &header->polyList[i];
+            if (COLPOLY_GET_NORMAL(poly->normal.y) < 0.98f ||
+                SurfaceType_GetSceneExitIndex(&play->colCtx, poly, BGCHECK_SCENE)) continue;
+            Vec3f v[3];
+            CollisionPoly_GetVerticesByBgId(poly, BGCHECK_SCENE, &play->colCtx, v);
+            Vec3f probe{(v[0].x+v[1].x+v[2].x)/3, (v[0].y+v[1].y+v[2].y)/3 + 35.0f,
+                        (v[0].z+v[1].z+v[2].z)/3};
+            float surface = probe.y;
+            WaterBox* box = nullptr;
+            if (!WaterBox_GetSurface1(play, &play->colCtx, probe.x, probe.z, &surface, &box) ||
+                surface < probe.y + 20.0f || surface > probe.y + 110.0f) continue;
+            CollisionPoly* found = nullptr;
+            s32 bgId;
+            const float y = BgCheck_EntityRaycastFloor5(play, &play->colCtx, &found, &bgId, &p->actor, &probe);
+            if (found != poly || bgId != BGCHECK_SCENE) continue;
+            func_8083C0E8(p, play);
+            p->actor.world.pos = p->actor.prevPos = p->actor.home.pos = probe;
+            p->actor.floorPoly = poly;
+            p->actor.floorHeight = y;
+            p->actor.floorBgId = bgId;
+            p->actor.bgCheckFlags = BGCHECKFLAG_WATER;
+            p->actor.yDistToWater = surface - probe.y;
+            p->actor.velocity = {};
+            p->linearVelocity = p->actor.speedXZ = p->pushedSpeed = 0;
+            Camera_InitPlayerSettings(GET_ACTIVE_CAM(play), p);
+            return;
+        }
+        Fail("Iron Boots fixture requires an authored submerged floor");
     } else if (c.kind == "air") {
         // Controlled drop over the ordinary Kokiri fixture ground. Enter the
         // real falling action, leaving landing, motion and collision to the game.
@@ -1160,12 +1256,12 @@ void SetupMotionEffects() {
         p->actor.floorHeight = position.y;
         p->actor.bgCheckFlags |= BGCHECKFLAG_GROUND;
         p->prevFloorType = SurfaceType_GetFloorType(&play->colCtx, p->actor.floorPoly, BGCHECK_SCENE);
+        p->floorTypeTimer = 0;
         p->linearVelocity = 0;
         p->actor.speedXZ = 0;
         p->actor.velocity = {};
         p->unk_6C4 = 0;
         p->pushedSpeed = 0;
-        c.startingHealth = gSaveContext.health;
         Camera_InitPlayerSettings(GET_ACTIVE_CAM(play), p);
     } else if (c.kind == "slope" || c.kind == "uphill") {
         if (play->transitionTrigger != TRANS_TRIGGER_OFF) Fail("slope setup began during a scene transition");
@@ -1205,6 +1301,17 @@ void SetupMotionEffects() {
 void ObserveMotionEffects(const char* site, PlayState* play) {
     auto& c = motionEffectChecks;
     if (!enabled || !measuring || c.kind.empty()) return;
+    if (c.kind == "wall-damage" && !std::strcmp(site,"player.surface_wall_damage")) {
+        const auto* p = GET_PLAYER(play);
+        if (!PlayerTemporal_WorldOpportunity(p) || !p->actor.wallPoly ||
+            !SurfaceType_IsWallDamage(&play->colCtx, p->actor.wallPoly, p->actor.wallBgId) ||
+            (c.wallDamagePulses && tick - c.lastWallDamage < 20)) {
+            Fail("damaging wall hit escaped the world cadence or invulnerability window");
+        }
+        ++c.wallDamagePulses;
+        c.lastWallDamage = tick;
+        return;
+    }
     if (!std::strcmp(site,"player.void_surface") && fixture.value("check_slope_void",false)) {
         auto* p=GET_PLAYER(play);
         if (!PlayerTemporal_WorldOpportunity(p) || !p->actor.floorPoly ||
@@ -1256,16 +1363,31 @@ void ObserveMotionEffects(const char* site, PlayState* play) {
         require(p->unk_854 == c.ripple, "ripple accumulation escaped world cadence");
         ++c.waterHolds;
     }
-    if (c.materialPoly >= 0 && p->actor.floorPoly && (p->actor.bgCheckFlags & BGCHECKFLAG_GROUND) &&
+    if (c.kind == "iron-water" && (p->actor.bgCheckFlags & BGCHECKFLAG_WATER)) {
+        require(p->currentBoots == PLAYER_BOOTS_IRON && p->pushedSpeed == 0.0f,
+                "Iron Boots did not suppress current acceleration");
+        if (!(p->actor.bgCheckFlags & BGCHECKFLAG_GROUND) && p->actor.velocity.y < 0.0f) ++c.ironSink;
+        if ((p->actor.bgCheckFlags & BGCHECKFLAG_GROUND) && p->linearVelocity > 0.2f) ++c.ironWalk;
+    }
+    if (c.kind == "hot" && c.firstSurfaceDamage < 0 && gSaveContext.health < c.startingHealth) {
+        require(c.world, "floor damage fired outside a world opportunity");
+        c.firstSurfaceDamage = static_cast<int>(tick);
+    }
+    if (c.materialPoly >= 0 && p->actor.floorPoly &&
+        ((p->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || (c.kind == "sand" && p->currentBoots == PLAYER_BOOTS_HOVER)) &&
         MatchesTestSurface(play, p->actor.floorPoly, p->actor.floorBgId, c.kind)) {
         if (c.kind == "sand") {
-            if (!c.world) {
+            if (p->currentBoots == PLAYER_BOOTS_HOVER) {
+                require(p->unk_6C4 == 0.0f, "Hover Boots sank into a sinking floor");
+                ++c.materialSamples;
+            } else if (!c.world) {
                 require(p->unk_6C4 == c.depth, "sinking depth advanced between world ticks");
                 ++c.held;
             } else {
                 const bool shallow = SurfaceType_GetFloorType(&play->colCtx, p->actor.floorPoly, p->actor.floorBgId) == 4;
-                const float expected = c.depth + std::clamp(((shallow ? 1300.0f : 20000.0f) - c.depth) * 0.02f,
-                                                            0.0f, 300.0f);
+                const float factor = (p->currentBoots == PLAYER_BOOTS_IRON) ? 2.0f : 1.0f;
+                const float expected = c.depth + factor * std::clamp(((shallow ? 1300.0f : 20000.0f) - c.depth) * 0.02f,
+                                                                    0.0f, 300.0f);
                 require(std::abs(p->unk_6C4 - expected) < 0.001f, "stationary sinking missed its authored step");
                 ++c.materialSamples;
             }
@@ -1342,9 +1464,15 @@ void FinishMotionEffects() {
     // This checks the force operation, not sustained ascent: this steep real
     // face legitimately changes to sliding after the initial uphill approach.
     const bool materialPassed = c.materialSamples >= 5 &&
-        (c.kind != "sand" || fixture.value("player_hz", 20) == 20 || c.held >= 5) &&
-        (c.kind != "hot" || gSaveContext.health < c.startingHealth);
-    const bool pass=!c.open && !c.pushOpen && (c.materialPoly >= 0 ? materialPassed : c.kind=="uphill" ? c.pushSamples>0 :
+        (c.kind != "sand" || fixture.value("player_hz", 20) == 20 || c.held >= 5 ||
+         GET_PLAYER(gPlayState)->currentBoots == PLAYER_BOOTS_HOVER) &&
+        (c.kind != "hot" || (c.firstSurfaceDamage >= 0 &&
+         (fixture.value("surface_equipment", std::string()) != "goron" ||
+          (c.firstSurfaceDamage >= 59 && c.firstSurfaceDamage <= 61))));
+    const bool pass=!c.open && !c.pushOpen && (c.materialPoly >= 0 ? materialPassed :
+        c.kind == "wall-damage" ? c.wallDamagePulses > 0 && c.startingHealth - gSaveContext.health ==
+            static_cast<int>(4 * c.wallDamagePulses) :
+        c.kind == "iron-water" ? c.ironSink > 5 && c.ironWalk > 20 : c.kind=="uphill" ? c.pushSamples>0 :
         c.kind=="bunny" ? c.worlds>=25 : c.kind=="scoop" ? c.scoopSounds==1 :
         c.kind=="air" ? c.airSamples>=10 && (GET_PLAYER(gPlayState)->actor.bgCheckFlags&BGCHECKFLAG_GROUND) :
         c.kind=="slope" ? c.slides>=10 && c.airSamples>=5 : c.swimWait==20 && c.turns>0 && c.rises>0 &&
@@ -1359,9 +1487,16 @@ void FinishMotionEffects() {
     if (c.materialPoly >= 0) {
         const auto* p = GET_PLAYER(gPlayState);
         report["material"] = {{"polygon", c.materialPoly}, {"samples", c.materialSamples}, {"sink_depth", p->unk_6C4},
-                              {"push_speed", p->pushedSpeed}, {"health_lost", c.startingHealth - gSaveContext.health}};
+                              {"push_speed", p->pushedSpeed}, {"health_lost", c.startingHealth - gSaveContext.health},
+                              {"first_damage_tick", c.firstSurfaceDamage}, {"boots", p->currentBoots},
+                              {"tunic", p->currentTunic}};
     }
     if (c.kind == "swim") report["intermediate_water_holds"] = c.waterHolds;
+    if (c.kind == "iron-water") {
+        report["submerged_sink_steps"] = c.ironSink;
+        report["submerged_walk_steps"] = c.ironWalk;
+    }
+    if (c.kind == "wall-damage") report["wall_damage_pulses"] = c.wallDamagePulses;
     {std::ofstream f(output/"motion-effect.json");f<<report.dump(2)<<'\n';}
     if(!pass) Fail("motion/effect coverage incomplete: "+report.dump());
 }
@@ -3884,6 +4019,17 @@ void FinishFaroreReturn() {
 }
 
 void ApplyInitialPlayer() {
+    if (fixture.contains("initial_room")) {
+        auto* play = gPlayState;
+        const auto room = fixture.at("initial_room").get<int>();
+        if (room < 0 || room >= play->numRooms) Fail("fixture initial room is outside the authored scene");
+        if (play->roomCtx.curRoom.num != room) {
+            if (!Room_RequestNewRoom(play, &play->roomCtx, room) || !func_800973FC(play, &play->roomCtx)) {
+                Fail("fixture initial room did not load");
+            }
+            Room_FinishRoomChange(play, &play->roomCtx);
+        }
+    }
     if (fixture.value("check_ledge_traversal", false)) {
         PlaceAtStaticLedge(gPlayState);
         return;
@@ -4360,7 +4506,9 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
             }
             ++mechanicBodySteps;
         }
-        if (target && a.focusActor && previousStep.worldTick==tick) {
+        // A scripted camera can replace its focus actor during a Player step.
+        if (target && a.focusActor && previousStep.worldTick==tick && a.csAction == PLAYER_CSACTION_NONE &&
+            b.csAction == PLAYER_CSACTION_NONE) {
             if (a.focusActor!=target) Fail("held target identity changed between world boundaries");
             // Only the explicitly converted enemy advances between world boundaries.
             // Its motion/pose and world-owned decisions have separate Stalfos checks.
@@ -4580,6 +4728,13 @@ extern "C" void NativeSimTest_Presented(int rendered) {
     renderedFrames += rendered != 0;
 }
 extern "C" int NativeSimTest_IsMeasuring() { return enabled && measuring; }
+extern "C" void NativeSimTest_RiderPresentation(const Actor* support, float correction) {
+    auto& check = dynaChecks;
+    if (check.target && !check.removed && support == &check.target->actor && correction > 0.001f) {
+        ++check.presentationCorrections;
+        check.maximumCorrection = std::max(check.maximumCorrection, correction);
+    }
+}
 extern "C" int NativeSimTest_ConfigInt(const char* key, int fallback) {
     return enabled ? fixture.value(key, fallback) : fallback;
 }
@@ -5176,9 +5331,9 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
         }
         if (fixture.contains("test_dyna")) {
             const auto kind = fixture.at("test_dyna").get<std::string>();
-            if ((kind != "push" && kind != "lift") || performanceOnly ||
+            if ((kind != "push" && kind != "lift" && kind != "rotate" && kind != "collapse") || performanceOnly ||
                 !fixture.value("observe_player_state",false) || (playerHz != 20 && playerHz != 120))
-                throw std::runtime_error("dyna fixture requires observed Player20/120 and push or lift");
+                throw std::runtime_error("dyna fixture requires observed Player20/120 and a known platform or push case");
         }
         if (fixture.contains("test_dungeon_progression")) {
             const auto kind = fixture.at("test_dungeon_progression").get<std::string>();
@@ -5196,7 +5351,8 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
         if (fixture.contains("test_motion_effect")) {
             const auto kind=fixture.at("test_motion_effect").get<std::string>();
             if ((kind!="bunny" && kind!="scoop" && kind!="swim" && kind!="slope" && kind!="uphill" && kind!="air" &&
-                 kind!="sand" && kind!="ice" && kind!="hot" && kind!="conveyor") || performanceOnly ||
+                 kind!="sand" && kind!="ice" && kind!="hot" && kind!="conveyor" && kind!="iron-water" &&
+                 kind!="wall-damage") || performanceOnly ||
                 !fixture.value("observe_player_state",false) || (playerHz!=20 && playerHz!=120))
                 throw std::runtime_error("motion/effect fixture requires observed Player20/120 and a known scenario");
         }
@@ -5526,6 +5682,8 @@ extern "C" void NativeSimTest_EndFrame() {
         mechanicWaterTicks += (p->stateFlags1 & PLAYER_STATE1_IN_WATER) != 0;
         mechanicCurrentTicks += (p->stateFlags1 & PLAYER_STATE1_IN_WATER) && p->pushedSpeed != 0;
         mechanicCrawlSteps += (p->stateFlags2 & PLAYER_STATE2_CRAWLING) != 0;
+        if (p->stateFlags2 & PLAYER_STATE2_CRAWLING)
+            mechanicCrawlFarthestZ = std::max(mechanicCrawlFarthestZ, p->actor.world.pos.z);
         mechanicCrawlCameraSteps += GET_ACTIVE_CAM(gPlayState)->setting == CAM_SET_CRAWLSPACE;
         if ((p->stateFlags1 & PLAYER_STATE1_ON_HORSE) && p->rideActor && p->rideActor->id == ACTOR_EN_HORSE) {
             const auto* horse = reinterpret_cast<const EnHorse*>(p->rideActor);
@@ -5846,11 +6004,12 @@ extern "C" void NativeSimTest_EndFrame() {
             if (!fixture.contains("expected_fallback_edge_q") && controlChecks.size()!=expectedControls) Fail("missing intermediate control coverage");
             const bool expectsMovement = std::any_of(controlChecks.begin(), controlChecks.end(),
                 [](const json& check) { return check.at("movement_expected").get<bool>(); });
-            // Market Ruins keeps its prerender pivot on the world camera path.
             const bool marketWorldCamera = redeadGrab.enemy && gPlayState->sceneNum == SCENE_MARKET_RUINS &&
                 GET_ACTIVE_CAM(gPlayState)->setting == CAM_SET_PREREND_PIVOT && PlayerCamera_ProfileRejection(gPlayState);
             if (expectsMovement && (!motionChecks || !movingChecks || !animationChecks || (!marketWorldCamera && !cameraChanges)))
-                Fail("movement/control coverage missing");
+                Fail("movement/control coverage missing: motion=" + std::to_string(motionChecks) +
+                     " moving=" + std::to_string(movingChecks) + " animation=" + std::to_string(animationChecks) +
+                     " camera=" + std::to_string(cameraChanges));
         }
         { std::ofstream file(output/"player-validation.json");
           file<<json{{"status","pass"},{"steps",highSteps},{"poses",poseChecks},{"hidden_world_steps",hiddenWorldSteps},
@@ -5909,7 +6068,7 @@ extern "C" void NativeSimTest_EndFrame() {
                 {"aim_response_checks",aimResponseChecks},
                 {"held_bomb_ticks",mechanicHeldBombSteps},{"held_explosion_ticks",mechanicHeldExplosionSteps},
                 {"damage_ticks",mechanicDamageSteps},{"crawl_ticks",mechanicCrawlSteps},
-                {"crawl_camera_ticks",mechanicCrawlCameraSteps},
+                {"crawl_camera_ticks",mechanicCrawlCameraSteps},{"crawl_farthest_z",mechanicCrawlFarthestZ},
                 {"final_health",gSaveContext.health},{"samples",mechanicSamples},{"spin_events",spinEvents}}.dump(2) << '\n';
             file.close();
             const auto kind = fixture.at("mechanic_case").get<std::string>();
@@ -5938,10 +6097,15 @@ extern "C" void NativeSimTest_EndFrame() {
             if (kind == "held-bomb" && (mechanicHeldBombSteps < 50 || mechanicHeldExplosionSteps == 0 ||
                 mechanicHealth-gSaveContext.health != 8 || mechanicDamageSteps == 0))
                 Fail("held bomb must explode overhead and deliver one health loss with damage reaction");
-            if (kind == "crawl" && (mechanicCrawlSteps == 0 || mechanicCrawlCameraSteps == 0 ||
-                GET_PLAYER(gPlayState)->actor.world.pos.z < 1400 ||
-                GET_PLAYER(gPlayState)->stateFlags2 & PLAYER_STATE2_CRAWLING))
-                Fail("crawl must enter its camera mode, traverse the tunnel, and exit");
+            if (kind == "crawl") {
+                const auto* p = GET_PLAYER(gPlayState);
+                const bool reverse = fixture.value("crawl_return_to_entrance", false);
+                const bool destination = reverse ? mechanicCrawlFarthestZ > 1130.0f && p->actor.world.pos.z < 1060.0f
+                                                 : p->actor.world.pos.z >= 1400.0f;
+                if (mechanicCrawlSteps == 0 || mechanicCrawlCameraSteps == 0 || !destination ||
+                    (p->stateFlags2 & PLAYER_STATE2_CRAWLING))
+                    Fail("crawl must enter its camera mode, move inside the tunnel, and exit at the requested end");
+            }
         }
         { std::ofstream file(output/"assertions.json");file<<assertionResult.dump(2)<<'\n';
           if (!file) Fail("assertion receipt write failed"); }

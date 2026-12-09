@@ -38,6 +38,7 @@ void NativeSimTest_BeginFrame(void);
 void NativeSimTest_WaitFrame(void);
 void NativeSimTest_EndFrame(void);
 void NativeSimTest_Presented(int rendered);
+void NativeSimTest_RiderPresentation(const struct Actor* support, float correction);
 void NativeSimTest_Phase(const char* phase, struct PlayState* play);
 void NativeSimTest_ActorSpawn(struct Actor* actor);
 void NativeSimTest_ActorDestroy(struct Actor* actor);

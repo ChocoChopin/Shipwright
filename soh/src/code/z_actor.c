@@ -1,6 +1,7 @@
 #include "soh/StalfosTemporal.h"
 #include "global.h"
 #include "soh/NativeSimulationTest.h"
+#include "soh/PlayerTemporal.h"
 #include "vt.h"
 
 #include "overlays/actors/ovl_Arms_Hook/z_arms_hook.h"
@@ -1697,7 +1698,10 @@ void Actor_UpdateBgCheckInfo(PlayState* play, Actor* actor, f32 wallCheckHeight,
 
     sp74 = actor->world.pos.y - actor->prevPos.y;
 
-    if ((actor->floorBgId != BGCHECK_SCENE) && (actor->bgCheckFlags & 1)) {
+    if ((actor->floorBgId != BGCHECK_SCENE) && (actor->bgCheckFlags & 1) &&
+        (actor->id != ACTOR_PLAYER || PlayerTemporal_WorldOpportunity((Player*)actor))) {
+        // The support transform advances with the world. Intermediate Player
+        // collision still samples it, but has no second carry to apply.
         func_800433A4(&play->colCtx, actor->floorBgId, actor);
     }
 

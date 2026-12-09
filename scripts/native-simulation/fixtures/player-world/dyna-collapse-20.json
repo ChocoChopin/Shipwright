@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "id": "dyna-collapse-20",
+  "category": "player-world",
+  "description": "Deku Tree: ride the authored shaking platform through its fall and destruction",
+  "rate_hz": 20,
+  "player_hz": 20,
+  "require_player_hz": true,
+  "ticks": 78,
+  "seed": 1314083889,
+  "entrance": 0,
+  "age": 1,
+  "setup_ticks": 230,
+  "initial_player_setup_frame": 220,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "initial_player": {
+    "yaw": 0
+  },
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "test_dyna": "collapse",
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.gameplay_frames",
+      "amount": 78
+    }
+  ],
+  "initial_room": 2
+}

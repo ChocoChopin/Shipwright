@@ -1,5 +1,13 @@
 # Native simulation conversion ledger
 
+## Dynamic supports and surface checks (2026-12-09)
+
+The Player applies the DynaPoly carry at the world opportunity, then uses
+the current geometry on intermediate steps. Presentation samples the support
+transform pair before the world commits it and rebases the rider and stick
+flame during display-list replay. The inventory of interactions and their
+individual evidence is in [SURFACE_CHECKLIST.md](SURFACE_CHECKLIST.md).
+
 ## Surface cadence (2026-12-09)
 
 Sinking floors keep the original 20-Hz depth recurrence and respawn check.

@@ -6,6 +6,7 @@
 #include "PlayerSchedulerCore.hpp"
 #include "NativeSimulationTest.h"
 #include "NativeSimulationPresentation.h"
+#include "frame_interpolation.h"
 #include <libultraship/bridge/consolevariablebridge.h>
 #include <ship/Context.h>
 #include <ship/controller/controldeck/ControlDeck.h>
@@ -64,6 +65,12 @@ struct DynaLanding {
     int32_t fallDistance = 0;
     float distanceXZ = 0.0f;
 } dynaLanding;
+struct DynaSupport {
+    const DynaPolyActor* actor = nullptr;
+    uint64_t world = 0;
+    s32 bgId = BGCHECK_SCENE;
+    ScaleRotPos previous{}, current{};
+} dynaSupport;
 struct HoverReset {
     Identity identity{};
     uint64_t nextTime = 0;
@@ -645,6 +652,29 @@ extern "C" unsigned PlayerTemporal_HighStepQuanta(const Player* player) {
 extern "C" int PlayerTemporal_WorldOpportunity(const Player* player) {
     return PlayerTemporal_HighStepQuanta(player) == 0 || playerStep.startTime.quanta == worldStep.startTime.quanta;
 }
+extern "C" void PlayerTemporal_CaptureDynaSupport(PlayState* play) {
+    dynaSupport = {};
+    if (!highWorld || highPlay != play || !boundPlayer ||
+        !(boundPlayer->actor.bgCheckFlags & BGCHECKFLAG_GROUND)) return;
+    const s32 bgId = boundPlayer->actor.floorBgId;
+    const auto* support = DynaPoly_GetActor(&play->colCtx, bgId);
+    if (!support || !support->actor.draw || !support->transformFlags) return;
+    const auto& collision = play->colCtx.dyna.bgActors[bgId];
+    dynaSupport = {support, worldStep.worldStepId, bgId, collision.prevTransform, collision.curTransform};
+}
+
+extern "C" const DynaPolyActor* PlayerTemporal_RiderSupport(PlayState* play, const Player* player,
+                                                            InterpolatedActorRoot* roots) {
+    if (!dynaSupport.actor || highPlay != play || player != boundPlayer ||
+        dynaSupport.world != worldStep.worldStepId || dynaSupport.bgId != player->actor.floorBgId ||
+        !(player->actor.bgCheckFlags & BGCHECKFLAG_GROUND) ||
+        DynaPoly_GetActor(&play->colCtx, dynaSupport.bgId) != dynaSupport.actor) return nullptr;
+    const auto& p = dynaSupport.previous;
+    const auto& c = dynaSupport.current;
+    *roots = {c.pos, p.pos, c.rot, p.rot, c.scale, p.scale};
+    return dynaSupport.actor;
+}
+
 extern "C" void PlayerTemporal_RecordDynaLanding(PlayState* play, const Player* player) {
     if (!PlayerTemporal_HighStepQuanta(player) || !(player->actor.bgCheckFlags & BGCHECKFLAG_GROUND_TOUCH) ||
         !DynaPoly_IsBgIdBgActor(player->actor.floorBgId)) return;

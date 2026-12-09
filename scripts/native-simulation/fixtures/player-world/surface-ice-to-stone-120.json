@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "id": "surface-ice-to-stone-120",
+  "category": "player-world",
+  "description": "Walk off the authored Ice Cavern ice poly 857 and onto normal floor",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "require_player_hz": true,
+  "ticks": 50,
+  "seed": 1314083889,
+  "entrance": 136,
+  "age": 0,
+  "setup_ticks": 100,
+  "initial_player_setup_frame": 80,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 42
+    },
+    {
+      "time_num": 103,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "player_detail.previous_floor_type",
+      "amount": -5
+    },
+    {
+      "kind": "distance",
+      "field": "player.position",
+      "minimum": 30
+    }
+  ],
+  "initial_player": {
+    "pos": [
+      195.31,
+      1,
+      -318
+    ],
+    "yaw": -32768
+  },
+  "walk_toward_xz": [
+    193,
+    -350
+  ]
+}
