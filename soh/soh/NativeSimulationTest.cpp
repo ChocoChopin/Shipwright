@@ -57,6 +57,9 @@ void EnDekubaba_StunnedVertical(EnDekubaba*, PlayState*);
 #include "overlays/actors/ovl_Boss_Goma/z_boss_goma.h"
 void BossGoma_SetupFloorStunned(BossGoma*);
 #include "overlays/actors/ovl_En_Arrow/z_en_arrow.h"
+#include "overlays/actors/ovl_En_Nutsball/z_en_nutsball.h"
+#include "overlays/actors/ovl_En_Syateki_Itm/z_en_syateki_itm.h"
+void EnSyatekiItm_CheckTargets(EnSyatekiItm*, PlayState*);
 #include "overlays/actors/ovl_Door_Shutter/z_door_shutter.h"
 #include "overlays/actors/ovl_Demo_Kankyo/z_demo_kankyo.h"
 #include "overlays/actors/ovl_Obj_Switch/z_obj_switch.h"
@@ -70,6 +73,7 @@ void func_80862FA8(EnTest*, PlayState*);
 #include "overlays/actors/ovl_Arms_Hook/z_arms_hook.h"
 void ArmsHook_Wait(ArmsHook* hook, PlayState* play);
 void ArmsHook_PullPlayer(ArmsHook* hook);
+void ArmsHook_Shoot(ArmsHook* hook, PlayState* play);
 s32 Player_StartFishing(PlayState* play);
 void Player_ZeroSpeedXZ(Player* player);
 s32 func_8084B3CC(PlayState* play, Player* player);
@@ -438,6 +442,7 @@ Player poseBefore{};
 uint64_t highSteps=0,motionChecks=0,movingChecks=0,animationChecks=0,cameraChanges=0,targetChecks=0;
 uint64_t poseChecks=0,warmChecks=0,sweepChecks=0,noMotionChecks=0,targetWorldUpdates=0;
 uint64_t hiddenWorldSteps = 0;
+uint64_t committedPoseChecks = 0, poseSerialBeforeStep = 0, highObservationGaps = 0;
 json controlChecks=json::array();
 bool Equal(Vec3f a,Vec3f b) { return a.x==b.x && a.y==b.y && a.z==b.z; }
 void DumpFailureDiagnostics() {
@@ -465,14 +470,21 @@ void DumpFailureDiagnostics() {
     } catch (...) { /* Preserve the original diagnostic failure even if disk is full. */ }
 }
 void CheckPose(const char* site, Player* player) {
-    if (!measuring || !PlayerTemporal_Observe().high) return;
+    if (!measuring) return;
+    const auto timing = PlayerTemporal_Observe();
+    if (!timing.high) return;
     auto fail=[&](const char* message) {
         StepObservation current;current.player=*player;current.temporal=PlayerTemporal_Observe();current.worldTick=tick;
         stepRing.Push(current);Fail(message);
     };
     const bool begin=std::strcmp(site,"pose.begin")==0 || std::strcmp(site,"player_step.begin")==0;
     const bool end=std::strcmp(site,"pose.end")==0 || std::strcmp(site,"player_step.end")==0;
-    if (begin) { if (posePending) fail("overlapping authoritative pose");poseBefore=*player;posePending=true; }
+    if (begin) {
+        if (posePending) fail("overlapping authoritative pose");
+        poseSerialBeforeStep = timing.pose;
+        poseBefore = *player;
+        posePending = true;
+    }
     if (!end) return;
     if (!posePending) fail("missing authoritative pose begin");
     ++poseChecks;posePending=false;
@@ -3197,6 +3209,176 @@ void FinishGohmaContact() {
     if (!passed) Fail("one Kokiri Sword swing did not damage Gohma's exposed eye once: " + report.dump());
 }
 
+struct RangedContactCheck {
+    Actor* nut = nullptr;
+    Actor* target = nullptr;
+    int health = 0;
+    int shieldHits = 0, deflections = 0, flightUpdates = 0, latches = 0, returns = 0;
+    uint64_t firstFlightTick = 0, latchTick = 0, returnTick = 0;
+    unsigned highPullSamples = 0;
+    bool reflected = false, incomingShieldHit = false, attached = false;
+    Vec3f heading{}, reflectedPosition{}, firstFlight{}, lastFlight{}, latchPlayer{}, returnPlayer{};
+    float reflectedTravel = 0;
+} rangedContact;
+
+void SetupRangedContact(PlayState* play) {
+    auto& check = rangedContact;
+    if (fixture.value("check_nut_deflection", false)) {
+        const int object = Object_GetIndex(&play->objectCtx, OBJECT_DEKUNUTS);
+        if (object < 0 || !Object_IsLoaded(&play->objectCtx, object))
+            Fail("nut deflection requires the meadow's Deku Scrub object");
+        const auto* p = GET_PLAYER(play);
+        const auto pos = p->actor.world.pos;
+        const s16 yaw = p->actor.shape.rot.y;
+        check.heading = {Math_SinS(yaw), 0.0f, Math_CosS(yaw)};
+        check.nut = Actor_Spawn(&play->actorCtx, play, ACTOR_EN_NUTSBALL,
+            pos.x + 155.0f * check.heading.x, pos.y + 27.0f, pos.z + 155.0f * check.heading.z,
+            0, yaw + 0x8000, 0, 0);
+        if (!check.nut) Fail("could not spawn the normal Deku Scrub projectile");
+        check.health = gSaveContext.health;
+    }
+    if (fixture.contains("hookshot_torch")) {
+        const auto& location = fixture.at("hookshot_torch");
+        Vec3f pos{location.at(0).get<float>(), location.at(1).get<float>(), location.at(2).get<float>()};
+        for (auto* a = play->actorCtx.actorLists[ACTORCAT_PROP].head; a; a = a->next) {
+            if (a->id == ACTOR_OBJ_SYOKUDAI && a->update && Equal(a->home.pos, pos)) {
+                check.target = a;
+                break;
+            }
+        }
+        if (!check.target) Fail("hookshot replay requires the authored torch at its original position");
+    }
+}
+
+void ObserveRangedContact(const char* site, PlayState* play, Actor* actor) {
+    if (!measuring) return;
+    auto& check = rangedContact;
+    const bool before = std::strcmp(site, "actor.update.begin") == 0;
+    if (check.nut && actor == check.nut && actor->id == ACTOR_EN_NUTSBALL) {
+        const auto& collider = reinterpret_cast<const EnNutsball*>(actor)->collider.base;
+        if (before) {
+            const int flags = AT_TYPE_ENEMY | AT_HIT | AT_BOUNCED;
+            check.incomingShieldHit = (collider.atFlags & flags) == flags && collider.at == &GET_PLAYER(play)->actor;
+            check.shieldHits += check.incomingShieldHit;
+        } else if ((collider.atFlags & AT_TYPE_PLAYER) && actor->update) {
+            if (!check.reflected && check.incomingShieldHit) {
+                check.reflected = true;
+                check.reflectedPosition = actor->world.pos;
+                ++check.deflections;
+            }
+            if (check.reflected) {
+                const auto& pos = actor->world.pos;
+                const float distance = (pos.x - check.reflectedPosition.x) * check.heading.x +
+                    (pos.z - check.reflectedPosition.z) * check.heading.z;
+                check.reflectedTravel = std::max(check.reflectedTravel, distance);
+            }
+        }
+    }
+    if (check.target && actor->id == ACTOR_ARMS_HOOK && !before) {
+        const auto* hook = reinterpret_cast<const ArmsHook*>(actor);
+        const auto* p = GET_PLAYER(play);
+        if (hook->actionFunc == ArmsHook_Shoot && hook->timer > 0) {
+            if (!check.flightUpdates) {
+                check.firstFlight = actor->world.pos;
+                check.firstFlightTick = tick + 1;
+            }
+            ++check.flightUpdates;
+            check.lastFlight = actor->world.pos;
+        }
+        if (!check.attached && hook->grabbed == check.target && p->actor.parent == actor) {
+            check.attached = true;
+            ++check.latches;
+            check.latchTick = tick + 1;
+            check.latchPlayer = p->actor.world.pos;
+        }
+        if (check.attached && !p->actor.parent && p->heldActor == actor) {
+            check.attached = false;
+            ++check.returns;
+            check.returnTick = tick + 1;
+            check.returnPlayer = p->actor.world.pos;
+        }
+    }
+}
+
+void FinishRangedContact() {
+    auto& check = rangedContact;
+    if (!check.nut && !check.target) return;
+    const float pullDistance = Math_Vec3f_DistXZ(&check.latchPlayer, &check.returnPlayer);
+    const bool passed = check.nut ?
+        check.shieldHits == 1 && check.deflections == 1 && check.reflectedTravel >= 50.0f && gSaveContext.health == check.health :
+        check.flightUpdates > 1 && check.latches == 1 && check.returns == 1 && pullDistance >= 80.0f &&
+            (fixture.value("player_hz", 20) == 20 || check.highPullSamples > 0);
+    json report = {{"passed", passed}};
+    if (check.nut) {
+        report.update({{"shield_hits", check.shieldHits}, {"deflections", check.deflections},
+                       {"reflected_travel", check.reflectedTravel}, {"health_lost", check.health - gSaveContext.health}});
+    } else {
+        report.update({{"flight_updates", check.flightUpdates}, {"first_flight_tick", check.firstFlightTick},
+                       {"latches", check.latches}, {"latch_tick", check.latchTick}, {"returns", check.returns},
+                       {"return_tick", check.returnTick}, {"pull_distance", pullDistance},
+                       {"high_pull_samples", check.highPullSamples}});
+        if (!passed) report.update({{"first_flight", Vec(check.firstFlight)}, {"last_flight", Vec(check.lastFlight)}});
+    }
+    { std::ofstream file(output / "ranged-contact.json"); file << report.dump(2) << '\n'; }
+    if (!passed) Fail("ranged contact incomplete: " + report.dump());
+}
+
+struct GalleryProgressCheck {
+    const EnSyatekiItm* gallery = nullptr;
+    int startingRupees = 0, activeWorldTicks = 0, roundsSpawned = 0;
+    unsigned highStepsAfterResults = 0;
+    bool targetsWereActive = false, accepted = false, resultsShown = false, closed = false;
+} galleryProgress;
+
+void SetupGalleryProgress(PlayState* play) {
+    if (!fixture.value("check_gallery_rounds", false)) return;
+    for (auto* a = play->actorCtx.actorLists[ACTORCAT_PROP].head; a; a = a->next) {
+        if (a->id == ACTOR_EN_SYATEKI_ITM && a->update) {
+            galleryProgress.gallery = reinterpret_cast<const EnSyatekiItm*>(a);
+            gSaveContext.rupees = galleryProgress.startingRupees = 50;
+            return;
+        }
+    }
+    Fail("gallery replay requires the authored shooting gallery");
+}
+
+void ObserveGalleryProgress(const char* site, PlayState* play, Actor* actor) {
+    auto& check = galleryProgress;
+    if (!measuring || !check.gallery || actor != &check.gallery->actor || std::strcmp(site,"actor.update.end")) return;
+    const auto& gallery = *check.gallery;
+    if (play->shootingGalleryStatus > 0) {
+        check.accepted = true;
+        ++check.activeWorldTicks;
+        const bool haveTargets = gallery.actionFunc == EnSyatekiItm_CheckTargets;
+        if (haveTargets && !check.targetsWereActive) ++check.roundsSpawned;
+        check.targetsWereActive = haveTargets;
+    }
+    if (gallery.signal == ENSYATEKI_END && check.accepted) check.resultsShown = true;
+    if (check.resultsShown && gallery.signal == ENSYATEKI_NONE && Message_GetState(&play->msgCtx) == TEXT_STATE_NONE) {
+        check.closed = true;
+    }
+}
+
+void FinishGalleryProgress() {
+    const auto& check = galleryProgress;
+    if (!check.gallery) return;
+    const int fee = check.startingRupees - gSaveContext.rupees;
+    const bool passed = check.accepted && check.roundsSpawned == 6 && check.resultsShown && check.closed &&
+        fee == 20 && check.gallery->hitCount == 0 &&
+        (fixture.value("player_hz", 20) == 20 || check.highStepsAfterResults > 0);
+    const json report = {{"passed", passed}, {"accepted",check.accepted}, {"rounds",check.roundsSpawned},
+        {"active_world_ticks",check.activeWorldTicks}, {"results",check.resultsShown}, {"closed",check.closed},
+        {"rupees_spent",fee}, {"targets_hit", check.gallery->hitCount}, {"high_steps_after_results", check.highStepsAfterResults}};
+    { std::ofstream file(output / "gallery-progression.json"); file << report.dump(2) << '\n'; }
+    if (!passed) Fail("gallery progression incomplete: " + report.dump());
+}
+
+void ObserveHookshotPull(const char* site) {
+    if (!measuring || !rangedContact.attached || std::strcmp(site, "hookshot.motion.end")) return;
+    const auto clock = PlayerTemporal_Observe();
+    if (clock.high && clock.end - clock.start == 1) ++rangedContact.highPullSamples;
+}
+
 void ObserveBoomerangActor(const char* site, PlayState* play, Actor* actor) {
     if (!measuring || !boomerang.enabled || !actor || actor != boomerang.projectile ||
         std::strcmp(site, "actor.update.end")) return;
@@ -4318,6 +4500,8 @@ void ApplySetup() {
     SetupArrowSwitch(gPlayState);
     SetupCombatItem(gPlayState);
     SetupGohmaContact(gPlayState);
+    SetupRangedContact(gPlayState);
+    SetupGalleryProgress(gPlayState);
     boomerang.enabled = fixture.value("check_boomerang", false);
     SetupShopPurchase(gPlayState);
     if (ledgeTraversal.wallIndex >= 0) ledgeTraversal.initialHealth = gSaveContext.health;
@@ -4556,14 +4740,23 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
     // skeleton branch. The affected world steps commit without a traversal.
     const bool hiddenWorldStep = !intermediate && (!player->actor.draw || (player->stateFlags2 & PLAYER_STATE2_DISABLE_DRAW));
     hiddenWorldSteps += hiddenWorldStep;
+    const unsigned poseAdvances = intermediate ? PlayerTemporal_PresentationPacket() != nullptr : !hiddenWorldStep;
+    if (posePending || poseChecks != committedPoseChecks + !hiddenWorldStep ||
+        (!hiddenWorldStep && t.pose != poseSerialBeforeStep + poseAdvances))
+        Fail("missing or repeated authoritative pose for the committed Player step");
+    committedPoseChecks = poseChecks;
+    if (galleryProgress.closed) ++galleryProgress.highStepsAfterResults;
     Actor* expectedTarget = distantTarget ? distantTarget :
         (fixture.value("bridge_z_target",false) ? bridgeTarget : nullptr);
     if (expectedTarget && t.consumingStep==t.step && (t.pressed&BTN_Z) &&
         (target!=expectedTarget || current.cameraMode!=2 || GET_ACTIVE_CAM(play)->target!=target))
         Fail("friendly target/camera not acquired at next Player boundary");
-    if (havePreviousStep) {
+    // During a world-owned freeze or pause, canonical draws can still publish
+    // poses. Compare per-step deltas only between adjacent high-rate samples.
+    if (havePreviousStep && t.start < previousStep.temporal.end) Fail("Player step observation moved backwards");
+    if (havePreviousStep && t.start > previousStep.temporal.end) ++highObservationGaps;
+    if (havePreviousStep && t.start == previousStep.temporal.end) {
         const auto& a=previousStep.player;const auto& b=*player;
-        const unsigned poseAdvances = intermediate ? PlayerTemporal_PresentationPacket() != nullptr : !hiddenWorldStep;
         if (t.pose!=previousStep.temporal.pose+poseAdvances) Fail("missing or repeated authoritative pose");
         // Traversal can explicitly align to a wall or attach to a parent after
         // free integration. In particular, grabbed Dyna walls use func_8083F524
@@ -4935,6 +5128,7 @@ extern "C" void NativeSimTest_PlayerSample(const char* site, PlayState* play) {
     ObservePlayerStatus(site, play);
     ObserveActionWait(site, play);
     ObserveActionRate(site, play);
+    ObserveHookshotPull(site);
     ObserveRedeadPlayer(site, play);
     ObserveSpellWait(site, play);
     ObserveActionClocks(site, play);
@@ -5032,6 +5226,8 @@ extern "C" void NativeSimTest_PlayerActorSample(const char* site, PlayState* pla
     ObserveArrowSwitchActor(site, play, actor);
     ObserveCombatItem(site, play, actor);
     ObserveGohmaContact(site, actor);
+    ObserveRangedContact(site, play, actor);
+    ObserveGalleryProgress(site, play, actor);
     ObserveBoomerangActor(site, play, actor);
     ObserveNayruProtection(site, play, actor);
     ObserveShopPurchase(site, play, actor);
@@ -6056,6 +6252,8 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishArrowSwitch(gPlayState);
         FinishCombatItem(gPlayState);
         FinishGohmaContact();
+        FinishRangedContact();
+        FinishGalleryProgress();
         FinishBoomerang(gPlayState);
         FinishFaroreReturn();
         FinishShopPurchase(gPlayState);
@@ -6213,6 +6411,7 @@ extern "C" void NativeSimTest_EndFrame() {
         }
         { std::ofstream file(output/"player-validation.json");
           file<<json{{"status","pass"},{"steps",highSteps},{"poses",poseChecks},{"hidden_world_steps",hiddenWorldSteps},
+              {"high_observation_gaps",highObservationGaps},
               {"horizontal_map_checks",motionChecks},
               {"moving_intervals",movingChecks},{"animation_phase_checks",animationChecks},
               {"intermediate_camera_changes",cameraChanges},{"controls",controlChecks},{"held_target_checks",targetChecks},

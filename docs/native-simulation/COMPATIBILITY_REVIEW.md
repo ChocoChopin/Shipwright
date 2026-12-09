@@ -62,8 +62,8 @@ instead of brittle line numbers. Existing evidence is linked from
 | ID | Reviewed area and source owner | Finding / remaining check |
 | --- | --- | --- |
 |21|Sword slashes/combo/thrust: melee window, animation end/marker adapter, pose history|H/E basic/combo/targeted thrust and signs. E hostile-target horizontal slash retains its original recovery interval, with a visual transition back to stance. A Kokiri Sword swing damages Gohma’s exposed eye once at both rates. Check jump/crouch slashes, adult heavy sword and wall bounce.|
-|22|Spin wind-up/release/magic: spin action and charge adapter|H/E adult standing boundaries fixed and accepted. Check quick-spin, moving entry, child charge, low/no magic and interruption; do not infer those from full-charge success.|
-|23|Shield/deflection: `PlayerContact_RegisterShield`, `Player_UpdateShieldCollider`|E geometry/order and real Stalfos held block and immediate release. The release test verifies movement returns without damage. Check projectile reflection and Mirror Shield.|
+|22|Spin wind-up/release/magic: spin action and charge adapter|H/E adult standing boundaries fixed and accepted. A standing child spin releases in the same non-magical window at both rates, at q108 and charge 0.14, with no magic cost. Quick spin, moving entry, low/no magic and interruption remain checks.|
+|23|Shield/deflection: `PlayerContact_RegisterShield`, `Player_UpdateShieldCollider`|E geometry/order and real Stalfos held block and immediate release. The release test verifies movement returns without damage. A genuine Scrub nut deflects from the child’s Deku Shield once, reverses ownership and flies away without damaging Link at either rate. Mirror Shield beams and other projectiles remain checks.|
 |24|Enemy contact/attack damage: `ConsumeWorldSweeps`, world CollisionCheck|E grass/sign/body and one Stalfos encounter, including attack, block, counter and arena replacement. The authored Deku Baba lunge damages Link at both rates. The replay now waits for the dungeon intro to finish. Gohma’s staged eye opening also receives one world-owned sword hit at each rate. Full boss phase transitions, multipart actors and unusual damage types remain open.|
 |25|Small/large knockback and invulnerability: `func_80837C0C`, `8084377C`, common timers|E new small-hit countdown20/120 fixed; body/status timers world-owned. Check actual enemy contact and large knockback separately. Small-hit fixture calls the real public request but is not an enemy encounter.|
 |26|Fire and electric visual status: `Player_UpdateBodyBurn/BodyShock`|E prior status-cadence checks; durations/RNG/damage opportunities remain world-owned. This does **not** validate the electric action below. Check real ignition, water extinguish and equipment loss.|
@@ -77,14 +77,14 @@ instead of brittle line numbers. Existing evidence is linked from
 | ID | Reviewed area and source owner | Finding / remaining check |
 | --- | --- | --- |
 |31|Bow/slingshot/fire/ice/light arrows: aim increment, EnArrow|H/E normal aim/release. E adult bow hits an eye switch at the same world tick with Player20 and Player120, spending one arrow. Fire arrows match at both Player rates. Normal, Fire, Ice and Light arrows at Player120 each spend one arrow and activate the same eye switch on world tick 34. Magic costs are 0/4/4/8. Projectile flight and collision remain at 20 Hz. Canceled shots and enemy-specific elemental reactions remain checks.|
-|32|Hookshot/longshot: `Player_Action_80850AEC`, `ArmsHook_Shoot`|E repaired per-step displacement, pitch and continuous rumble ownership. Real hook actor latch/release20/120 checks pass, pull capped30/5 units. Actual hookable and moving target, longshot range remain checks.|
+|32|Hookshot/longshot: `Player_Action_80850AEC`, `ArmsHook_Shoot`|E repaired per-step displacement, pitch and continuous rumble ownership. Real hook actor latch/release20/120 checks pass, pull capped30/5 units. Ordinary Hookshot input latches onto an authored Fire Temple torch at world tick 33 and returns at tick 38 at both rates. Player120 performs 29 one-quantum pull samples. Longshot passes at Player120 from the same spot. Moving targets and maximum range remain checks.|
 |33|Boomerang: item launch/animation markers, EnBoom actor|E early and timed returns in Kokiri at 20 and 120 Hz. Single spawn on each route. The full flight begins returning on update 20 at both rates and catches Link moving on tick 67/66. Stun/collect, target loss and held presentation remain checks.|
 |34|Hammer/sticks/nuts: shared melee/item handlers, `8084E604`, burning-stick helper|E burning-stick lifetime. The authored Fire Temple rusty switch receives one hammer hit and latches on that world update at either rate. One Deku Nut costs one ammo and stuns the authored Deku Baba for 60 world updates without damage at either rate. Stick contact/break/torch, hammer impact on other objects and nut reactions on other enemies remain checks.|
 |35|Bottles/drinking/catching/releasing: `SwingBottle`, `8084EAC0/EED8/EFC0`|S catch is latched, release uses frame markers, meter healing is world-owned. E water scoop audio now fires once on integer-bucket entry;20/120 real-shoreline C-item checks pass. Check catch window, one inventory update, fairy/bugs/fish/blue-fire and empty-bottle message closure.|
 |36|Pick up/carry/throw/heavy blocks: `80846050/46120/46260/46358/46408/464B0`, post-limb heldActor|E failed/heavy lift20/120 now preserve15/21 world recovery changes; canonical heavy251 hashes exact. E ordinary pickup alignment8/48 elapsed-step checks now pass. Held transforms still need current-pose presentation checks separate from actor world motion. Check pot/cucco/bomb and silver/gold lift handoffs.|
 |37|Bean/trade-item exchange: `ActionHandler_0`, early offer sidecar, `8084279C`|E new real bean20/120 fixture passes one-item consumption, switch and80 world ticks; q61 input acceptedq61. Check one NPC trade and canceled/wrong item; all early actor categories are not thereby qualified.|
 |38|Din/Nayru/Farore spells: `808507F4`|E real C-item casts of all three pass magic, spawn and hold checks at 20/120. Nayru protects for 1,200 world updates at either rate. Farore’s Return consumes the point without charging again. Fast Farore, Dispel/cancel, interruption and Nayru protection through a room change remain checks.|
-|39|Fishing/shooting gallery: `80850C68`, `8084FA54`, world minigame actors|E manual fishing blend now uses Player duration; gallery closing keeps two world increments. Focused20/120 cases pass with controlled owner handoffs. Full cast/reel/catch and NPC minigame progression remain manual checks.|
+|39|Fishing/shooting gallery: `80850C68`, `8084FA54`, world minigame actors|E manual fishing blend now uses Player duration; gallery closing keeps two world increments. Focused clock cases pass at both rates. A normal Market gallery purchase spends 20 rupees, completes six no-shot rounds in 688 active world updates and closes the results at both rates. Player120 resumes after the results freeze. Gallery hits and prizes, and a complete fishing cast/reel/catch, remain checks.|
 |40|Swim/current/dive/Iron Boots: `8084D610/D7C4/D84C/DAB4/DC48`, motion composition|H/E surface/current behavior accepted. E swim entry wait, turnaround braking and surfacing pitch use their owning clocks. Ripple accumulation stays on world cadence across 600 observed extra Player steps. Check dive limits, release/resurface, Iron Boots, underwater ledges/items and carried actors.|
 
 ## Progression, interfaces and variants
@@ -106,16 +106,18 @@ instead of brittle line numbers. Existing evidence is linked from
    explicit real-target/enemy-hit/variant limitations above.
 2. Completed bounded push/pull accumulation repair and real lift support checks
    (20,19). Other platform variants and rendered alignment remain checks.
-3. Completed bounded fishing/gallery manual clocks and carry recovery (39,36); full minigame progression remains a manual check.
+3. Completed bounded fishing and gallery clock checks and carry recovery (39,36).
 4. Completed swim/dedicated slide, mask spring/RNG and bottle event repairs
    (18,40,10,35). Uphill slowdown and ledge yaw are now adapted; analog struggle has matching
    canonical world-score/release checks. The longer slope reaches a real void
    polygon; preserve its different trajectory and original world transition evidence.
 5. Checked Stalfos block/counter, the Deku Baba lunge, Gohma eye contact,
    boomerang return, arrow variants, the rusty hammer switch and Deku Nut stun.
-6. Check live projectile deflection and an authored hookshot target. Then
-   cover the remaining dungeon and minigame progression gaps with one
-   representative case per mechanism. Fix demonstrated defects.
+6. Checked Deku Shield projectile deflection, Hookshot and Longshot on an
+   authored torch, the child’s early spin, and the Market gallery’s paid
+   six-round cycle through results.
+7. Cover actual fishing cast/reel/catch, gallery target hits, moving Hookshot
+   targets and the remaining dungeon progression gaps. Fix demonstrated defects.
 
 For each repair: identify units and producer/consumer/reset, implement narrowly,
 run one20 reference and one120 case when timing is the issue, assert boundaries

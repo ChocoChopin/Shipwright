@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "category": "player-world",
+  "rate_hz": 20,
+  "ticks": 70,
+  "seed": 1314083889,
+  "entrance": 252,
+  "age": 1,
+  "setup_ticks": 120,
+  "initial_player_setup_frame": 102,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "initial_player": {
+    "pos": [
+      -201,
+      0,
+      2183
+    ],
+    "yaw": -32768
+  },
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.gameplay_frames",
+      "amount": 70
+    }
+  ],
+  "player_hz": 120,
+  "require_player_hz": true,
+  "setup_shield": 1,
+  "check_nut_deflection": true,
+  "description": "Deflect a live Deku Scrub nut once with the Deku Shield and take no damage",
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 7,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 8208,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 240,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "id": "meadow-nut-deflection-120"
+}

@@ -2810,3 +2810,64 @@ ran both before and after the observer change. No full successful snapshot or
 trace dumps were generated. Retained evidence occupies about 160 MB including
 test asset copies, and includes all three graceful setup or fixture failures.
 Human gameplay was outside this pass.
+
+### Shield projectiles, Hookshot and child spin (2026-12-09)
+
+The Sacred Forest Meadow replay spawns the normal Deku Scrub projectile in
+front of a child with the Deku Shield. The shield collider bounces the enemy
+projectile once and its world update transfers ownership to the Player.
+The nut travels away and Link keeps his starting health at both rates.
+
+Fire Temple room 15 supplies its original torch stand. Ordinary C-item
+input releases the Hookshot on world tick 28. The unchanged torch collider
+takes contact on tick 33, followed by pull and return on tick 38 at both
+rates. At Player120 the replay records 29 one-quantum pull samples. The
+latched-to-return horizontal displacement is approximately 114.51 units
+at Player20 and 112.50 at Player120. Both satisfy the original pull and
+return outcome. The target is stationary. Neither the latch nor the
+movement is injected. Receipts are in `build/ranged-progression-20261209`.
+
+The child spin replay enters the release at q108 at both rates with charge
+approximately 0.14 and no magic cost. This measures the standing early
+release, without exercising quick spin or zero-magic equipment.
+Receipts are in `build/ranged-variants-20261209`.
+
+Build used `baseline.py build --jobs 4` with MSBuild 17.14.51,
+`libultraship 8209f34b` and `torch 2ab12fe9`. Executable SHA-256
+`1ed0ed1b6a93822c41b060ad1b1fd6f6c0c93f4b854355edf2077a063e2fca0e`.
+Asset identities are in the corpus receipts.
+
+At the same torch, Longshot at Player120 has the same flight, latch, return
+and pull-sample receipts as Hookshot. The two earlier placements nearer the
+wall did not line up the shot and exited gracefully. Their evidence remains in
+`build/ranged-variants-20261209` and `build/ranged-gallery-20261209-adjusted`.
+The passing run is in `build/longshot-torch-20261209`. Longer range is open.
+
+The Market gallery replay pays the normal 20-rupee fee and confirms the
+instructions through regular controller edges. The NPC and target actors own
+all six rounds. The run lets the targets pass and dismisses the normal result.
+Initial schedule failures before completing the run are retained in
+`build/ranged-progression-20261209` and `build/gallery-progression-20261209-corrected`.
+The full Original20 run recorded six rounds, 688 active world updates, zero
+hits, and the exit.
+
+The first full Player120 run raised a replay assertion after its result
+dialogue opened and closed. The results actor kept Link frozen from the last
+high-rate sample at tick 1082 until high-rate work resumed at tick 1185.
+Legacy world poses advanced the serial by 103 across that interval. The
+verifier had compared those samples as consecutive steps. It now brackets
+pose serials on each high-rate step, requires the expected begin/end pair,
+and checks animation and position deltas between adjacent samples. The
+original failure ring is retained in `build/gallery-progression-20261209-full`.
+
+Both final gallery runs complete six rounds in 688 active world updates and
+spend 20 rupees once. Player120 checks 7,488 poses over 7,488 high-rate steps,
+records one observation gap and commits 984 high-rate steps after results.
+The focused Hookshot and ReDead regressions pass with the same verifier.
+Receipts are in `build/gallery-resume-20261209`, executable SHA-256
+`8310315649059d1ddb3609f75147e23ecfd5b670af422149e9918314fd1d96aa`.
+The cleanup manifests remove three redundant successful input streams and
+retain the gallery input log and failure rings. No full successful traces or
+manual playthrough were run. The checks and verifier changes leave runtime
+gameplay code untouched. Scored gallery shots, prizes and fishing progression
+remain open.
