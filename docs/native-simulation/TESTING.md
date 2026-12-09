@@ -2752,3 +2752,61 @@ scene and exited normally. The UHD run requested 2x MSAA and reported a
 a 640x480 source and a 320x240 output. See `build/independent-output-uhd`
 and `build/independent-output-window`. Release executable SHA256
 `b7c4da4b80ca6890786a79214523f9c08629d79630d24acd3d86b3b6b1a2b9b9`.
+
+### Enemy and item contacts (2026-12-09)
+
+Rechecked the authored Deku Baba lunge, Stalfos block release and counter,
+Kokiri Boomerang flight and normal arrow switch at Player120 in
+`build/combat-items-20261209-regression`. The corrected Baba fixture places
+Link after the dungeon introduction ends. The earlier bounded exit 2 for
+scripted Player cutscene admission is in `build/combat-items-20261209-baseline`.
+
+The arrow observer follows the released projectile to a real ObjSwitch actor
+spawned for the replay. Every passing case expends one arrow, detaches at world
+tick 32 and latches on its only eye hit at tick 34. A normal arrow costs zero
+magic, Fire and Ice cost four, and Light costs eight. Fire matches at Player20
+and Player120. Ice and Light were checked at Player120. Receipts are in
+`build/combat-items-20261209-extended`. Enemy-specific elemental effects and
+cancellation were outside this check.
+
+The authored Gohma is staged in her normal floor-stun action. The replay sends
+one ordinary Kokiri Sword input and observes the live eye collider response.
+Gohma loses one HP in one actor update at both rates, at world tick 7 for
+Player20 and tick 5 for Player120. This measures contact during that opening.
+Receipts are in `build/combat-items-20261209-boss-switch`. Full boss
+progression, stun entry and death are open.
+
+The replay uses the authored rusty switch in Fire Temple room 17. Pressing the
+assigned C button to equip the hammer and pressing it again to strike sets
+switch 9 on its one collision update. The latch occurs at world tick 29 for
+Player20 and tick 27 for Player120. The prior replay pressed B after equipping
+and had no hammer contact. That failure remains in
+`build/combat-items-20261209-boss-switch`. Passing runs are in
+`build/combat-items-20261209-hammer-control`.
+
+These checks change the fixture setup and observers. Production gameplay
+logic is unchanged. Build used `baseline.py build --jobs 4` with MSBuild
+17.14.51 and the existing dependency pins `libultraship 8209f34b` and
+`torch 2ab12fe9`. The initial baseline executable SHA-256 is
+`799319f76ed84612aeeb73c5e64cd0eaa235d5aea3033d0237015c33f3798c48`.
+The arrow, Gohma and hammer executable SHA-256 is
+`0b785ef81ed2d37b14431b8c6ed4630f2fbcf1b5555a215085dab5c91a315602`.
+Archive and executable identities are in the corpus receipts.
+The replay runner and storage tests passed 40 tests and 277 subtests.
+
+After giving the debug save a valid Deku Nut capacity, one nut at either
+rate costs one ammo, hits on world tick 10, and stuns the Baba starting at
+tick 14 for 60 world updates without damage. The earlier fixture exercised the
+same contact but clamped the debug inventory to zero because it had no
+capacity upgrade. That graceful failure remains in the extended receipts.
+The corrected Baba lunge check at Player20 also passes. In the paired lunge
+runs Link reaches 152 HP from 224 and the enemy registers nine attack updates
+at each rate. The startup-idle fixture passes. Final receipts are in
+`build/combat-items-20261209-final`, executable SHA-256
+`da96c942bbdedb111e4c1423909315f0f1379c488a3632149a1073b600350dac`.
+
+This pass recorded 18 passing runs across 17 distinct cases. The normal arrow
+ran both before and after the observer change. No full successful snapshot or
+trace dumps were generated. Retained evidence occupies about 160 MB including
+test asset copies, and includes all three graceful setup or fixture failures.
+Human gameplay was outside this pass.

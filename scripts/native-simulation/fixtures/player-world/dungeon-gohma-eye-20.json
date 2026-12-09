@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "id": "dungeon-gohma-eye-20",
+  "category": "player-world",
+  "description": "Strike the exposed eye of the authored Gohma boss with one Kokiri Sword swing",
+  "rate_hz": 20,
+  "player_hz": 20,
+  "require_player_hz": true,
+  "ticks": 60,
+  "seed": 1314083889,
+  "entrance": 1039,
+  "age": 1,
+  "setup_ticks": 115,
+  "initial_player_setup_frame": 94,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "initial_player": {
+    "yaw": 0
+  },
+  "setup_draw_sword": true,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 7,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 16384,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 13,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.gameplay_frames",
+      "amount": 60
+    }
+  ],
+  "check_gohma_eye": true
+}

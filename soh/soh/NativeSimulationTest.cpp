@@ -53,6 +53,9 @@ extern EffectSsInfo sEffectSsInfo;
 #include "overlays/actors/ovl_En_Box/z_en_box.h"
 #include "overlays/actors/ovl_Bg_Ydan_Sp/z_bg_ydan_sp.h"
 #include "overlays/actors/ovl_En_Dekubaba/z_en_dekubaba.h"
+void EnDekubaba_StunnedVertical(EnDekubaba*, PlayState*);
+#include "overlays/actors/ovl_Boss_Goma/z_boss_goma.h"
+void BossGoma_SetupFloorStunned(BossGoma*);
 #include "overlays/actors/ovl_En_Arrow/z_en_arrow.h"
 #include "overlays/actors/ovl_Door_Shutter/z_door_shutter.h"
 #include "overlays/actors/ovl_Demo_Kankyo/z_demo_kankyo.h"
@@ -124,6 +127,9 @@ constexpr int ArrowSwitchFlag = 29;
 struct ArrowSwitchCheck {
     Actor* eye = nullptr;
     int initialAmmo = 0;
+    int arrowType = ARROW_NORMAL;
+    int initialMagic = 0;
+    int magicCost = 0;
     unsigned detachedTick = 0;
     unsigned hitTick = 0;
     unsigned setTick = 0;
@@ -134,6 +140,26 @@ struct ArrowSwitchCheck {
     Vec3f firstMovement{};
     bool haveMovement = false;
 } arrowSwitch;
+struct CombatItemCheck {
+    Actor* receiver = nullptr;
+    int item = ITEM_NONE;
+    int switchFlag = -1;
+    int initialAmmo = 0;
+    int initialHealth = 0;
+    int minimumHealth = 0;
+    unsigned projectiles = 0;
+    unsigned hits = 0;
+    unsigned hitTick = 0;
+    unsigned responseTick = 0;
+    unsigned stunWorldUpdates = 0;
+} combatItem;
+struct GohmaContactCheck {
+    BossGoma* boss = nullptr;
+    int initialHealth = 0;
+    int finalHealth = 0;
+    unsigned firstDamageTick = 0;
+    unsigned damageUpdates = 0;
+} gohmaContact;
 struct BoomerangCheck {
     bool enabled = false;
     Actor* projectile = nullptr;
@@ -2953,9 +2979,24 @@ void FinishPickupSwitch() {
     if (!passed) Fail("pickup/switch route incomplete: " + report.dump());
 }
 
+int ArrowSwitchProjectile(int item) {
+    switch (item) {
+        case ITEM_BOW: return ARROW_NORMAL;
+        case ITEM_ARROW_FIRE: return ARROW_FIRE;
+        case ITEM_ARROW_ICE: return ARROW_ICE;
+        case ITEM_ARROW_LIGHT: return ARROW_LIGHT;
+        default: return -1;
+    }
+}
+
 void SetupArrowSwitch(PlayState* play) {
     if (!fixture.contains("arrow_switch_position")) return;
     if (Flags_GetSwitch(play, ArrowSwitchFlag) || AMMO(ITEM_BOW) < 1) Fail("arrow switch fixture requires an open eye and ammo");
+    auto& check = arrowSwitch;
+    check.arrowType = ArrowSwitchProjectile(fixture.at("setup_aim_item").get<int>());
+    check.magicCost = check.arrowType == ARROW_LIGHT ? 8 : check.arrowType == ARROW_NORMAL ? 0 : 4;
+    check.initialMagic = gSaveContext.magic;
+    if (check.magicCost && check.initialMagic < check.magicCost) Fail("elemental arrow fixture requires magic");
     const auto& pos = fixture.at("arrow_switch_position");
     arrowSwitch.eye = Actor_Spawn(&play->actorCtx, play, ACTOR_OBJ_SWITCH, pos.at(0).get<float>(), pos.at(1).get<float>(),
         pos.at(2).get<float>(), 0, -0x4000, 0, (ArrowSwitchFlag << 8) | OBJSWITCH_TYPE_EYE);
@@ -2975,7 +3016,7 @@ void ObserveArrowSwitchActor(const char* site, PlayState* play, Actor* actor) {
             check.beforeSwitchUpdate = set;
             const auto& collider = eye->tris.col.base;
             if ((collider.acFlags & AC_HIT) && collider.ac && collider.ac->id == ACTOR_EN_ARROW &&
-                collider.ac->params == ARROW_NORMAL) {
+                collider.ac->params == check.arrowType) {
                 if (!check.hitTick) check.hitTick = frame;
                 ++check.hits;
             }
@@ -2986,7 +3027,7 @@ void ObserveArrowSwitchActor(const char* site, PlayState* play, Actor* actor) {
                 check.setTick = frame;
             }
         }
-    } else if (!before && actor->id == ACTOR_EN_ARROW && actor->params == ARROW_NORMAL && !actor->parent) {
+    } else if (!before && actor->id == ACTOR_EN_ARROW && actor->params == check.arrowType && !actor->parent) {
         if (!check.detachedTick) {
             check.detachedTick = frame;
             check.flightStart = actor->world.pos;
@@ -3005,18 +3046,155 @@ void FinishArrowSwitch(PlayState* play) {
         if (actor == check.eye && actor->update) eyeTexture = reinterpret_cast<const ObjSwitch*>(actor)->eyeTexIndex;
     }
     const int ammoUsed = check.initialAmmo - AMMO(ITEM_BOW);
+    const int magicUsed = check.initialMagic - gSaveContext.magic;
     const bool latched = Flags_GetSwitch(play, ArrowSwitchFlag);
     const bool passed = check.detachedTick && check.haveMovement && check.hitTick > check.detachedTick &&
-        check.setTick == check.hitTick && check.hits == 1 && latched && eyeTexture == 3 && ammoUsed == 1 && check.worldUpdates == tick;
+        check.setTick == check.hitTick && check.hits == 1 && latched && eyeTexture == 3 && ammoUsed == 1 &&
+        magicUsed == check.magicCost && check.worldUpdates == tick;
     json report = {{"passed", passed}, {"detached_tick", check.detachedTick}, {"hit_tick", check.hitTick},
         {"set_tick", check.setTick}, {"arrow_hits", check.hits}, {"ammo_used", ammoUsed}, {"eye_texture", eyeTexture},
-        {"latched", latched}, {"world_updates", check.worldUpdates}};
+        {"latched", latched}, {"world_updates", check.worldUpdates}, {"projectile", check.arrowType},
+        {"magic_used", magicUsed}};
     if (!passed) {
         report["flight_start"] = Vec(check.flightStart);
         report["first_movement"] = Vec(check.firstMovement);
     }
     { std::ofstream file(output / "arrow-switch.json"); file << report.dump(2) << '\n'; }
     if (!passed) Fail("arrow switch incomplete: " + report.dump());
+}
+
+void SetupCombatItem(PlayState* play) {
+    if (!fixture.value("check_combat_item", false)) return;
+    auto& check = combatItem;
+    auto* player = GET_PLAYER(play);
+    check.item = fixture.at("setup_aim_item").get<int>();
+    if (check.item == ITEM_NUT) {
+        check.receiver = dungeonProgression.actor;
+        if (!check.receiver || check.receiver->id != ACTOR_EN_DEKUBABA)
+            Fail("nut fixture requires a live authored Deku Baba");
+        // The debug save carries nuts without the matching capacity upgrade.
+        Inventory_ChangeUpgrade(UPG_NUTS, 1);
+        INV_CONTENT(ITEM_NUT) = ITEM_NUT;
+        AMMO(ITEM_NUT) = 5;
+        check.initialAmmo = AMMO(ITEM_NUT);
+        check.initialHealth = check.minimumHealth = check.receiver->colChkInfo.health;
+    } else {
+        for (auto* actor = play->actorCtx.actorLists[ACTORCAT_SWITCH].head; actor; actor = actor->next) {
+            if (actor->id == ACTOR_OBJ_SWITCH && (actor->params & 7) == OBJSWITCH_TYPE_FLOOR_RUSTY &&
+                actor->update && Math_Vec3f_DistXYZ(&actor->world.pos, &player->actor.world.pos) < 90.0f) {
+                check.receiver = actor;
+                check.switchFlag = (actor->params >> 8) & 0x3F;
+                break;
+            }
+        }
+        if (!check.receiver || Flags_GetSwitch(play, check.switchFlag))
+            Fail("hammer fixture requires an unpressed authored rusty floor switch");
+    }
+}
+
+void ObserveCombatItem(const char* site, PlayState* play, Actor* actor) {
+    auto& check = combatItem;
+    if (!measuring || !check.receiver || actor != check.receiver) return;
+    const auto frame = static_cast<unsigned>(tick + 1);
+    const bool before = std::strcmp(site, "actor.update.begin") == 0;
+    if (check.item == ITEM_NUT) {
+        const auto* baba = reinterpret_cast<const EnDekubaba*>(actor);
+        const auto& collider = baba->collider.base;
+        if (before && (collider.acFlags & AC_HIT) && collider.ac && collider.ac->id == ACTOR_EN_M_FIRE1) {
+            if (!check.hitTick) check.hitTick = frame;
+            ++check.hits;
+        } else if (!before) {
+            check.minimumHealth = std::min(check.minimumHealth, static_cast<int>(actor->colChkInfo.health));
+            if (baba->actionFunc == EnDekubaba_StunnedVertical) {
+                if (!check.responseTick) check.responseTick = frame;
+                ++check.stunWorldUpdates;
+            }
+        }
+    } else {
+        const auto& collider = reinterpret_cast<const ObjSwitch*>(actor)->tris.col.base;
+        if (before && (collider.acFlags & AC_HIT) && collider.ac == &GET_PLAYER(play)->actor) {
+            if (!check.hitTick) check.hitTick = frame;
+            ++check.hits;
+        } else if (!before && !check.responseTick && Flags_GetSwitch(play, check.switchFlag)) {
+            check.responseTick = frame;
+        }
+    }
+}
+
+void FinishCombatItem(PlayState* play) {
+    const auto& check = combatItem;
+    if (!check.receiver) return;
+    const bool nut = check.item == ITEM_NUT;
+    const int spent = nut ? check.initialAmmo - AMMO(ITEM_NUT) : 0;
+    const bool passed = check.hitTick && check.responseTick >= check.hitTick &&
+        (nut ? spent == 1 && check.projectiles == 1 && check.minimumHealth == check.initialHealth &&
+               check.stunWorldUpdates >= 35 :
+               check.responseTick == check.hitTick && Flags_GetSwitch(play, check.switchFlag));
+    const json report = {{"passed", passed}, {"item", check.item}, {"projectiles", check.projectiles},
+        {"hits", check.hits}, {"hit_tick", check.hitTick}, {"response_tick", check.responseTick},
+        {"stun_world_updates", check.stunWorldUpdates}, {"ammo_used", spent},
+        {"health_lost", check.initialHealth - check.minimumHealth}, {"switch_flag", check.switchFlag}};
+    { std::ofstream file(output / "combat-item.json"); file << report.dump(2) << '\n'; }
+    if (!passed) Fail("item interaction incomplete: " + report.dump());
+}
+
+void PlaceGohmaOnFloor(PlayState* play) {
+    for (auto* actor = play->actorCtx.actorLists[ACTORCAT_BOSS].head; actor; actor = actor->next) {
+        if (actor->id != ACTOR_BOSS_GOMA || !actor->update) continue;
+        auto* boss = reinterpret_cast<BossGoma*>(actor);
+        // Stage a normal sword opening. The boss's actual eye collider,
+        // hit filter, health and damaged animation run during the replay.
+        actor->world.pos.y = -640.0f;
+        actor->world.rot = actor->shape.rot = {};
+        boss->disableGameplayLogic = false;
+        boss->framesUntilNextAction = 90;
+        BossGoma_SetupFloorStunned(boss);
+        gohmaContact.boss = boss;
+        return;
+    }
+    Fail("Gohma fixture requires the authored boss actor");
+}
+
+void SetupGohmaContact(PlayState* play) {
+    auto& check = gohmaContact;
+    if (!check.boss) return;
+    auto* player = GET_PLAYER(play);
+    auto& actor = player->actor;
+    const auto& eye = check.boss->collider.elements[0].dim.worldSphere.center;
+    Vec3f probe{float(eye.x), float(eye.y) + 45.0f, float(eye.z) + 39.0f};
+    CollisionPoly* floor = nullptr;
+    s32 bgId = BGCHECK_SCENE;
+    const float y = BgCheck_EntityRaycastFloor5(play, &play->colCtx, &floor, &bgId, &actor, &probe);
+    if (!floor || bgId != BGCHECK_SCENE || std::abs(y + 640.0f) > 15.0f)
+        Fail("Gohma fixture could not reach the eye from the authored arena floor");
+    actor.world.pos = actor.prevPos = actor.home.pos = {probe.x, y, probe.z};
+    player->yaw = actor.shape.rot.y = actor.world.rot.y = -0x8000;
+    actor.velocity = {};
+    player->linearVelocity = actor.speedXZ = 0;
+    Camera_InitPlayerSettings(GET_ACTIVE_CAM(play), player);
+    check.initialHealth = check.finalHealth = check.boss->actor.colChkInfo.health;
+}
+
+void ObserveGohmaContact(const char* site, Actor* actor) {
+    auto& check = gohmaContact;
+    if (!measuring || !check.boss || actor != &check.boss->actor || std::strcmp(site, "actor.update.end")) return;
+    const int health = actor->colChkInfo.health;
+    if (health < check.finalHealth) {
+        if (!check.firstDamageTick) check.firstDamageTick = static_cast<unsigned>(tick + 1);
+        ++check.damageUpdates;
+    }
+    check.finalHealth = health;
+}
+
+void FinishGohmaContact() {
+    const auto& check = gohmaContact;
+    if (!check.boss) return;
+    const int damage = check.initialHealth - check.finalHealth;
+    const bool passed = damage == 1 && check.damageUpdates == 1 && check.firstDamageTick;
+    const json report = {{"passed", passed}, {"damage", damage}, {"damage_updates", check.damageUpdates},
+                         {"first_damage_tick", check.firstDamageTick}};
+    { std::ofstream file(output / "gohma-eye-contact.json"); file << report.dump(2) << '\n'; }
+    if (!passed) Fail("one Kokiri Sword swing did not damage Gohma's exposed eye once: " + report.dump());
 }
 
 void ObserveBoomerangActor(const char* site, PlayState* play, Actor* actor) {
@@ -4106,7 +4284,9 @@ void ApplyInitialPlayer() {
     }
     if (fixture.value("align_camera", false)) Camera_InitPlayerSettings(GET_ACTIVE_CAM(gPlayState), player);
     const auto progression = fixture.value("test_dungeon_progression", std::string());
-    if (progression == "baba-damage") {
+    if (fixture.value("check_gohma_eye", false)) PlaceGohmaOnFloor(gPlayState);
+    if (progression == "baba-damage" ||
+        (fixture.value("check_combat_item", false) && fixture.value("setup_aim_item", -1) == ITEM_NUT)) {
         auto* play = gPlayState;
         float nearest = std::numeric_limits<float>::max();
         for (auto* actor = play->actorCtx.actorLists[ACTORCAT_ENEMY].head; actor; actor = actor->next) {
@@ -4136,6 +4316,8 @@ void ApplySetup() {
     SetupDungeonProgression(gPlayState);
     SetupPickupSwitch(gPlayState);
     SetupArrowSwitch(gPlayState);
+    SetupCombatItem(gPlayState);
+    SetupGohmaContact(gPlayState);
     boomerang.enabled = fixture.value("check_boomerang", false);
     SetupShopPurchase(gPlayState);
     if (ledgeTraversal.wallIndex >= 0) ledgeTraversal.initialHealth = gSaveContext.health;
@@ -4848,6 +5030,8 @@ extern "C" void NativeSimTest_PlayerSample(const char* site, PlayState* play) {
 extern "C" void NativeSimTest_PlayerActorSample(const char* site, PlayState* play, Actor* actor) {
     ObserveDyna(site,play,actor);
     ObserveArrowSwitchActor(site, play, actor);
+    ObserveCombatItem(site, play, actor);
+    ObserveGohmaContact(site, actor);
     ObserveBoomerangActor(site, play, actor);
     ObserveNayruProtection(site, play, actor);
     ObserveShopPurchase(site, play, actor);
@@ -5016,6 +5200,8 @@ extern "C" void NativeSimTest_ActorSpawn(Actor* actor) {
     PlayerTemporal_ActorCreated(actor);
     if (!enabled) return;
     actorIds[actor] = ++spawnOrdinal;
+    if (measuring && combatItem.item == ITEM_NUT && actor->id == ACTOR_EN_ARROW && actor->params == ARROW_NUT)
+        ++combatItem.projectiles;
     if (measuring && boomerang.enabled && actor->id == ACTOR_EN_BOOM) {
         if (++boomerang.spawns != 1) Fail("one boomerang input spawned multiple projectiles");
         boomerang.projectile = actor;
@@ -5403,8 +5589,20 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
                     std::abs(coord.get<double>()) <= 32767; }) ||
                 performanceOnly || !fixture.value("settle_initial_player", false) ||
                 fixture.value("entrance", -1) != ENTR_DODONGOS_CAVERN_ENTRANCE || fixture.value("age", 1) != 0 ||
-                fixture.value("setup_aim_item", -1) != ITEM_BOW || (playerHz != 20 && playerHz != 120))
-                throw std::runtime_error("arrow switch fixture requires an eye position and settled adult bow at Player20 or120");
+                ArrowSwitchProjectile(fixture.value("setup_aim_item", -1)) < 0 || (playerHz != 20 && playerHz != 120))
+                throw std::runtime_error("arrow switch fixture requires an eye position and a settled adult bow profile at Player20 or120");
+        }
+        if (fixture.value("check_combat_item", false)) {
+            const auto item = fixture.value("setup_aim_item", -1);
+            if ((item != ITEM_NUT && item != ITEM_HAMMER) || !fixture.contains("initial_player") ||
+                !fixture.value("settle_initial_player", false) || performanceOnly || (playerHz != 20 && playerHz != 120))
+                throw std::runtime_error("combat item fixture requires a settled Deku Nut or Hammer profile at Player20 or120");
+        }
+        if (fixture.value("check_gohma_eye", false)) {
+            if (fixture.value("entrance", -1) != ENTR_DEKU_TREE_BOSS_ENTRANCE || fixture.value("age", 0) != 1 ||
+                !fixture.value("setup_draw_sword", false) || !fixture.contains("initial_player") ||
+                !fixture.value("settle_initial_player", false) || performanceOnly || (playerHz != 20 && playerHz != 120))
+                throw std::runtime_error("Gohma eye fixture requires settled Child Link with a drawn sword at Player20 or120");
         }
         if (fixture.value("check_shop_purchase", false) &&
             (performanceOnly || !fixture.value("settle_initial_player", false) || (playerHz != 20 && playerHz != 120) ||
@@ -5856,6 +6054,8 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishDungeonProgression(gPlayState);
         FinishPickupSwitch();
         FinishArrowSwitch(gPlayState);
+        FinishCombatItem(gPlayState);
+        FinishGohmaContact();
         FinishBoomerang(gPlayState);
         FinishFaroreReturn();
         FinishShopPurchase(gPlayState);
