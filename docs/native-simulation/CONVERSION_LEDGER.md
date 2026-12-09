@@ -1,5 +1,13 @@
 # Native simulation conversion ledger
 
+## Surface cadence (2026-12-09)
+
+Sinking floors keep the original 20-Hz depth recurrence and respawn check.
+Water particles, waist-motion sampling for ripples, the looping slip sound and
+hot-floor death flames use world opportunities. Player steps still resolve
+collisions, ice friction and conveyor motion at the selected Player rate.
+See [TESTING.md](TESTING.md).
+
 ## Settled C-Up camera (2026-12-03)
 
 At 60/120 Hz, the settled C-Up view can consume the current Player focus

@@ -455,6 +455,16 @@ scaled by stepQuanta/6. Stroke phase and input targets are not scaled again.
 Canonical20 retains the original arithmetic. World water/collision production
 remains20; no global actor timing or render queue changes belong to this fix.
 
+Sinking floors (floor types 4, 7 and 12) accumulate depth once per world
+opportunity. The same legacy depth recurrence drives the gravity adjustment,
+speed cap and late respawn threshold. Player steps reuse the current depth for
+gravity, and leaving the material clears it at the next collision sample. The
+world respawn check still reads the depth before the update at that slot.
+Shallow-water ripple accumulation, its prior-waist sample, bubbles and their
+random draws use world opportunities. Grounded ice and Hover Boots still
+change speed and direction at Player cadence. Their looping slip sound and
+flame timer draws on the hot-floor death action use world cadence.
+
 ## Letterbox presentation and crawl camera cuts
 
 `ShrinkWindow_Update` still approaches the target once per world update using

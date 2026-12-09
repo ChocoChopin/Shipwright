@@ -1086,7 +1086,21 @@ struct MotionEffectChecks {
     uint64_t voidSurfaces = 0, voidTick = 0;
     float voidGap = 0;
     int voidPoly = -1;
+    int materialPoly = -1;
+    float depth = 0, drift = 0, ripple = 0, pushSpeed = 0;
+    int startingHealth = 0;
+    uint64_t materialSamples = 0, waterHolds = 0;
+    bool icePrimed = false;
 } motionEffectChecks;
+
+bool MatchesTestSurface(PlayState* play, CollisionPoly* poly, int bgId, const std::string& kind) {
+    const auto type = SurfaceType_GetFloorType(&play->colCtx, poly, bgId);
+    if (kind == "sand") return type == 4 || type == 7 || type == 12;
+    if (kind == "ice") return type == 5;
+    if (kind == "hot") return type == 2 || type == 3;
+    return kind == "conveyor" && SurfaceType_IsConveyor(&play->colCtx, poly, bgId) &&
+        SurfaceType_GetConveyorSpeed(&play->colCtx, poly, bgId) > 0;
+}
 
 void SetupMotionEffects() {
     auto& c = motionEffectChecks; c = {};
@@ -1113,6 +1127,46 @@ void SetupMotionEffects() {
         p->actor.shape.rot.y=0; p->yaw=0x2000; p->linearVelocity=6.0f;
         p->actor.velocity={Math_SinS(p->yaw)*6.0f,0,Math_CosS(p->yaw)*6.0f};
         Camera_InitPlayerSettings(GET_ACTIVE_CAM(play),p);
+    } else if (c.kind == "sand" || c.kind == "ice" || c.kind == "hot" || c.kind == "conveyor") {
+        auto* header = play->colCtx.colHeader;
+        const auto floorType = fixture.value("test_floor_type", -1);
+        float largestArea = 0;
+        Vec3f position{};
+        for (int i = 0; i < header->numPolygons; ++i) {
+            auto* poly = &header->polyList[i];
+            if (COLPOLY_GET_NORMAL(poly->normal.y) < 0.98f || !MatchesTestSurface(play, poly, BGCHECK_SCENE, c.kind) ||
+                (floorType >= 0 && SurfaceType_GetFloorType(&play->colCtx, poly, BGCHECK_SCENE) != unsigned(floorType)) ||
+                SurfaceType_GetSceneExitIndex(&play->colCtx, poly, BGCHECK_SCENE) ||
+                func_80041EA4(&play->colCtx, poly, BGCHECK_SCENE) == FLOOR_PROPERTY_12) continue;
+            Vec3f v[3];
+            CollisionPoly_GetVerticesByBgId(poly, BGCHECK_SCENE, &play->colCtx, v);
+            const float area = std::abs((v[1].x-v[0].x)*(v[2].z-v[0].z) - (v[2].x-v[0].x)*(v[1].z-v[0].z));
+            if (area <= largestArea) continue;
+            Vec3f probe{(v[0].x+v[1].x+v[2].x)/3, (v[0].y+v[1].y+v[2].y)/3 + 40.0f,
+                        (v[0].z+v[1].z+v[2].z)/3};
+            CollisionPoly* floor = nullptr;
+            s32 bgId;
+            const float y = BgCheck_EntityRaycastFloor5(play, &play->colCtx, &floor, &bgId, &p->actor, &probe);
+            if (floor != poly || bgId != BGCHECK_SCENE) continue;
+            largestArea = area;
+            position = {probe.x, y, probe.z};
+            c.materialPoly = i;
+        }
+        if (c.materialPoly < 0) Fail("scene has no suitable authored " + c.kind + " floor");
+        func_8083C0E8(p, play);
+        p->actor.world.pos = p->actor.prevPos = p->actor.home.pos = position;
+        p->actor.floorPoly = &header->polyList[c.materialPoly];
+        p->actor.floorBgId = BGCHECK_SCENE;
+        p->actor.floorHeight = position.y;
+        p->actor.bgCheckFlags |= BGCHECKFLAG_GROUND;
+        p->prevFloorType = SurfaceType_GetFloorType(&play->colCtx, p->actor.floorPoly, BGCHECK_SCENE);
+        p->linearVelocity = 0;
+        p->actor.speedXZ = 0;
+        p->actor.velocity = {};
+        p->unk_6C4 = 0;
+        p->pushedSpeed = 0;
+        c.startingHealth = gSaveContext.health;
+        Camera_InitPlayerSettings(GET_ACTIVE_CAM(play), p);
     } else if (c.kind == "slope" || c.kind == "uphill") {
         if (play->transitionTrigger != TRANS_TRIGGER_OFF) Fail("slope setup began during a scene transition");
         auto* header = play->colCtx.colHeader;
@@ -1191,12 +1245,53 @@ void ObserveMotionEffects(const char* site, PlayState* play) {
         require(!c.open,"unpaired begin"); c.open=true; c.world=!std::strcmp(site,"actor.update.begin");
         c.action=action; c.timer=p->av2.actionVar2; c.divePhase=p->av1.actionVar1; c.tilt=p->unk_6C2;
         c.speed=p->linearVelocity; c.rng=streams["gameplay"].calls; c.bunny=p->currentMask==PLAYER_MASK_BUNNY;
+        c.depth=p->unk_6C4; c.drift=p->actor.speedXZ; c.ripple=p->unk_854; c.pushSpeed=p->pushedSpeed;
         c.yaw=p->yaw; c.targetYaw=p->actor.shape.rot.y; c.grounded=p->actor.bgCheckFlags&BGCHECKFLAG_GROUND;
         c.slope=p->actor.floorPoly && SurfaceType_GetFloorEffect(&play->colCtx,p->actor.floorPoly,p->actor.floorBgId)==FLOOR_EFFECT_1;
         return;
     }
     require(c.open,"unpaired end"); c.open=false;
     const auto time=PlayerTemporal_Observe(); const float duration=time.high ? (time.end-time.start)/6.0f : 1.0f;
+    if (c.kind == "swim" && !c.world && (p->actor.bgCheckFlags & BGCHECKFLAG_WATER)) {
+        require(p->unk_854 == c.ripple, "ripple accumulation escaped world cadence");
+        ++c.waterHolds;
+    }
+    if (c.materialPoly >= 0 && p->actor.floorPoly && (p->actor.bgCheckFlags & BGCHECKFLAG_GROUND) &&
+        MatchesTestSurface(play, p->actor.floorPoly, p->actor.floorBgId, c.kind)) {
+        if (c.kind == "sand") {
+            if (!c.world) {
+                require(p->unk_6C4 == c.depth, "sinking depth advanced between world ticks");
+                ++c.held;
+            } else {
+                const bool shallow = SurfaceType_GetFloorType(&play->colCtx, p->actor.floorPoly, p->actor.floorBgId) == 4;
+                const float expected = c.depth + std::clamp(((shallow ? 1300.0f : 20000.0f) - c.depth) * 0.02f,
+                                                            0.0f, 300.0f);
+                require(std::abs(p->unk_6C4 - expected) < 0.001f, "stationary sinking missed its authored step");
+                ++c.materialSamples;
+            }
+        } else if (c.kind == "ice") {
+            if (!c.icePrimed) {
+                // Seed a release from motion once the game has sampled the ice.
+                p->actor.speedXZ = 4.0f;
+                p->actor.world.rot.y = p->yaw;
+                c.icePrimed = true;
+            } else if (c.drift > 0.0f) {
+                require(std::abs(p->actor.speedXZ - std::max(0.0f, c.drift - 0.35f * duration)) < 0.0001f,
+                        "ice braking ignored elapsed duration");
+                ++c.materialSamples;
+            }
+        } else if (c.kind == "conveyor" && p->pushedSpeed > 0.0f) {
+            constexpr float speeds[] = {0.5f, 1.0f, 3.0f};
+            const auto speed = SurfaceType_GetConveyorSpeed(&play->colCtx, p->actor.floorPoly, p->actor.floorBgId);
+            require(speed <= std::size(speeds), "invalid conveyor grade");
+            const float target = speeds[speed - 1];
+            require(std::abs(p->pushedSpeed - std::min(target, c.pushSpeed + target * 0.1f * duration)) < 0.0001f,
+                    "conveyor acceleration ignored elapsed duration");
+            ++c.materialSamples;
+        } else if (c.kind == "hot") {
+            ++c.materialSamples;
+        }
+    }
     if((c.kind=="slope" || c.kind=="air") && c.action=="Player_Action_8084411C" && action==c.action && !c.grounded) {
         // Neutral input in this real slope-to-fall fixture: ordinary air control
         // brakes toward zero and turns toward the held shape yaw. The initial
@@ -1246,10 +1341,14 @@ void FinishMotionEffects() {
     const auto& finalPosition=GET_PLAYER(gPlayState)->actor.world.pos;
     // This checks the force operation, not sustained ascent: this steep real
     // face legitimately changes to sliding after the initial uphill approach.
-    const bool pass=!c.open && !c.pushOpen && (c.kind=="uphill" ? c.pushSamples>0 :
+    const bool materialPassed = c.materialSamples >= 5 &&
+        (c.kind != "sand" || fixture.value("player_hz", 20) == 20 || c.held >= 5) &&
+        (c.kind != "hot" || gSaveContext.health < c.startingHealth);
+    const bool pass=!c.open && !c.pushOpen && (c.materialPoly >= 0 ? materialPassed : c.kind=="uphill" ? c.pushSamples>0 :
         c.kind=="bunny" ? c.worlds>=25 : c.kind=="scoop" ? c.scoopSounds==1 :
         c.kind=="air" ? c.airSamples>=10 && (GET_PLAYER(gPlayState)->actor.bgCheckFlags&BGCHECKFLAG_GROUND) :
-        c.kind=="slope" ? c.slides>=10 && c.airSamples>=5 : c.swimWait==20 && c.turns>0 && c.rises>0);
+        c.kind=="slope" ? c.slides>=10 && c.airSamples>=5 : c.swimWait==20 && c.turns>0 && c.rises>0 &&
+        (fixture.value("player_hz", 20) == 20 || c.waterHolds > 0));
     json report={{"status",pass?"pass":"fail"},{"kind",c.kind},{"worlds",c.worlds},{"intermediate_holds",c.held},
         {"scoop_sounds",c.scoopSounds},{"swim_wait",c.swimWait},{"turn_samples",c.turns},{"rise_samples",c.rises},
         {"slope_samples",c.slides},{"max_slope_speed_change",c.maxSlideChange},{"uphill_samples",c.pushSamples},
@@ -1257,6 +1356,12 @@ void FinishMotionEffects() {
         {"final_position",{finalPosition.x,finalPosition.y,finalPosition.z}},
         {"final_action",NativeSimTest_PlayerActionName(GET_PLAYER(gPlayState))},
         {"void_surfaces",c.voidSurfaces},{"void_tick",c.voidTick},{"void_polygon",c.voidPoly},{"void_gap",c.voidGap}};
+    if (c.materialPoly >= 0) {
+        const auto* p = GET_PLAYER(gPlayState);
+        report["material"] = {{"polygon", c.materialPoly}, {"samples", c.materialSamples}, {"sink_depth", p->unk_6C4},
+                              {"push_speed", p->pushedSpeed}, {"health_lost", c.startingHealth - gSaveContext.health}};
+    }
+    if (c.kind == "swim") report["intermediate_water_holds"] = c.waterHolds;
     {std::ofstream f(output/"motion-effect.json");f<<report.dump(2)<<'\n';}
     if(!pass) Fail("motion/effect coverage incomplete: "+report.dump());
 }
@@ -5090,7 +5195,8 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
         }
         if (fixture.contains("test_motion_effect")) {
             const auto kind=fixture.at("test_motion_effect").get<std::string>();
-            if ((kind!="bunny" && kind!="scoop" && kind!="swim" && kind!="slope" && kind!="uphill" && kind!="air") || performanceOnly ||
+            if ((kind!="bunny" && kind!="scoop" && kind!="swim" && kind!="slope" && kind!="uphill" && kind!="air" &&
+                 kind!="sand" && kind!="ice" && kind!="hot" && kind!="conveyor") || performanceOnly ||
                 !fixture.value("observe_player_state",false) || (playerHz!=20 && playerHz!=120))
                 throw std::runtime_error("motion/effect fixture requires observed Player20/120 and a known scenario");
         }

@@ -1,5 +1,44 @@
 # Deterministic simulation testing contract and design
 
+## Player surface cadence (2026-12-09)
+
+Base `21967cd89` with unchanged dependencies and assets. Final Release SHA256
+`d17ed9d23f18601a58ce21396aff1a8c27494864afe1d59670ad9417e871dc56`. The compact receipts
+live under `build/surface-audit-20261209-*`. The initial Player120 audit passed
+eight cases covering steep sliding, slope voids, swimming and water entry,
+Kokiri ladder, Kakariko ledge, Fire Temple lift and push/pull coupling.
+
+- Stationary Desert Colossus sand reached the same depth at Player20 and
+  Player120 after 15 world updates. The Player120 depth held across 75
+  intervening steps. Haunted Wasteland quicksand reached depth 3000 after ten
+  world steps and held across 50 intervening Player steps.
+- On authored geometry, the Ice Cavern release from a moving state exercised
+  69 braking steps. The Jabu-Jabu conveyor exercised 84 push-speed checks.
+  Fire Temple lava inflicted damage at Player120.
+- The swim replay checked 600 intervening steps for unchanged ripple
+  accumulation and still completed entry, reversal and surfacing.
+  Fatal-flame RNG was reviewed at the source call site.
+- The Deku Tree web fixture broke the authored floor web and Link fell
+  through to the lower floor at Player120. The scenario launcher and replay
+  tooling passed 44 Python tests.
+- On the final build, the lift repeated the original 272-unit rise and zero
+  support drift over 384 grounded samples. The compact whole-state comparison
+  diverged at tick 1. Substituting the prior substep waist sample for the new
+  world-tick ripple sample reproduced the reference hash exactly at that first
+  divergence. The reference and the original mismatch are retained.
+
+Retained setup failures cover the initial Desert Colossus intro, initial
+ice speed being replaced before the first floor sample, and an attempted
+standalone downward-look fixture. The authored downward-look floors are
+exit triggers, so the exit-camera path was kept as authored. No goldens were
+replaced. Rotating and falling platform presentation, sustained sinking with
+alternate boots and visual contact transitions still require playtesting.
+The scenario launcher includes a direct Haunted Wasteland quicksand start.
+Normal startup initialized the title scene and closed cleanly in the
+22-second smoke test. The initial ten-second window ended during startup.
+The quicksand launcher prepared successfully with the final executable.
+No native crash or interactive playtest occurred.
+
 ## First-person look and shutter look-back (2026-12-03)
 
 The Player120 `c-up-look-120` replay verifies the prepared camera responds

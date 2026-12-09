@@ -7046,7 +7046,7 @@ void func_8083D53C(PlayState* play, Player* this) {
     }
 }
 
-void func_8083D6EC(PlayState* play, Player* this) {
+static void Player_UpdateSurfaceMotionAndWaterEffects(PlayState* play, Player* this, s32 worldOpportunity) {
     Vec3f ripplePos;
     f32 temp1;
     f32 temp2;
@@ -7057,46 +7057,51 @@ void func_8083D6EC(PlayState* play, Player* this) {
     this->actor.gravity = REG(68) / 100.0f;
 
     if (func_8083816C(sFloorType)) {
-        temp1 = fabsf(this->linearVelocity) * 20.0f;
-        temp3 = 0.0f;
+        // Sink depth drives the world-tick respawn check. Apply the original
+        // recurrence once per world opportunity and reuse the depth for gravity.
+        if (worldOpportunity) {
+            temp1 = fabsf(this->linearVelocity) * 20.0f;
+            temp3 = 0.0f;
 
-        if (sFloorType == 4) {
-            if (this->unk_6C4 > 1300.0f) {
-                temp2 = this->unk_6C4;
+            if (sFloorType == 4) {
+                if (this->unk_6C4 > 1300.0f) {
+                    temp2 = this->unk_6C4;
+                } else {
+                    temp2 = 1300.0f;
+                }
+                if (this->currentBoots == PLAYER_BOOTS_HOVER) {
+                    temp1 += temp1;
+                } else if (this->currentBoots == PLAYER_BOOTS_IRON) {
+                    temp1 *= 0.3f;
+                }
             } else {
-                temp2 = 1300.0f;
+                temp2 = 20000.0f;
+                if (this->currentBoots != PLAYER_BOOTS_HOVER) {
+                    temp1 += temp1;
+                } else if ((sFloorType == 7) || (this->currentBoots == PLAYER_BOOTS_IRON)) {
+                    temp1 = 0;
+                }
             }
-            if (this->currentBoots == PLAYER_BOOTS_HOVER) {
-                temp1 += temp1;
-            } else if (this->currentBoots == PLAYER_BOOTS_IRON) {
-                temp1 *= 0.3f;
-            }
-        } else {
-            temp2 = 20000.0f;
+
             if (this->currentBoots != PLAYER_BOOTS_HOVER) {
-                temp1 += temp1;
-            } else if ((sFloorType == 7) || (this->currentBoots == PLAYER_BOOTS_IRON)) {
-                temp1 = 0;
+                temp3 = (temp2 - this->unk_6C4) * 0.02f;
+                temp3 = CLAMP(temp3, 0.0f, 300.0f);
+                if (this->currentBoots == PLAYER_BOOTS_IRON) {
+                    temp3 += temp3;
+                }
             }
-        }
 
-        if (this->currentBoots != PLAYER_BOOTS_HOVER) {
-            temp3 = (temp2 - this->unk_6C4) * 0.02f;
-            temp3 = CLAMP(temp3, 0.0f, 300.0f);
-            if (this->currentBoots == PLAYER_BOOTS_IRON) {
-                temp3 += temp3;
-            }
+            this->unk_6C4 += temp3 - temp1;
+            this->unk_6C4 = CLAMP(this->unk_6C4, 0.0f, temp2);
         }
-
-        this->unk_6C4 += temp3 - temp1;
-        this->unk_6C4 = CLAMP(this->unk_6C4, 0.0f, temp2);
 
         this->actor.gravity -= this->unk_6C4 * 0.004f;
     } else {
         this->unk_6C4 = 0.0f;
     }
 
-    if (this->actor.bgCheckFlags & 0x20) {
+    // Keep ripple accumulation, particles, and their RNG at world cadence.
+    if (worldOpportunity && (this->actor.bgCheckFlags & BGCHECKFLAG_WATER)) {
         if (this->actor.yDistToWater < 50.0f) {
             temp4 = fabsf(this->bodyPartsPos[PLAYER_BODYPART_WAIST].x - this->unk_A88.x) +
                     fabsf(this->bodyPartsPos[PLAYER_BODYPART_WAIST].y - this->unk_A88.y) +
@@ -9666,7 +9671,8 @@ static AnimSfxEntry D_808545F0[] = {
 };
 
 void Player_Action_80843CEC(Player* this, PlayState* play) {
-    if (this->currentTunic != PLAYER_TUNIC_GORON && CVarGetInteger(CVAR_CHEAT("SuperTunic"), 0) == 0) {
+    if (PlayerTemporal_WorldOpportunity(this) && this->currentTunic != PLAYER_TUNIC_GORON &&
+        CVarGetInteger(CVAR_CHEAT("SuperTunic"), 0) == 0) {
         if ((play->roomCtx.curRoom.behaviorType2 == ROOM_BEHAVIOR_TYPE2_3) || (sFloorType == 9) ||
             ((func_80838144(sFloorType) >= 0) &&
              !SurfaceType_IsWallDamage(&play->colCtx, this->actor.floorPoly, this->actor.floorBgId))) {
@@ -12153,7 +12159,7 @@ void Player_UpdateCommon(Player* this, PlayState* play, Input* input) {
                     Player_StepAngle(this, &this->actor.world.rot.y, sp6E, phi_v0);
                 }
 
-                if ((this->linearVelocity == 0.0f) && (this->actor.speedXZ != 0.0f)) {
+                if (worldOpportunity && (this->linearVelocity == 0.0f) && (this->actor.speedXZ != 0.0f)) {
                     func_800F4138(&this->actor.projectedPos, 0xD0, this->actor.speedXZ);
                 }
             } else {
@@ -12315,7 +12321,7 @@ void Player_UpdateCommon(Player* this, PlayState* play, Input* input) {
             this->prevCsAction = 0;
         }
 
-        func_8083D6EC(play, this);
+        Player_UpdateSurfaceMotionAndWaterEffects(play, this, worldOpportunity);
 
         if (worldOpportunity) NativeSimTest_WorldOpportunity("player_world_indicators");
         if (worldOpportunity && (this->focusActor == NULL) && (this->naviTextId == 0)) {
@@ -12441,7 +12447,9 @@ void Player_UpdateCommon(Player* this, PlayState* play, Input* input) {
     }
 
     Math_Vec3f_Copy(&this->actor.home.pos, &this->actor.world.pos);
-    Math_Vec3f_Copy(&this->unk_A88, &this->bodyPartsPos[PLAYER_BODYPART_WAIST]);
+    if (worldOpportunity) {
+        Math_Vec3f_Copy(&this->unk_A88, &this->bodyPartsPos[PLAYER_BODYPART_WAIST]);
+    }
 
     if (this->stateFlags1 & (PLAYER_STATE1_DEAD | PLAYER_STATE1_IN_ITEM_CS | PLAYER_STATE1_IN_CUTSCENE)) {
         this->actor.colChkInfo.mass = MASS_IMMOVABLE;
