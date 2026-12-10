@@ -33,6 +33,8 @@ float sWalkX = 0, sWalkZ = 0;
 bool sAdvanceMinuetLesson = false;
 bool sContinueGameOver = false;
 bool sMenuA = false;
+bool sFishingSession = false;
+bool sFishingDialogueA = false;
 uint16_t sLessonButtons = 0;
 unsigned sLessonPlaybackTicks = 0;
 
@@ -76,6 +78,17 @@ void SamplePad(PadMgr* padMgr, bool worldOpportunity) {
         if (pause.state == 0xE && pause.promptChoice == 0) padMgr->pads[0].stick_x = 70;
         if (sMenuA) padMgr->pads[0].button |= BTN_A;
     }
+    if (worldOpportunity && sFishingSession && gPlayState && NativeSimTest_IsMeasuring()) {
+        const auto& msg = gPlayState->msgCtx;
+        const auto state = Message_GetState(&gPlayState->msgCtx);
+        const bool instructions = msg.textId == 0x407B || msg.textId == 0x407C || msg.textId == 0x407D ||
+            msg.textId == 0x407F || msg.textId == 0x4080 || msg.textId == 0x4093;
+        // Advance the authored pages and accept the default choices. This
+        // controller uses ordinary world-sampled A edges and never edits the textbox.
+        sFishingDialogueA = instructions && !sFishingDialogueA &&
+            (state == TEXT_STATE_EVENT || state == TEXT_STATE_CHOICE || state == TEXT_STATE_AWAITING_NEXT);
+        if (sFishingDialogueA) padMgr->pads[0].button |= BTN_A;
+    }
     // Optional fixture controller: steer with ordinary pad input toward a scene
     // coordinate, compensating for the real camera. Never assign Player/camera
     // state. Crawl/climb controls are already body-relative and remain literal.
@@ -114,6 +127,8 @@ void NativeSimTest_ValidateInput() {
     sAdvanceMinuetLesson = fixture.value("check_minuet_lesson", false);
     sContinueGameOver = fixture.value("check_game_over", false);
     sMenuA = false;
+    sFishingSession = fixture.value("check_fishing_session", false);
+    sFishingDialogueA = false;
     sLessonButtons = 0;
     sLessonPlaybackTicks = 0;
     sWalkToward = fixture.contains("walk_toward_xz");

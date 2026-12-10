@@ -2906,3 +2906,58 @@ existing `libultraship 8209f34b` and `torch 2ab12fe9` pins and the
 existing local archives. Executable SHA-256
 `5dd8469c1da1b982e4a84fb65e59bee2ccc91e03e924b442645dfc6d9410444a`.
 Archive identities are in the corpus receipts.
+
+### Paid fishing and Fire Temple boss approach (2026-12-10)
+
+Run `pond-fishing-session-20.json` and `pond-fishing-session-120.json`
+once each from `scripts/native-simulation/fixtures/player-world`. The
+replay uses world-sampled A edges for the owner’s authored instructions,
+then ordinary pad movement, B to cast and A+R to reel. The controller
+reads the instruction states and sends pad input. The pond owns the fee,
+rod, lure and line.
+
+Both paid sessions spend 20 rupees, cast at world tick 981 and enter water
+at tick 1018. The lure is retrieved at world tick 1142 for Original20 and
+1144 for Player120. The runs observe 95 and 97 ordinary fast-reel
+increments of 1.5 segments, respectively, and both see six near-shore
+increments of 3.5. The larger increment includes the original two-segment
+shoreline adjustment. Player120 observes 1,922 high-rate steps with the
+rod in hand. This covers reaching water and retrieving the unhooked lure.
+Hooking, fighting, landing and weighing a fish remain open.
+
+The passing fishing case receipts are in `build/pond-boss-20261210-verified`.
+That campaign stops on the separate boss scene-transition assertion.
+Earlier fixture failures preserve missed counter placement, unfinished
+instructions and the overstrict shoreline assertion. The fishing
+executable SHA-256 is
+`4cc441c6b86febed6a8f4a4d310a5d655a709c6441155d8921e950929297c97f`.
+
+Run `fire-temple-boss-shutter-20.json` and
+`fire-temple-boss-shutter-120.json` from the same fixture directory.
+The fixture stages Link after Darunia’s introduction with the Goron Tunic
+equipped. It observes the authored boss shutter refuse Link while the
+Boss Key is absent, then grants the key in the test inventory. Link opens
+the door through the normal A input. The live shutter rises 200 units,
+sets its unlock switch, and leads from room 2 through room 26 to
+Volvagia’s scene. Link keeps the Boss Key and spends no small key.
+Player120 starts opening on q19, the first eligible high-rate step.
+Original20 starts on q24. The new scene loads at world tick 47 and 48,
+respectively. The ordinary Dodongo’s Cavern shutter passes as the adjacent
+regression. The boss fight and key acquisition were outside this run.
+
+The boss results are in `build/boss-shutter-20261210-final`. Earlier
+`boss-shutter-20261210*` receipts preserve Darunia’s introduction before
+the staging fix, rejection of the expected scene transition, and the
+heat warning that deferred A to the world update. The final transition
+check permits only the authored Volvagia entrance after observing the
+approach room and the unlock switch. The final cleanup manifest removes
+one redundant successful input stream and retains the boss input stream
+and all failure rings.
+
+Build used `baseline.py build --jobs 4` with MSBuild 17.14.51 and
+the existing `libultraship 8209f34b` and `torch 2ab12fe9` pins.
+Final executable SHA-256
+`3d5d529aa365191b76bc715c2ab87e98af4545e38730ce1165323f8949dbae98`.
+Archive identities are in the receipts. This checkpoint adds test input,
+fixture setup and observation. Gameplay behavior is unchanged. No native
+crash or human playthrough occurred.

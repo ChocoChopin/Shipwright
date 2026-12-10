@@ -15,6 +15,7 @@ int NativeSimTest_ObserveDrawState(void);
 int NativeSimTest_ObservePlayerState(void);
 void NativeSimTest_PlayerSample(const char* site, struct PlayState* play);
 void NativeSimTest_PlayerActorSample(const char* site, struct PlayState* play, struct Actor* actor);
+void NativeSimTest_FishingSample(struct PlayState* play, int playing, int castState, float lineSpooled);
 void NativeSimTest_PlayerRegistration(struct PlayState* play, const char* category, const void* collider, int index);
 void NativeSimTest_PlayerContact(struct PlayState* play, const void* attack, const void* defense,
                                 uint32_t damageFlags, float x, float y, float z);

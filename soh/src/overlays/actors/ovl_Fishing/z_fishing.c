@@ -11,6 +11,7 @@
 #include "vt.h"
 
 #include "soh/frame_interpolation.h"
+#include "soh/NativeSimulationTest.h"
 #include "soh/Enhancements/game-interactor/GameInteractor_Hooks.h"
 #include <libultraship/bridge/consolevariablebridge.h>
 
@@ -5298,6 +5299,9 @@ void Fishing_UpdateOwner(Actor* thisx, PlayState* play2) {
 
     if ((sFishingPlayingState != 0) && sIsRodVisible) {
         Fishing_UpdateLure(this, play);
+    }
+    if (NativeSimTest_IsMeasuring()) {
+        NativeSimTest_FishingSample(play, sFishingPlayingState, sRodCastState, sRodLineSpooled);
     }
 
     Fishing_UpdateEffects(play->specialEffects, play);

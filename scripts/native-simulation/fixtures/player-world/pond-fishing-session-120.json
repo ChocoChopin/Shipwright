@@ -1,0 +1,115 @@
+{
+  "schema": 1,
+  "id": "pond-fishing-session-120",
+  "category": "player-world",
+  "description": "Pay the pond owner, cast into the water through ordinary input and retrieve the lure with the fast reel",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "require_player_hz": false,
+  "ticks": 1240,
+  "seed": 1314083889,
+  "entrance": 1119,
+  "age": 0,
+  "setup_ticks": 100,
+  "initial_player_setup_frame": 80,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "initial_player": {
+    "pos": [
+      86,
+      0,
+      1208
+    ],
+    "yaw": 16384
+  },
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 7,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 19,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 5652,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 0,
+      "stick_x": -70,
+      "stick_y": 0
+    },
+    {
+      "time_num": 5724,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 5761,
+      "time_den": 120,
+      "sequence": 5,
+      "buttons": 16384,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 5773,
+      "time_den": 120,
+      "sequence": 6,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 6235,
+      "time_den": 120,
+      "sequence": 7,
+      "buttons": 32784,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 7093,
+      "time_den": 120,
+      "sequence": 8,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.gameplay_frames",
+      "amount": 1240
+    }
+  ],
+  "check_fishing_session": true,
+  "walk_toward_xz": [
+    86,
+    950
+  ]
+}

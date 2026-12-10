@@ -106,6 +106,13 @@ struct DungeonProgressionCheck {
     int destinationRoom = -1;
     uint64_t acceptedQ = UINT64_MAX;
     float shutterRise = 0.0f;
+    int bossSwitch = -1;
+    int bossMap = -1;
+    int startingSmallKeys = 0;
+    bool bossKeyRequired = false;
+    bool bossRoomReached = false;
+    bool bossUnlocked = false;
+    uint64_t bossArrivalTick = 0;
     int chestStart = 0;
     bool itemShown = false;
     unsigned chestWallSteps = 0;
@@ -2704,11 +2711,13 @@ void PlaceAtProgressionShutter(PlayState* play) {
     float nearest = std::numeric_limits<float>::max();
     s16 facing = 0;
     Vec3f placement{};
+    const bool boss = fixture.value("test_dungeon_progression", std::string()) == "boss-shutter";
     check.sourceRoom = play->roomCtx.curRoom.num;
     for (auto* actor = play->actorCtx.actorLists[ACTORCAT_DOOR].head; actor; actor = actor->next) {
         if (actor->id != ACTOR_DOOR_SHUTTER || !actor->update || !actor->draw) continue;
         auto* door = reinterpret_cast<DoorShutter*>(actor);
-        if (door->unlockTimer != 0 || door->barsClosedAmount != 0.0f || door->doorType == SHUTTER_BOSS ||
+        if ((door->doorType == SHUTTER_BOSS) != boss || door->unlockTimer != (boss ? 10 : 0) ||
+            door->barsClosedAmount != 0.0f ||
             (door->actionFunc != DoorShutter_Idle && door->actionFunc != DoorShutter_UnbarredCheckSwitchFlag)) continue;
         const auto& transition = play->transiActorCtx.list[GET_TRANSITION_ACTOR_INDEX(actor)];
         const bool onPositiveSide = transition.sides[1].room == check.sourceRoom;
@@ -2729,11 +2738,14 @@ void PlaceAtProgressionShutter(PlayState* play) {
         if (!floorPoly || bgId != BGCHECK_SCENE || std::abs(floor - actor->world.pos.y) >= 10.0f) continue;
         nearest = distance;
         check.actor = actor;
+        if (boss) check.bossSwitch = actor->params & 0x3F;
         check.destinationRoom = destination;
         placement = {floorProbe.x, floor, floorProbe.z};
         facing = onPositiveSide ? yaw - 0x8000 : yaw;
     }
-    if (!check.actor) Fail("no unlocked dungeon shutter connects the starting room to another room");
+    if (!check.actor) Fail(boss ? "no authored locked boss shutter in the starting room" :
+                                     "no unlocked dungeon shutter connects the starting room to another room");
+    if (boss) gSaveContext.inventory.dungeonItems[gSaveContext.mapIndex] &= ~gBitFlags[DUNGEON_KEY_BOSS];
     player->actor.world.pos = player->actor.prevPos = player->actor.home.pos = placement;
     player->yaw = player->actor.shape.rot.y = player->actor.world.rot.y = facing;
     Camera_InitPlayerSettings(GET_ACTIVE_CAM(play), player);
@@ -2782,6 +2794,23 @@ void SetupDungeonProgression(PlayState* play) {
         return;
     }
     if (check.kind == "chest-wall") return;
+    if (check.kind == "boss-shutter") {
+        const auto map = gSaveContext.mapIndex;
+        if (!check.bossKeyRequired) {
+            Vec3f relative{};
+            Actor_WorldToActorCoords(check.actor, &relative, &player->actor.world.pos);
+            Fail("locked boss shutter did not refuse Link without the Boss Key: " +
+                 json{{"relative", Vec(relative)}, {"navi_text", player->naviTextId},
+                      {"door_type", player->doorType}, {"door_timer", player->doorTimer},
+                      {"unlock_timer", reinterpret_cast<DoorShutter*>(check.actor)->unlockTimer},
+                      {"boss_key", CHECK_DUNGEON_ITEM(DUNGEON_KEY_BOSS, map)}}.dump());
+        }
+        check.bossMap = map;
+        check.startingSmallKeys = gSaveContext.inventory.dungeonKeys[map];
+        // Stage an acquired key and leave the switch and door action untouched.
+        gSaveContext.inventory.dungeonItems[map] |= gBitFlags[DUNGEON_KEY_BOSS];
+        return;
+    }
     if (check.kind == "shutter") {
         Vec3f relative{};
         Actor_WorldToActorCoords(check.actor, &relative, &player->actor.world.pos);
@@ -2826,7 +2855,7 @@ void ObserveDungeonProgressionPlayer(const char* site, PlayState* play) {
         if ((actor.bgCheckFlags & BGCHECKFLAG_GROUND) && actor.floorBgId == bgId) ++check.chestFloorSteps;
         return;
     }
-    if (check.kind == "shutter") {
+    if (check.kind == "shutter" || check.kind == "boss-shutter") {
         if (std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_80845CA4") ||
             player->doorActor != check.actor) return;
     } else {
@@ -2851,7 +2880,12 @@ void ObserveDungeonProgressionBoundary(PlayState* play) {
         }
     }
     if (check.kind == "large-chest" && GET_PLAYER(play)->unk_862) check.itemShown = true;
-    if (check.kind != "shutter") return;
+    if (check.kind != "shutter" && check.kind != "boss-shutter") return;
+    if (check.kind == "boss-shutter") {
+        if (check.bossArrivalTick || play->sceneNum != SCENE_FIRE_TEMPLE) return;
+        check.bossRoomReached |= play->roomCtx.curRoom.num == check.destinationRoom;
+        check.bossUnlocked |= Flags_GetSwitch(play, check.bossSwitch) != 0;
+    }
     for (auto* actor = play->actorCtx.actorLists[ACTORCAT_DOOR].head; actor; actor = actor->next) {
         if (actor != check.actor || actor->id != ACTOR_DOOR_SHUTTER || !actor->update) continue;
         check.shutterRise = std::max(check.shutterRise, actor->world.pos.y - actor->home.pos.y);
@@ -2889,14 +2923,25 @@ void FinishDungeonProgression(PlayState* play) {
     }
     const unsigned hz = fixture.value("player_hz", 20);
     const bool ready = !Player_InCsMode(play) && !(GET_PLAYER(play)->stateFlags1 & PLAYER_STATE1_GETTING_ITEM);
-    bool passed = ready && check.acceptedQ == (hz == 120 ? 19 : 24);
+    bool passed = check.acceptedQ == (hz == 120 ? 19 : 24) && (ready || check.kind == "boss-shutter");
     json report = {{"kind", check.kind}, {"accepted_q", check.acceptedQ}, {"controls_released", ready}};
-    if (check.kind == "shutter") {
-        passed &= check.shutterRise >= 199.0f && play->roomCtx.curRoom.num == check.destinationRoom &&
-            play->roomCtx.prevRoom.num == -1 && play->roomCtx.status == 0;
+    if (check.kind == "shutter" || check.kind == "boss-shutter") {
+        passed &= check.shutterRise >= 199.0f && play->roomCtx.prevRoom.num == -1 && play->roomCtx.status == 0;
         report.update({{"source_room", check.sourceRoom}, {"expected_room", check.destinationRoom},
             {"final_room", play->roomCtx.curRoom.num}, {"previous_room", play->roomCtx.prevRoom.num},
             {"shutter_rise", check.shutterRise}});
+        if (check.kind == "boss-shutter") {
+            const bool retainedKey = CHECK_DUNGEON_ITEM(DUNGEON_KEY_BOSS, check.bossMap) != 0;
+            const int smallKeysSpent = check.startingSmallKeys - gSaveContext.inventory.dungeonKeys[check.bossMap];
+            passed &= check.bossKeyRequired && check.bossUnlocked && check.bossRoomReached &&
+                check.bossArrivalTick && play->sceneNum == SCENE_FIRE_TEMPLE_BOSS && retainedKey && smallKeysSpent == 0;
+            report.update({{"refused_without_boss_key", check.bossKeyRequired}, {"unlock_switch", check.bossUnlocked},
+                           {"approach_room_reached", check.bossRoomReached}, {"boss_arrival_tick", check.bossArrivalTick},
+                           {"final_scene", play->sceneNum}, {"boss_key_retained", retainedKey},
+                           {"small_keys_spent", smallKeysSpent}});
+        } else {
+            passed &= play->roomCtx.curRoom.num == check.destinationRoom;
+        }
     } else {
         const bool opened = Flags_GetTreasure(play, ProgressionChestFlag);
         passed &= opened && Message_GetState(&play->msgCtx) == TEXT_STATE_NONE;
@@ -3412,6 +3457,45 @@ void FinishGalleryProgress() {
                                 {"first_target_position", Vec(check.firstTargetPosition)}});
     { std::ofstream file(output / "gallery-progression.json"); file << report.dump(2) << '\n'; }
     if (!passed) Fail("gallery progression incomplete: " + report.dump());
+}
+
+struct FishingSessionCheck {
+    bool enabled = false, rodIssued = false;
+    unsigned casts = 0, waterEntries = 0, retrieves = 0, reelTicks = 0, shorelineTicks = 0, playerSteps = 0;
+    uint64_t castTick = 0, splashTick = 0, returnTick = 0, lastSample = UINT64_MAX;
+    int previousState = 0;
+    float previousLine = 195.0f, maxReelStep = 0.0f;
+} fishingSession;
+
+void SetupFishingSession(PlayState* play) {
+    if (!fixture.value("check_fishing_session", false)) return;
+    if (play->sceneNum != SCENE_FISHING_POND) Fail("paid fishing requires the authored pond");
+    gSaveContext.rupees = 50;
+    fishingSession.enabled = true;
+}
+
+void FinishFishingSession() {
+    const auto& check = fishingSession;
+    if (!check.enabled) return;
+    const int fee = 50 - gSaveContext.rupees;
+    const bool passed = fee == 20 && check.rodIssued && check.casts == 1 && check.waterEntries == 1 &&
+        check.retrieves == 1 && check.reelTicks >= 10 &&
+        (fixture.value("player_hz", 20) == 20 || check.playerSteps > 0);
+    json report = {{"passed", passed}, {"rupees_spent", fee}, {"rod_issued", check.rodIssued},
+        {"casts", check.casts}, {"cast_tick", check.castTick}, {"water_entries", check.waterEntries},
+        {"splash_tick", check.splashTick}, {"retrieves", check.retrieves}, {"return_tick", check.returnTick},
+        {"reel_world_ticks", check.reelTicks}, {"shoreline_world_ticks", check.shorelineTicks},
+        {"maximum_reel_step", check.maxReelStep},
+        {"high_rod_steps", check.playerSteps}};
+    if (!passed) {
+        auto* player = GET_PLAYER(gPlayState);
+        const auto& message = gPlayState->msgCtx;
+        report.update({{"player_position", Vec(player->actor.world.pos)}, {"player_yaw", player->yaw},
+            {"message", message.textId}, {"message_mode", message.msgMode}, {"choice", message.choiceIndex},
+            {"rod_state", check.previousState}, {"line_spooled", check.previousLine}});
+    }
+    { std::ofstream file(output / "fishing-session.json"); file << report.dump(2) << '\n'; }
+    if (!passed) Fail("fishing session incomplete: " + report.dump());
 }
 
 void ObserveHookshotPull(const char* site) {
@@ -4420,6 +4504,13 @@ void FinishFaroreReturn() {
 }
 
 void ApplyInitialPlayer() {
+    if (fixture.value("test_dungeon_progression", std::string()) == "boss-shutter") {
+        // The actual route reaches this shutter after Darunia's introduction.
+        Flags_SetInfTable(INFTABLE_SPOKE_TO_DARUNIA_IN_FIRE_TEMPLE);
+        gSaveContext.inventory.equipment |= OWNED_EQUIP_FLAG(EQUIP_TYPE_TUNIC, EQUIP_VALUE_TUNIC_GORON - 1);
+        Inventory_ChangeEquipment(EQUIP_TYPE_TUNIC, EQUIP_VALUE_TUNIC_GORON);
+        Player_SetEquipmentData(gPlayState, GET_PLAYER(gPlayState));
+    }
     if (fixture.contains("initial_room")) {
         auto* play = gPlayState;
         const auto room = fixture.at("initial_room").get<int>();
@@ -4543,6 +4634,7 @@ void ApplySetup() {
     SetupGohmaContact(gPlayState);
     SetupRangedContact(gPlayState);
     SetupGalleryProgress(gPlayState);
+    SetupFishingSession(gPlayState);
     boomerang.enabled = fixture.value("check_boomerang", false);
     SetupShopPurchase(gPlayState);
     if (ledgeTraversal.wallIndex >= 0) ledgeTraversal.initialHealth = gSaveContext.health;
@@ -4753,6 +4845,7 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
     for (const char* owner : {"actors", "collision", "blink", "scripts", "environment", "hud", "message", "audio"})
         if (worldOpportunities[owner] != 1) Fail(std::string("world opportunity missing or multiplied: ") + owner);
     Player* player=GET_PLAYER(play);
+    if (fishingSession.enabled && player->heldItemAction == PLAYER_IA_FISHING_POLE) ++fishingSession.playerSteps;
     ObserveLiveIndicators(player);
     if (fixture.value("observe_live_indicators",false) &&
         (worldOpportunities["player_world_indicators"] != 1 || worldOpportunities["idle_choice"] > 1))
@@ -5262,7 +5355,50 @@ extern "C" void NativeSimTest_PlayerSample(const char* site, PlayState* play) {
         {"camera", CameraState(GET_ACTIVE_CAM(play))},
         {"input", {{"pressed", play->state.input[0].press.button}, {"held", play->state.input[0].cur.button}}}});
 }
+extern "C" void NativeSimTest_FishingSample(PlayState* play, int playing, int castState, float lineSpooled) {
+    auto& check = fishingSession;
+    if (!measuring || !check.enabled) return;
+    if (check.lastSample == tick) Fail("pond owner advanced more than once in the same world transaction");
+    check.lastSample = tick;
+    check.rodIssued |= playing != 0;
+    if (check.previousState == 0 && castState == 1) {
+        ++check.casts;
+        if (!check.castTick) check.castTick = tick + 1;
+    }
+    if (check.previousState == 1 && castState == 2) {
+        ++check.waterEntries;
+        if (!check.splashTick) check.splashTick = tick + 1;
+    }
+    if (check.previousState == 3 && castState == 0 && lineSpooled == 195.0f) {
+        ++check.retrieves;
+        if (!check.returnTick) check.returnTick = tick + 1;
+    }
+    const unsigned held = play->state.input[0].cur.button;
+    if (check.previousState == 3 && castState == 3 && (held & (BTN_A | BTN_R)) == (BTN_A | BTN_R)) {
+        const float advance = lineSpooled - check.previousLine;
+        if (std::abs(advance - 1.5f) < 0.0001f) {
+            ++check.reelTicks;
+        } else if (check.previousLine > 150.0f && std::abs(advance - 3.5f) < 0.0001f) {
+            // The raised lure spools two additional segments near shore.
+            ++check.shorelineTicks;
+        } else {
+            Fail("unexpected world reel increment: " + std::to_string(advance));
+        }
+        check.maxReelStep = std::max(check.maxReelStep, advance);
+    }
+    check.previousState = castState;
+    check.previousLine = lineSpooled;
+}
+
 extern "C" void NativeSimTest_PlayerActorSample(const char* site, PlayState* play, Actor* actor) {
+    if (enabled && !measuring && actor && actor == dungeonProgression.actor &&
+        dungeonProgression.bossSwitch >= 0 && !std::strcmp(site, "actor.update.end")) {
+        const auto* player = GET_PLAYER(play);
+        const bool offer = player->doorType == PLAYER_DOORTYPE_SLIDING && player->doorActor == actor;
+        dungeonProgression.bossKeyRequired |= player->naviTextId == -0x204 && !offer &&
+            !CHECK_DUNGEON_ITEM(DUNGEON_KEY_BOSS, gSaveContext.mapIndex) &&
+            !Flags_GetSwitch(play, dungeonProgression.bossSwitch);
+    }
     ObserveDyna(site,play,actor);
     ObserveArrowSwitchActor(site, play, actor);
     ObserveCombatItem(site, play, actor);
@@ -5461,7 +5597,14 @@ extern "C" void NativeSimTest_SceneInit() {
     PlayerTemporal_SceneInit();
     if (!enabled) return;
     if (measuring) {
-        if (gameOverCheck.enabled) {
+        if (dungeonProgression.kind == "boss-shutter") {
+            auto& check = dungeonProgression;
+            if (check.bossArrivalTick || !check.bossRoomReached || !check.bossUnlocked ||
+                gSaveContext.entranceIndex != ENTR_FIRE_TEMPLE_BOSS_ENTRANCE)
+                Fail("unexpected scene transition in the Fire Temple boss shutter replay");
+            check.bossArrivalTick = tick + 1;
+            check.actor = nullptr;
+        } else if (gameOverCheck.enabled) {
             if (!gameOverCheck.departure || gameOverCheck.arrival || gSaveContext.respawnFlag != -2 ||
                 gSaveContext.entranceIndex != gameOverCheck.entrance)
                 Fail("scene reload outside the observed Continue request");
@@ -5760,7 +5903,8 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
         }
         if (fixture.contains("test_dungeon_progression")) {
             const auto kind = fixture.at("test_dungeon_progression").get<std::string>();
-            if ((kind != "chest" && kind != "large-chest" && kind != "shutter" && kind != "chest-wall" && kind != "baba-damage" && kind != "floor-web") || !fixture.value("settle_initial_player", false) ||
+            if ((kind != "chest" && kind != "large-chest" && kind != "shutter" && kind != "boss-shutter" &&
+                 kind != "chest-wall" && kind != "baba-damage" && kind != "floor-web") || !fixture.value("settle_initial_player", false) ||
                 !fixture.value("observe_player_state", false) || performanceOnly || (playerHz != 20 && playerHz != 120))
                 throw std::runtime_error("dungeon progression requires observed Player20/120 and settled placement");
         }
@@ -6077,6 +6221,10 @@ extern "C" void NativeSimTest_EndFrame() {
         const auto placementFrame = std::max(1, NativeSimTest_ConfigInt("initial_player_setup_frame", 10));
         if (fixture.value("settle_initial_player",false) &&
             setupFrames == static_cast<uint64_t>(placementFrame)) ApplyInitialPlayer();
+        if (fixture.value("test_dungeon_progression", std::string()) == "boss-shutter" &&
+            setupFrames == static_cast<uint64_t>(placementFrame + 8)) {
+            PlaceAtProgressionShutter(gPlayState);
+        }
         if (setupFrames >= static_cast<uint64_t>(NativeSimTest_ConfigInt("setup_ticks", 60))) {
             if (R_UPDATE_RATE != 3) Fail("setup did not reach canonical world cadence");
             ApplySetup();
@@ -6295,6 +6443,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishGohmaContact();
         FinishRangedContact();
         FinishGalleryProgress();
+        FinishFishingSession();
         FinishBoomerang(gPlayState);
         FinishFaroreReturn();
         FinishShopPurchase(gPlayState);

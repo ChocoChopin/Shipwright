@@ -27,6 +27,16 @@ Unless otherwise named, Player symbols are in
 instead of brittle line numbers. Existing evidence is linked from
 [TESTING.md](TESTING.md) and [WORLD_INTERACTIONS.md](WORLD_INTERACTIONS.md).
 
+## Resume the checklist
+
+Start from the latest validated commit on `mod/native-simulation-rates` and
+use the [repair order](#agent-owned-next-repair-order) below to pick up the
+next open case. [TESTING.md](TESTING.md) records each replay, its expected
+behavior, and the evidence for failures and passing runs. Use the
+[playtest itinerary](PLAYTEST_ITINERARY.md) for checks that depend on seeing
+or feeling the action in motion. Repository rules and build instructions
+live in [AGENTS.md](../../AGENTS.md).
+
 ## Core and presentation
 
 | ID | Reviewed area and source owner | Finding / remaining check |
@@ -84,7 +94,7 @@ instead of brittle line numbers. Existing evidence is linked from
 |36|Pick up/carry/throw/heavy blocks: `80846050/46120/46260/46358/46408/464B0`, post-limb heldActor|E failed/heavy lift20/120 now preserve15/21 world recovery changes; canonical heavy251 hashes exact. E ordinary pickup alignment8/48 elapsed-step checks now pass. Held transforms still need current-pose presentation checks separate from actor world motion. Check pot/cucco/bomb and silver/gold lift handoffs.|
 |37|Bean/trade-item exchange: `ActionHandler_0`, early offer sidecar, `8084279C`|E new real bean20/120 fixture passes one-item consumption, switch and80 world ticks; q61 input acceptedq61. Check one NPC trade and canceled/wrong item; all early actor categories are not thereby qualified.|
 |38|Din/Nayru/Farore spells: `808507F4`|E real C-item casts of all three pass magic, spawn and hold checks at 20/120. Nayru protects for 1,200 world updates at either rate. Farore’s Return consumes the point without charging again. Fast Farore, Dispel/cancel, interruption and Nayru protection through a room change remain checks.|
-|39|Fishing/shooting gallery: `80850C68`, `8084FA54`, world minigame actors|E manual fishing blend now uses Player duration; gallery closing keeps two world increments. Focused clock cases pass at both rates. A normal Market gallery purchase spends 20 rupees, completes six no-shot rounds in 688 active world updates and closes the results at both rates. In the scored run, both rates spend one shot, hit the green target at world tick 472, light one marker, and return control after declining the retry. Player120 resumes after the results freeze. Prize handoff and a complete fishing cast/reel/catch remain checks.|
+|39|Fishing/shooting gallery: `80850C68`, `8084FA54`, world minigame actors|E manual fishing blend now uses Player duration; gallery closing keeps two world increments. Focused clock cases pass at both rates. A normal Market gallery purchase spends 20 rupees, completes six no-shot rounds in 688 active world updates and closes the results at both rates. In the scored run, both rates spend one shot, hit the green target at world tick 472, light one marker, and return control after declining the retry. Player120 resumes after the results freeze. At both rates, the adult pond replay pays 20 rupees, takes the rod from the owner, casts into water and retrieves the lure. The world clock owns both open-water and near-shore increments. Prize handoff, hooking, fighting and landing a fish remain checks.|
 |40|Swim/current/dive/Iron Boots: `8084D610/D7C4/D84C/DAB4/DC48`, motion composition|H/E surface/current behavior accepted. E swim entry wait, turnaround braking and surfacing pitch use their owning clocks. Ripple accumulation stays on world cadence across 600 observed extra Player steps. Check dive limits, release/resurface, Iron Boots, underwater ledges/items and carried actors.|
 
 ## Progression, interfaces and variants
@@ -92,7 +102,7 @@ instead of brittle line numbers. Existing evidence is linked from
 | ID | Reviewed area and source owner | Finding / remaining check |
 | --- | --- | --- |
 |41|NPC/sign/message/mount A edges: talk closure, mount/early offer sidecars, world input retention|H/E latest NPC/closure/mount regression passes. Check moving NPC, choice, cancellation and simultaneous nearby offers. Keep single-consumption edges and world message ownership.|
-|42|Doors/chests/get-item: EnDoor/DoorShutter, `8084E6D4`, item-parent handoff|E locked handle door timing/key/switch, heart container hold, small chest reward and unlocked Dodongo’s Cavern shutter from room 0 to 5. A real large chest selects the long animation and grants the first Bomb Bag at 20 and 120 Hz. Small and large chests and the shutter accept an intermediate A edge at 120 Hz. Walking into a small chest separately checks wall blocking and rejects accidental support on the lid. Locked or boss shutters and visual item alignment remain open.|
+|42|Doors/chests/get-item: EnDoor/DoorShutter, `8084E6D4`, item-parent handoff|E locked handle door timing/key/switch, heart container hold, small chest reward and unlocked Dodongo’s Cavern shutter from room 0 to 5. A real large chest selects the long animation and grants the first Bomb Bag at 20 and 120 Hz. Small and large chests and the shutter accept an intermediate A edge at 120 Hz. Walking into a small chest separately checks wall blocking and rejects accidental support on the lid. The authored Fire Temple boss shutter denies entry without the Boss Key, then unlocks with a staged key and leads into Volvagia’s scene at both rates. Player120 accepts A on q19 and no small key is consumed. Other locked shutter variants and visual item alignment remain open.|
 |43|Ocarina/song handoff: `8084E3C4`, message/ocarina update|E real C-left enters Fairy Ocarina free play, B cancels, and Link moves afterward at 20 and 120 Hz. E Sun’s Song recognition, world clock effect and exit at 120 Hz. Minuet input and confirmation reach the Meadow pad at both rates. Sheik’s first lesson sets the song and learned event, and the live repeat-back prompt accepts the six notes at both rates. Other song-triggered actors remain checks.|
 |44|Warps/voids/cutscenes: `WaitForCutscene`, `8084F698/F710/F88C`, cue dispatch|E void waits retain ten world opportunities at 20/120. Minuet loads the Meadow and holds Link hidden for 40 world updates. Farore reloads Fire Temple, waits 21 updates and uses the saved point. Sheik’s Minuet lesson reaches its authored exit and restores control at both rates. Cross-room Farore and visual continuity of warp and story cameras remain checks.|
 |45|Pause/equipment/save-load/scene transitions: lifecycle invalidation, input mask, playthrough launcher|S/E historical pause/core and isolated-launch checks; new ordinary startup passes. Check equip mid-action, reload, room changes and retained attachment/offer invalidation. No personal saves used by fixtures.|
@@ -118,8 +128,10 @@ instead of brittle line numbers. Existing evidence is linked from
    six-round cycle through results.
 7. Checked a scored Market gallery shot, ammo debit, marker and declined
    retry at both rates.
-8. Cover actual fishing cast/reel/catch, the gallery prize, moving Hookshot
-   targets and the remaining dungeon progression gaps. Fix demonstrated defects.
+8. Checked the adult pond’s paid cast and retrieval, and the Fire Temple
+   boss shutter from refusal through arrival in Volvagia’s scene.
+9. Check moving Hookshot targets, hooking and landing a fish, the gallery
+   prize, and the remaining dungeon progression gaps. Fix demonstrated defects.
 
 For each repair: identify units and producer/consumer/reset, implement narrowly,
 run one20 reference and one120 case when timing is the issue, assert boundaries
