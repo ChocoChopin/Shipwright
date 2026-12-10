@@ -84,7 +84,7 @@ instead of brittle line numbers. Existing evidence is linked from
 |36|Pick up/carry/throw/heavy blocks: `80846050/46120/46260/46358/46408/464B0`, post-limb heldActor|E failed/heavy lift20/120 now preserve15/21 world recovery changes; canonical heavy251 hashes exact. E ordinary pickup alignment8/48 elapsed-step checks now pass. Held transforms still need current-pose presentation checks separate from actor world motion. Check pot/cucco/bomb and silver/gold lift handoffs.|
 |37|Bean/trade-item exchange: `ActionHandler_0`, early offer sidecar, `8084279C`|E new real bean20/120 fixture passes one-item consumption, switch and80 world ticks; q61 input acceptedq61. Check one NPC trade and canceled/wrong item; all early actor categories are not thereby qualified.|
 |38|Din/Nayru/Farore spells: `808507F4`|E real C-item casts of all three pass magic, spawn and hold checks at 20/120. Nayru protects for 1,200 world updates at either rate. Farore’s Return consumes the point without charging again. Fast Farore, Dispel/cancel, interruption and Nayru protection through a room change remain checks.|
-|39|Fishing/shooting gallery: `80850C68`, `8084FA54`, world minigame actors|E manual fishing blend now uses Player duration; gallery closing keeps two world increments. Focused clock cases pass at both rates. A normal Market gallery purchase spends 20 rupees, completes six no-shot rounds in 688 active world updates and closes the results at both rates. Player120 resumes after the results freeze. Gallery hits and prizes, and a complete fishing cast/reel/catch, remain checks.|
+|39|Fishing/shooting gallery: `80850C68`, `8084FA54`, world minigame actors|E manual fishing blend now uses Player duration; gallery closing keeps two world increments. Focused clock cases pass at both rates. A normal Market gallery purchase spends 20 rupees, completes six no-shot rounds in 688 active world updates and closes the results at both rates. In the scored run, both rates spend one shot, hit the green target at world tick 472, light one marker, and return control after declining the retry. Player120 resumes after the results freeze. Prize handoff and a complete fishing cast/reel/catch remain checks.|
 |40|Swim/current/dive/Iron Boots: `8084D610/D7C4/D84C/DAB4/DC48`, motion composition|H/E surface/current behavior accepted. E swim entry wait, turnaround braking and surfacing pitch use their owning clocks. Ripple accumulation stays on world cadence across 600 observed extra Player steps. Check dive limits, release/resurface, Iron Boots, underwater ledges/items and carried actors.|
 
 ## Progression, interfaces and variants
@@ -116,7 +116,9 @@ instead of brittle line numbers. Existing evidence is linked from
 6. Checked Deku Shield projectile deflection, Hookshot and Longshot on an
    authored torch, the child’s early spin, and the Market gallery’s paid
    six-round cycle through results.
-7. Cover actual fishing cast/reel/catch, gallery target hits, moving Hookshot
+7. Checked a scored Market gallery shot, ammo debit, marker and declined
+   retry at both rates.
+8. Cover actual fishing cast/reel/catch, the gallery prize, moving Hookshot
    targets and the remaining dungeon progression gaps. Fix demonstrated defects.
 
 For each repair: identify units and producer/consumer/reset, implement narrowly,

@@ -1,0 +1,350 @@
+{
+  "schema": 1,
+  "category": "player-world",
+  "rate_hz": 20,
+  "ticks": 1605,
+  "seed": 1314083889,
+  "entrance": 365,
+  "age": 1,
+  "setup_ticks": 120,
+  "initial_player_setup_frame": 102,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "initial_player": {
+    "pos": [
+      64,
+      0,
+      255
+    ],
+    "yaw": 16384
+  },
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.gameplay_frames",
+      "amount": 1605
+    }
+  ],
+  "player_hz": 20,
+  "check_gallery_rounds": true,
+  "description": "Pay for the Market Shooting Gallery, score once with a Deku Seed, and dismiss the six-round result",
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 7,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 19,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 187,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 199,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 367,
+      "time_den": 120,
+      "sequence": 5,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 379,
+      "time_den": 120,
+      "sequence": 6,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 547,
+      "time_den": 120,
+      "sequence": 7,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 559,
+      "time_den": 120,
+      "sequence": 8,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 727,
+      "time_den": 120,
+      "sequence": 9,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 739,
+      "time_den": 120,
+      "sequence": 10,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 907,
+      "time_den": 120,
+      "sequence": 11,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 919,
+      "time_den": 120,
+      "sequence": 12,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1087,
+      "time_den": 120,
+      "sequence": 13,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1099,
+      "time_den": 120,
+      "sequence": 14,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1827,
+      "time_den": 120,
+      "sequence": 15,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1839,
+      "time_den": 120,
+      "sequence": 16,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2007,
+      "time_den": 120,
+      "sequence": 17,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2019,
+      "time_den": 120,
+      "sequence": 18,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2187,
+      "time_den": 120,
+      "sequence": 19,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2199,
+      "time_den": 120,
+      "sequence": 20,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2367,
+      "time_den": 120,
+      "sequence": 21,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2379,
+      "time_den": 120,
+      "sequence": 22,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2515,
+      "time_den": 120,
+      "buttons": 16384,
+      "stick_x": 0,
+      "stick_y": 0,
+      "sequence": 23
+    },
+    {
+      "time_num": 2527,
+      "time_den": 120,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0,
+      "sequence": 24
+    },
+    {
+      "time_num": 2635,
+      "time_den": 120,
+      "buttons": 16384,
+      "stick_x": 0,
+      "stick_y": 0,
+      "sequence": 25
+    },
+    {
+      "time_num": 2731,
+      "time_den": 120,
+      "buttons": 16384,
+      "stick_x": 0,
+      "stick_y": -25,
+      "sequence": 26
+    },
+    {
+      "time_num": 2761,
+      "time_den": 120,
+      "buttons": 16384,
+      "stick_x": 0,
+      "stick_y": 0,
+      "sequence": 27
+    },
+    {
+      "time_num": 2791,
+      "time_den": 120,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0,
+      "sequence": 28
+    },
+    {
+      "time_num": 7099,
+      "time_den": 120,
+      "sequence": 29,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 7111,
+      "time_den": 120,
+      "sequence": 30,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 7212,
+      "time_den": 120,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": -80,
+      "sequence": 31
+    },
+    {
+      "time_num": 8173,
+      "time_den": 120,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": -80,
+      "sequence": 32
+    },
+    {
+      "time_num": 8184,
+      "time_den": 120,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": -80,
+      "sequence": 33
+    },
+    {
+      "time_num": 8779,
+      "time_den": 120,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": -80,
+      "sequence": 34
+    },
+    {
+      "time_num": 8790,
+      "time_den": 120,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": -80,
+      "sequence": 35
+    },
+    {
+      "time_num": 8808,
+      "time_den": 120,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0,
+      "sequence": 36
+    },
+    {
+      "time_num": 9445,
+      "time_den": 120,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0,
+      "sequence": 37
+    },
+    {
+      "time_num": 9457,
+      "time_den": 120,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0,
+      "sequence": 38
+    }
+  ],
+  "id": "market-gallery-scored-20",
+  "expected_gallery_hits": 1
+}

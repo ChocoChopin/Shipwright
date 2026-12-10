@@ -2871,3 +2871,38 @@ retain the gallery input log and failure rings. No full successful traces or
 manual playthrough were run. The checks and verifier changes leave runtime
 gameplay code untouched. Scored gallery shots, prizes and fishing progression
 remain open.
+
+### Market Shooting Gallery scored run (2026-12-10)
+
+The Market replay pays the regular fee, readies the weapon with B, aims over
+the raised lip and lands one Deku Seed on the first green target. It checks
+the actual target collider, one debit from the gallery ammo counter, one
+score and one lit marker. After six rounds it declines the operator's
+retry offer and dismisses the response. The Player120 observer requires
+high-rate steps after control returns and continues to validate per-step
+pose counts across the results pause.
+
+Setup trials under `build/gallery-scored-20261210*` preserve the first
+weapon-ready input, the seed intercepted by the lip, the mistaken Yes
+selection on the retry prompt and the false control-coverage demand from
+a non-boundary button release that retained menu stick deflection. The
+final fixture uses explicit No selection and world-boundary releases for
+that held menu stick. The 120 Hz release used to shoot still occurs between
+world boundaries. These were graceful replay failures. Runtime gameplay
+code is unchanged.
+
+Both final runs pass with physical flight starting at world tick 467,
+contact and score on tick 472, one ammo spent, one marker lit, 20 rupees
+spent and six completed rounds. Each records 637 active world updates.
+The Player120 run validates 7,578 poses over 7,578 high-rate steps, one
+observation gap and 168 high-rate steps after the results. The final
+corpus is `build/gallery-scored-20261210-final`. Its cleanup manifest
+retains the representative 120 Hz input log and finds no redundant
+successful JSONL. All failure rings were retained. No human playthrough
+or prize award was exercised.
+
+Build used `baseline.py build --jobs 4` with MSBuild 17.14.51, the
+existing `libultraship 8209f34b` and `torch 2ab12fe9` pins and the
+existing local archives. Executable SHA-256
+`5dd8469c1da1b982e4a84fb65e59bee2ccc91e03e924b442645dfc6d9410444a`.
+Archive identities are in the corpus receipts.

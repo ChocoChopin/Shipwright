@@ -59,6 +59,8 @@ void BossGoma_SetupFloorStunned(BossGoma*);
 #include "overlays/actors/ovl_En_Arrow/z_en_arrow.h"
 #include "overlays/actors/ovl_En_Nutsball/z_en_nutsball.h"
 #include "overlays/actors/ovl_En_Syateki_Itm/z_en_syateki_itm.h"
+#include "overlays/actors/ovl_En_G_Switch/z_en_g_switch.h"
+#include "overlays/actors/ovl_En_Ex_Ruppy/z_en_ex_ruppy.h"
 void EnSyatekiItm_CheckTargets(EnSyatekiItm*, PlayState*);
 #include "overlays/actors/ovl_Door_Shutter/z_door_shutter.h"
 #include "overlays/actors/ovl_Demo_Kankyo/z_demo_kankyo.h"
@@ -3326,6 +3328,9 @@ void FinishRangedContact() {
 struct GalleryProgressCheck {
     const EnSyatekiItm* gallery = nullptr;
     int startingRupees = 0, activeWorldTicks = 0, roundsSpawned = 0;
+    int highestAmmo = 0, lowestAmmo = 0, seedContacts = 0;
+    uint64_t shotTick = 0, contactTick = 0;
+    Vec3f shotStart{}, lastSeedPosition{}, firstTargetPosition{};
     unsigned highStepsAfterResults = 0;
     bool targetsWereActive = false, accepted = false, resultsShown = false, closed = false;
 } galleryProgress;
@@ -3344,11 +3349,36 @@ void SetupGalleryProgress(PlayState* play) {
 
 void ObserveGalleryProgress(const char* site, PlayState* play, Actor* actor) {
     auto& check = galleryProgress;
-    if (!measuring || !check.gallery || actor != &check.gallery->actor || std::strcmp(site,"actor.update.end")) return;
+    if (!measuring || !check.gallery) return;
+    const bool before = std::strcmp(site, "actor.update.begin") == 0;
     const auto& gallery = *check.gallery;
+    if (actor->id == ACTOR_EN_G_SWITCH && actor->parent == &gallery.actor && before) {
+        const auto* target = reinterpret_cast<const EnGSwitch*>(actor);
+        if (target->type == ENGSWITCH_TARGET_RUPEE) {
+            if (gallery.roundNum == 1) check.firstTargetPosition = actor->world.pos;
+            const auto& collider = target->collider.base;
+            if (collider.acFlags & AC_HIT && collider.ac && collider.ac->id == ACTOR_EN_ARROW &&
+                collider.ac->params == ARROW_SEED) {
+                if (!check.contactTick) check.contactTick = tick + 1;
+                ++check.seedContacts;
+            }
+        }
+    }
+    if (actor->id == ACTOR_EN_ARROW && actor->params == ARROW_SEED && !before &&
+        !actor->parent && actor->speedXZ > 0.0f && play->shootingGalleryStatus > 0) {
+        if (!check.shotTick) {
+            check.shotTick = tick + 1;
+            check.shotStart = actor->world.pos;
+        }
+        check.lastSeedPosition = actor->world.pos;
+    }
+    if (actor != &gallery.actor || before) return;
     if (play->shootingGalleryStatus > 0) {
         check.accepted = true;
         ++check.activeWorldTicks;
+        const int ammo = play->shootingGalleryStatus;
+        check.highestAmmo = std::max(check.highestAmmo, ammo);
+        check.lowestAmmo = check.lowestAmmo == 0 ? ammo : std::min(check.lowestAmmo, ammo);
         const bool haveTargets = gallery.actionFunc == EnSyatekiItm_CheckTargets;
         if (haveTargets && !check.targetsWereActive) ++check.roundsSpawned;
         check.targetsWereActive = haveTargets;
@@ -3363,12 +3393,23 @@ void FinishGalleryProgress() {
     const auto& check = galleryProgress;
     if (!check.gallery) return;
     const int fee = check.startingRupees - gSaveContext.rupees;
+    const int expectedHits = fixture.value("expected_gallery_hits", 0);
+    const int spent = check.highestAmmo - check.lowestAmmo;
+    const auto& markers = check.gallery->markers;
+    const auto marked = std::count_if(std::begin(markers), std::end(markers),
+                                      [](const auto* marker) { return marker && marker->galleryFlag; });
     const bool passed = check.accepted && check.roundsSpawned == 6 && check.resultsShown && check.closed &&
-        fee == 20 && check.gallery->hitCount == 0 &&
+        fee == 20 && check.gallery->hitCount == expectedHits && marked == expectedHits &&
+        check.seedContacts == expectedHits && spent == expectedHits &&
+        (expectedHits == 0 || (check.shotTick && check.contactTick > check.shotTick)) &&
         (fixture.value("player_hz", 20) == 20 || check.highStepsAfterResults > 0);
-    const json report = {{"passed", passed}, {"accepted",check.accepted}, {"rounds",check.roundsSpawned},
+    json report = {{"passed", passed}, {"accepted",check.accepted}, {"rounds",check.roundsSpawned},
         {"active_world_ticks",check.activeWorldTicks}, {"results",check.resultsShown}, {"closed",check.closed},
-        {"rupees_spent",fee}, {"targets_hit", check.gallery->hitCount}, {"high_steps_after_results", check.highStepsAfterResults}};
+        {"rupees_spent",fee}, {"targets_hit", check.gallery->hitCount}, {"high_steps_after_results", check.highStepsAfterResults},
+        {"shots_spent", spent}, {"seed_contacts", check.seedContacts}, {"markers_set", marked},
+        {"first_shot_tick", check.shotTick}, {"first_contact_tick", check.contactTick}};
+    if (!passed) report.update({{"shot_start", Vec(check.shotStart)}, {"last_seed_position", Vec(check.lastSeedPosition)},
+                                {"first_target_position", Vec(check.firstTargetPosition)}});
     { std::ofstream file(output / "gallery-progression.json"); file << report.dump(2) << '\n'; }
     if (!passed) Fail("gallery progression incomplete: " + report.dump());
 }
