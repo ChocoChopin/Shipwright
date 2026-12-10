@@ -269,12 +269,15 @@ Focused real C-item fixtures cover Din and Farore, not Nayru or Fast Farore.
 
 ## Hookshot and incapacitated actions (2026-10-30, implementation)
 
-ArmsHook authors a displacement vector per50-ms world opportunity. The flying
-Player action consumes that vector with gain stepQuanta/6, preserving canonical
-Math_Vec3f_Sum unchanged. This path does not use generic Actor velocity's1.5 gain,
-apply gravity a second time, or rerun ArmsHook. Landing correction remains a
-geometric correction. Hook pitch uses the existing fractional angle adapter with
-an explicit shape.rot.x owner, reset on action/scope changes or outside writes.
+While pulling, ArmsHook authors a displacement vector per 50-ms world
+opportunity. The flying Player action consumes that vector with gain
+`stepQuanta/6` at higher rates. When ArmsHook returns as Player's child,
+the same field holds the full handoff correction from Player to the hook
+position, with the original 20-unit vertical offset. The flying action applies
+that correction once on its next step, then performs the original floor check
+and enters the landing action. Neither operation uses generic Actor velocity's
+1.5 gain. Hook pitch uses the existing fractional angle adapter with an explicit
+`shape.rot.x` owner, reset on action/scope changes or outside writes.
 Continuous hook rumble remains once per world opportunity.
 
 Frozen action's passive escape gain, six-step freeze pose ramp and world-frame

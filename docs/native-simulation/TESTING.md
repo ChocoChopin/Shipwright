@@ -2961,3 +2961,32 @@ Final executable SHA-256
 Archive identities are in the receipts. This checkpoint adds test input,
 fixture setup and observation. Gameplay behavior is unchanged. No native
 crash or human playthrough occurred.
+
+### Moving Hookshot target and landing (2026-12-10)
+
+The Ice Cavern replay uses an authored mobile Freezard, its stock collider and
+ordinary Hookshot input. Both rates start flight on world tick 160 and attach
+on tick 165. The Freezard travels 10.50 units while the hook is in flight, and
+two world updates move the attached anchor with zero tracking error at each
+rate. The hook returns on tick 170 at 20 Hz and tick 169 at 120 Hz. Player120
+records 23 one-quantum pull samples. Both rates apply one complete terminal
+displacement with zero vector error before the original floor correction.
+
+ArmsHook writes the terminal displacement after the hook returns to Player.
+The old high-rate path multiplied that one-shot correction by the pull's time
+fraction. The new verifier measures the displacement immediately around the
+Player action. The first post-fix verifier compared against the earlier world
+position and rejected a 1.76-unit difference even in Original20. The corrected
+check compares the motion with the vector supplied by ArmsHook. The original
+later-shot fixture also stopped gracefully because the contact was too close
+for the required moving-anchor observation.
+
+`build/hookshot-landing-20261210-final` holds the paired Freezard receipts and a
+passing Player120 synthetic pull-cap regression. Earlier receipts are retained
+in `build/hookshot-freezard-20261210`, `build/hookshot-freezard-20261210-earlier`
+and `build/hookshot-landing-20261210`. The semantic oracle and unit inventory
+checks passed (22 and 1 tests). Build used `baseline.py build --jobs 4`,
+MSBuild 17.14.51, `libultraship 8209f34b` and `torch 2ab12fe9`. Executable
+SHA-256 `b293dfc1cd76d02d0b90f2726ab0aa4a66ccd0c9d985fd82569f709f861e1af9`.
+Asset hashes are in the corpus receipt. Moving platforms, pulled targets,
+maximum range and a hands-on visual check remain open.

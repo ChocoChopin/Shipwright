@@ -87,7 +87,7 @@ live in [AGENTS.md](../../AGENTS.md).
 | ID | Reviewed area and source owner | Finding / remaining check |
 | --- | --- | --- |
 |31|Bow/slingshot/fire/ice/light arrows: aim increment, EnArrow|H/E normal aim/release. E adult bow hits an eye switch at the same world tick with Player20 and Player120, spending one arrow. Fire arrows match at both Player rates. Normal, Fire, Ice and Light arrows at Player120 each spend one arrow and activate the same eye switch on world tick 34. Magic costs are 0/4/4/8. Projectile flight and collision remain at 20 Hz. Canceled shots and enemy-specific elemental reactions remain checks.|
-|32|Hookshot/longshot: `Player_Action_80850AEC`, `ArmsHook_Shoot`|E repaired per-step displacement, pitch and continuous rumble ownership. Real hook actor latch/release20/120 checks pass, pull capped30/5 units. Ordinary Hookshot input latches onto an authored Fire Temple torch at world tick 33 and returns at tick 38 at both rates. Player120 performs 29 one-quantum pull samples. Longshot passes at Player120 from the same spot. Moving targets and maximum range remain checks.|
+|32|Hookshot/longshot: `Player_Action_80850AEC`, `ArmsHook_Shoot`|E repaired per-step pull, pitch, rumble and the full one-shot landing correction. Hookshot and Longshot reach the authored Fire Temple torch. At 20 and 120 Hz the Hookshot catches the moving Ice Cavern Freezard, follows its anchor and applies the full correction once. Maximum range, moving DynaPoly surfaces and pulled-toward-Link targets remain checks.|
 |33|Boomerang: item launch/animation markers, EnBoom actor|E early and timed returns in Kokiri at 20 and 120 Hz. Single spawn on each route. The full flight begins returning on update 20 at both rates and catches Link moving on tick 67/66. Stun/collect, target loss and held presentation remain checks.|
 |34|Hammer/sticks/nuts: shared melee/item handlers, `8084E604`, burning-stick helper|E burning-stick lifetime. The authored Fire Temple rusty switch receives one hammer hit and latches on that world update at either rate. One Deku Nut costs one ammo and stuns the authored Deku Baba for 60 world updates without damage at either rate. Stick contact/break/torch, hammer impact on other objects and nut reactions on other enemies remain checks.|
 |35|Bottles/drinking/catching/releasing: `SwingBottle`, `8084EAC0/EED8/EFC0`|S catch is latched, release uses frame markers, meter healing is world-owned. E water scoop audio now fires once on integer-bucket entry;20/120 real-shoreline C-item checks pass. Check catch window, one inventory update, fairy/bugs/fish/blue-fire and empty-bottle message closure.|
@@ -130,8 +130,9 @@ live in [AGENTS.md](../../AGENTS.md).
    retry at both rates.
 8. Checked the adult pond’s paid cast and retrieval, and the Fire Temple
    boss shutter from refusal through arrival in Volvagia’s scene.
-9. Check moving Hookshot targets, hooking and landing a fish, the gallery
-   prize, and the remaining dungeon progression gaps. Fix demonstrated defects.
+9. Checked a moving Ice Cavern target and repaired the Hookshot landing handoff.
+10. Check hooking and landing a fish, the gallery prize, and the remaining
+    dungeon progression gaps. Fix demonstrated defects.
 
 For each repair: identify units and producer/consumer/reset, implement narrowly,
 run one20 reference and one120 case when timing is the issue, assert boundaries

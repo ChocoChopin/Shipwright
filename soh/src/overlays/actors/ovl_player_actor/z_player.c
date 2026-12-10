@@ -15629,11 +15629,15 @@ void Player_Action_80850AEC(Player* this, PlayState* play) {
         Player_AnimPlayLoop(play, this, &gPlayerAnim_link_hook_fly_wait);
     }
 
-    /* ArmsHook authors displacement per world tick, not the generic Actor
-     * velocity units (whose integration has a 1.5 gain). Consume it exactly once
-     * over that elapsed duration; don't rerun the hook actor at Player cadence. */
-    if (PlayerTemporal_HighStepQuanta(this)) {
-        const f32 duration = PlayerTemporal_HighStepQuanta(this) / 6.0f;
+    /* ArmsHook writes a world-step displacement during the pull. Once it
+     * returns as our child, it writes the full landing correction, which
+     * this action consumes once before handing control to the landing action. */
+    if (this->actor.child && NativeSimTest_IsEnabled()) {
+        NativeSimTest_PlayerSample("hookshot.terminal.begin", play);
+    }
+    const unsigned stepQuanta = PlayerTemporal_HighStepQuanta(this);
+    if (stepQuanta && this->actor.child == NULL) {
+        const f32 duration = stepQuanta / 6.0f;
         Vec3f displacement = { this->actor.velocity.x * duration, this->actor.velocity.y * duration,
                               this->actor.velocity.z * duration };
         Math_Vec3f_Sum(&this->actor.world.pos, &displacement, &this->actor.world.pos);

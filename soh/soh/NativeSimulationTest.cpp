@@ -741,14 +741,14 @@ void ObserveActionRate(const char* site, PlayState* play) {
         require(c.open && c.beforeActive, "hook motion outside its action");
         // Observe the pull before queued animation translation. Intermediate
         // step.end includes root motion; canonical actor.update.end precedes it.
-        const float gain = time.high ? float(time.end - time.start) / 6.0f : 1.0f;
+        const float gain = time.high && !p->actor.child ? float(time.end - time.start) / 6.0f : 1.0f;
         const float before[] = {c.position.x,c.position.y,c.position.z};
         const float velocity[] = {c.velocity.x,c.velocity.y,c.velocity.z};
         const float after[] = {p->actor.world.pos.x,p->actor.world.pos.y,p->actor.world.pos.z};
         double squared = 0;
         for (int i = 0; i < 3; ++i) {
             require(std::isfinite(after[i]) && std::fabs(after[i] - (before[i] + velocity[i] * gain)) < 0.002f,
-                    "hook displacement did not match world-authored velocity duration");
+                    "hook displacement did not match its world pull or terminal correction");
             squared += double(after[i]-before[i]) * (after[i]-before[i]);
         }
         const double distance = std::sqrt(squared);
@@ -3263,9 +3263,12 @@ struct RangedContactCheck {
     int shieldHits = 0, deflections = 0, flightUpdates = 0, latches = 0, returns = 0;
     uint64_t firstFlightTick = 0, latchTick = 0, returnTick = 0;
     unsigned highPullSamples = 0;
-    bool reflected = false, incomingShieldHit = false, attached = false;
+    unsigned movingAnchorUpdates = 0, terminalMotionSamples = 0;
+    bool reflected = false, incomingShieldHit = false, attached = false, movingTarget = false, terminalMotionOpen = false;
     Vec3f heading{}, reflectedPosition{}, firstFlight{}, lastFlight{}, latchPlayer{}, returnPlayer{};
-    float reflectedTravel = 0;
+    Vec3f targetPosition{}, targetAtFirstFlight{}, targetAtLatch{}, lastAnchorTarget{}, returnAnchor{};
+    Vec3f terminalExpected{};
+    float reflectedTravel = 0, maxAnchorError = 0, terminalError = 0, terminalAnchorDistance = 0;
 } rangedContact;
 
 void SetupRangedContact(PlayState* play) {
@@ -3284,16 +3287,22 @@ void SetupRangedContact(PlayState* play) {
         if (!check.nut) Fail("could not spawn the normal Deku Scrub projectile");
         check.health = gSaveContext.health;
     }
-    if (fixture.contains("hookshot_torch")) {
-        const auto& location = fixture.at("hookshot_torch");
+    check.movingTarget = fixture.contains("hookshot_freezard");
+    const char* hookTarget = check.movingTarget ? "hookshot_freezard" : "hookshot_torch";
+    if (fixture.contains(hookTarget)) {
+        const auto& location = fixture.at(hookTarget);
         Vec3f pos{location.at(0).get<float>(), location.at(1).get<float>(), location.at(2).get<float>()};
-        for (auto* a = play->actorCtx.actorLists[ACTORCAT_PROP].head; a; a = a->next) {
-            if (a->id == ACTOR_OBJ_SYOKUDAI && a->update && Equal(a->home.pos, pos)) {
+        const auto category = check.movingTarget ? ACTORCAT_ENEMY : ACTORCAT_PROP;
+        const auto id = check.movingTarget ? ACTOR_EN_FZ : ACTOR_OBJ_SYOKUDAI;
+        for (auto* a = play->actorCtx.actorLists[category].head; a; a = a->next) {
+            if (a->id == id && a->update && Equal(a->home.pos, pos)) {
                 check.target = a;
                 break;
             }
         }
-        if (!check.target) Fail("hookshot replay requires the authored torch at its original position");
+        if (!check.target || (check.movingTarget && check.target->params >= 0))
+            Fail("hookshot replay could not find its authored target");
+        check.targetPosition = check.target->world.pos;
     }
 }
 
@@ -3301,6 +3310,9 @@ void ObserveRangedContact(const char* site, PlayState* play, Actor* actor) {
     if (!measuring) return;
     auto& check = rangedContact;
     const bool before = std::strcmp(site, "actor.update.begin") == 0;
+    if (check.movingTarget && actor == check.target && actor->id == ACTOR_EN_FZ && !before) {
+        check.targetPosition = actor->world.pos;
+    }
     if (check.nut && actor == check.nut && actor->id == ACTOR_EN_NUTSBALL) {
         const auto& collider = reinterpret_cast<const EnNutsball*>(actor)->collider.base;
         if (before) {
@@ -3328,21 +3340,32 @@ void ObserveRangedContact(const char* site, PlayState* play, Actor* actor) {
             if (!check.flightUpdates) {
                 check.firstFlight = actor->world.pos;
                 check.firstFlightTick = tick + 1;
+                if (check.movingTarget) check.targetAtFirstFlight = check.targetPosition;
             }
             ++check.flightUpdates;
             check.lastFlight = actor->world.pos;
+        }
+        if (check.movingTarget && check.attached && hook->grabbed == check.target) {
+            auto target = check.target->world.pos;
+            const auto offset = hook->grabbedDistDiff;
+            Vec3f expected{target.x - offset.x, target.y - offset.y, target.z - offset.z};
+            check.maxAnchorError = std::max(check.maxAnchorError, Math_Vec3f_DistXYZ(&actor->world.pos, &expected));
+            if (Math_Vec3f_DistXZ(&check.lastAnchorTarget, &target) > 0.01f) ++check.movingAnchorUpdates;
+            check.lastAnchorTarget = target;
         }
         if (!check.attached && hook->grabbed == check.target && p->actor.parent == actor) {
             check.attached = true;
             ++check.latches;
             check.latchTick = tick + 1;
             check.latchPlayer = p->actor.world.pos;
+            if (check.movingTarget) check.targetAtLatch = check.lastAnchorTarget = check.targetPosition;
         }
         if (check.attached && !p->actor.parent && p->heldActor == actor) {
             check.attached = false;
             ++check.returns;
             check.returnTick = tick + 1;
             check.returnPlayer = p->actor.world.pos;
+            check.returnAnchor = actor->world.pos;
         }
     }
 }
@@ -3351,9 +3374,12 @@ void FinishRangedContact() {
     auto& check = rangedContact;
     if (!check.nut && !check.target) return;
     const float pullDistance = Math_Vec3f_DistXZ(&check.latchPlayer, &check.returnPlayer);
+    const float targetTravel = Math_Vec3f_DistXZ(&check.targetAtFirstFlight, &check.targetAtLatch);
     const bool passed = check.nut ?
         check.shieldHits == 1 && check.deflections == 1 && check.reflectedTravel >= 50.0f && gSaveContext.health == check.health :
         check.flightUpdates > 1 && check.latches == 1 && check.returns == 1 && pullDistance >= 80.0f &&
+            (!check.movingTarget || (targetTravel >= 5.0f && check.movingAnchorUpdates > 0 &&
+                check.maxAnchorError < 0.01f && check.terminalMotionSamples == 1 && check.terminalError < 0.01f)) &&
             (fixture.value("player_hz", 20) == 20 || check.highPullSamples > 0);
     json report = {{"passed", passed}};
     if (check.nut) {
@@ -3364,6 +3390,13 @@ void FinishRangedContact() {
                        {"latches", check.latches}, {"latch_tick", check.latchTick}, {"returns", check.returns},
                        {"return_tick", check.returnTick}, {"pull_distance", pullDistance},
                        {"high_pull_samples", check.highPullSamples}});
+        if (check.movingTarget) {
+            report.update({{"target_flight_travel", targetTravel}, {"moving_anchor_updates", check.movingAnchorUpdates},
+                           {"max_anchor_error", check.maxAnchorError}, {"target_at_first_flight", Vec(check.targetAtFirstFlight)},
+                           {"target_at_latch", Vec(check.targetAtLatch)}, {"terminal_motion_samples", check.terminalMotionSamples},
+                           {"terminal_displacement_error", check.terminalError},
+                           {"terminal_anchor_distance_xz", check.terminalAnchorDistance}});
+        }
         if (!passed) report.update({{"first_flight", Vec(check.firstFlight)}, {"last_flight", Vec(check.lastFlight)}});
     }
     { std::ofstream file(output / "ranged-contact.json"); file << report.dump(2) << '\n'; }
@@ -3498,10 +3531,28 @@ void FinishFishingSession() {
     if (!passed) Fail("fishing session incomplete: " + report.dump());
 }
 
-void ObserveHookshotPull(const char* site) {
-    if (!measuring || !rangedContact.attached || std::strcmp(site, "hookshot.motion.end")) return;
-    const auto clock = PlayerTemporal_Observe();
-    if (clock.high && clock.end - clock.start == 1) ++rangedContact.highPullSamples;
+void ObserveHookshotPull(const char* site, PlayState* play) {
+    auto& check = rangedContact;
+    if (!measuring || !check.target) return;
+    const bool motionEnd = std::strcmp(site, "hookshot.motion.end") == 0;
+    if (check.attached && motionEnd) {
+        const auto clock = PlayerTemporal_Observe();
+        if (clock.high && clock.end - clock.start == 1) ++check.highPullSamples;
+    } else if (check.movingTarget && check.returns) {
+        auto* player = GET_PLAYER(play);
+        if (!std::strcmp(site, "hookshot.terminal.begin")) {
+            if (check.terminalMotionOpen || player->actor.parent || !player->heldActor ||
+                player->actor.child != player->heldActor || player->heldActor->id != ACTOR_ARMS_HOOK)
+                Fail("hookshot terminal correction did not follow its return handoff");
+            check.terminalMotionOpen = true;
+            Math_Vec3f_Sum(&player->actor.world.pos, &player->actor.velocity, &check.terminalExpected);
+        } else if (motionEnd && check.terminalMotionOpen) {
+            check.terminalMotionOpen = false;
+            ++check.terminalMotionSamples;
+            check.terminalError = Math_Vec3f_DistXYZ(&player->actor.world.pos, &check.terminalExpected);
+            check.terminalAnchorDistance = Math_Vec3f_DistXZ(&player->actor.world.pos, &check.returnAnchor);
+        }
+    }
 }
 
 void ObserveBoomerangActor(const char* site, PlayState* play, Actor* actor) {
@@ -5262,7 +5313,7 @@ extern "C" void NativeSimTest_PlayerSample(const char* site, PlayState* play) {
     ObservePlayerStatus(site, play);
     ObserveActionWait(site, play);
     ObserveActionRate(site, play);
-    ObserveHookshotPull(site);
+    ObserveHookshotPull(site, play);
     ObserveRedeadPlayer(site, play);
     ObserveSpellWait(site, play);
     ObserveActionClocks(site, play);

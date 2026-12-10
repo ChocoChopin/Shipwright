@@ -311,6 +311,14 @@ spell inputs are covered; hook latch and damage entries are controlled handoffs,
 not enemy-hit or hookable-target qualification. Native CLI48/48 and startup pass.
 See TESTING.md for build reuse, verifier failures and exact evidence limits.
 
+The December 10 Ice Cavern replay verifies real contact and anchor tracking
+against the moving Freezard. `ArmsHook_Shoot` owns the per-world pull vector
+and writes a one-time position correction when the hook returns to Link.
+`Player_Action_80850AEC` scales the pull by the Player step duration and
+applies the return correction whole before entering the existing landing
+action. The hook's return as Player's child identifies the handoff. There is
+no new retained state or reset. See TESTING.md for the paired replay.
+
 ## Bean exchange and recovery (2026-10-30)
 
 Corrected two action-owned countdowns (80-tick bean wait, four-tick grounded
