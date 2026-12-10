@@ -2990,3 +2990,28 @@ MSBuild 17.14.51, `libultraship 8209f34b` and `torch 2ab12fe9`. Executable
 SHA-256 `b293dfc1cd76d02d0b90f2726ab0aa4a66ccd0c9d985fd82569f709f861e1af9`.
 Asset hashes are in the corpus receipt. Moving platforms, pulled targets,
 maximum range and a hands-on visual check remain open.
+
+### Pond bite and fight observations (2026-12-10)
+
+The paid adult replay casts toward the eastern fish and uses a normal lure
+wiggle followed by A and stick pullback. The comparison build observed the bite
+and successful hook one world update apart at both rates. The Original20 lure
+splashed at approximately `(671, -36, 326)`. The fish bit at world tick 1090
+and stayed hooked for 1,010 updates. Its last horizontal distance from Link
+was 65.29 units, outside the 50-unit landing radius. The Player120 lure
+splashed at approximately `(687, -34, 308)`. The fish bit at tick 1053 and
+escaped after 376 hooked updates. Link retrieved the lure. Both runs exited
+through the catch verifier.
+Neither landed a fish. These are different fight outcomes with different
+initial casts, so the result does not establish a rate-dependent landing bug.
+
+Receipts and failure windows are in `build/pond-fishing-catch-20261210-complete`
+and `build/pond-fishing-catch-20261210-player120`. Earlier cast placements and
+reel-only attempts are retained under `build/pond-fishing-catch-20261210*`.
+Executable SHA-256 `c421eb2aaa81bb29ae8ca1a7829267767816cd73270aa38981c76a54dd3473e0`.
+The opt-in observer, pad controller and authored fixtures are preserved in
+`build/fishing-catch-20261210-draft`. The branch carries the verified Hookshot
+fix separately. A stock catch at 20 Hz provides the next comparison for
+landing, keeping and weighing. The child gallery prize remains a separate
+handoff after a perfect score, with the initial Bullet Bag upgrade from 30
+seeds to 40 and the result closure to verify.

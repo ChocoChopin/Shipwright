@@ -131,8 +131,10 @@ live in [AGENTS.md](../../AGENTS.md).
 8. Checked the adult pond’s paid cast and retrieval, and the Fire Temple
    boss shutter from refusal through arrival in Volvagia’s scene.
 9. Checked a moving Ice Cavern target and repaired the Hookshot landing handoff.
-10. Check hooking and landing a fish, the gallery prize, and the remaining
-    dungeon progression gaps. Fix demonstrated defects.
+10. Checked the adult pond bite and next-world-update hook at both rates. A
+    kept catch remains open. Resume from the paired observations in TESTING.md.
+11. Check the child Market gallery prize handoff, including the 30-to-40 Bullet
+    Bag upgrade, and the remaining dungeon progression gaps.
 
 For each repair: identify units and producer/consumer/reset, implement narrowly,
 run one20 reference and one120 case when timing is the issue, assert boundaries
