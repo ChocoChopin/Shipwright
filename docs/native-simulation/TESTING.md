@@ -3037,3 +3037,27 @@ retained; successful runs generated no full traces. Build used
 `ef81b02490d36cc2f2fcbd4d0af99983f1d4d294aa968cca67635cbdabf42773`.
 The remaining asset identities are in `corpus_result.json`. No gameplay source
 changed for this verification.
+
+### Forest Temple Small Key shutter (2026-12-10)
+
+The authored door at `(-1761, 1228, -1820)` links rooms 19 and 11. The replay
+observes Navi’s missing-key prompt and absence of a door offer at zero keys,
+then supplies one Small Key in the fixture inventory. The door consumes the
+key, sets its own unlock switch, rises 200 units and loads room 11. Both rates
+restore control. Original20 accepts the A edge at q24 and Player120 at q19.
+The unchanged Fire Temple boss-entry fixture also passes at Player120 and
+consumes zero Small Keys.
+
+The first placement failed before measurement. A two-tick diagnostic showed the
+corridor floor came from the authored `BgMoriHineri` background actor. The
+placement now accepts that floor for the Forest Temple fixture. No gameplay
+source changed. The setup failure and diagnostic remain in
+`build/small-key-shutter-20261210` and `build/small-key-shutter-20261210-probe`.
+The passing compact cases are in `build/small-key-shutter-20261210-hallway`.
+Its cleanup manifest retains the new 120 Hz input receipt and removes one
+redundant 230-byte boss input log.
+
+Build used `baseline.py build --jobs 4`, MSBuild 17.14.51,
+`libultraship 8209f34b` and `torch 2ab12fe9`. Executable SHA-256
+`d1261dce67caf8ceeffcb05a907a93816456c227f655fdbab49f46820ccc79e8`.
+Asset hashes are in the corpus receipt. No human playtest was performed.

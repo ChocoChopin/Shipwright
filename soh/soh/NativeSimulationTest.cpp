@@ -107,12 +107,13 @@ struct DungeonProgressionCheck {
     int destinationRoom = -1;
     uint64_t acceptedQ = UINT64_MAX;
     float shutterRise = 0.0f;
-    int bossSwitch = -1;
-    int bossMap = -1;
+    int unlockSwitch = -1;
+    int keyMap = -1;
+    int approachFloorActor = -1;
     int startingSmallKeys = 0;
-    bool bossKeyRequired = false;
+    bool keyRequired = false;
     bool bossRoomReached = false;
-    bool bossUnlocked = false;
+    bool shutterUnlocked = false;
     uint64_t bossArrivalTick = 0;
     int chestStart = 0;
     bool itemShown = false;
@@ -2713,11 +2714,13 @@ void PlaceAtProgressionShutter(PlayState* play) {
     s16 facing = 0;
     Vec3f placement{};
     const bool boss = fixture.value("test_dungeon_progression", std::string()) == "boss-shutter";
+    const bool smallKey = fixture.value("test_dungeon_progression", std::string()) == "small-key-shutter";
     check.sourceRoom = play->roomCtx.curRoom.num;
     for (auto* actor = play->actorCtx.actorLists[ACTORCAT_DOOR].head; actor; actor = actor->next) {
         if (actor->id != ACTOR_DOOR_SHUTTER || !actor->update || !actor->draw) continue;
         auto* door = reinterpret_cast<DoorShutter*>(actor);
-        if ((door->doorType == SHUTTER_BOSS) != boss || door->unlockTimer != (boss ? 10 : 0) ||
+        if ((door->doorType == SHUTTER_BOSS) != boss || (smallKey && door->doorType != SHUTTER_KEY_LOCKED) ||
+            door->unlockTimer != (boss || smallKey ? 10 : 0) ||
             door->barsClosedAmount != 0.0f ||
             (door->actionFunc != DoorShutter_Idle && door->actionFunc != DoorShutter_UnbarredCheckSwitchFlag)) continue;
         const auto& transition = play->transiActorCtx.list[GET_TRANSITION_ACTOR_INDEX(actor)];
@@ -2725,6 +2728,7 @@ void PlaceAtProgressionShutter(PlayState* play) {
         if (!onPositiveSide && transition.sides[0].room != check.sourceRoom) continue;
         const int destination = transition.sides[onPositiveSide ? 0 : 1].room;
         if (destination < 0 || destination == check.sourceRoom) continue;
+        if (smallKey && destination != fixture.value("shutter_destination_room", -1)) continue;
         const float distance = Math_Vec3f_DistXYZ(&player->actor.world.pos, &actor->world.pos);
         if (distance >= nearest) continue;
         const s16 yaw = actor->shape.rot.y;
@@ -2736,17 +2740,20 @@ void PlaceAtProgressionShutter(PlayState* play) {
         CollisionPoly* floorPoly = nullptr;
         s32 bgId = BGCHECK_SCENE;
         const float floor = BgCheck_EntityRaycastFloor5(play, &play->colCtx, &floorPoly, &bgId, &player->actor, &floorProbe);
-        if (!floorPoly || bgId != BGCHECK_SCENE || std::abs(floor - actor->world.pos.y) >= 10.0f) continue;
+        if (!floorPoly || std::abs(floor - actor->world.pos.y) >= 10.0f) continue;
+        const auto* support = smallKey && bgId != BGCHECK_SCENE ? DynaPoly_GetActor(&play->colCtx, bgId) : nullptr;
+        if (bgId != BGCHECK_SCENE && (!support || support->actor.id != ACTOR_BG_MORI_HINERI)) continue;
         nearest = distance;
         check.actor = actor;
-        if (boss) check.bossSwitch = actor->params & 0x3F;
+        check.approachFloorActor = support ? support->actor.id : -1;
+        if (boss || smallKey) check.unlockSwitch = actor->params & 0x3F;
         check.destinationRoom = destination;
         placement = {floorProbe.x, floor, floorProbe.z};
         facing = onPositiveSide ? yaw - 0x8000 : yaw;
     }
-    if (!check.actor) Fail(boss ? "no authored locked boss shutter in the starting room" :
-                                     "no unlocked dungeon shutter connects the starting room to another room");
+    if (!check.actor) Fail("no authored shutter of the requested type connects the starting room to another room");
     if (boss) gSaveContext.inventory.dungeonItems[gSaveContext.mapIndex] &= ~gBitFlags[DUNGEON_KEY_BOSS];
+    if (smallKey) gSaveContext.inventory.dungeonKeys[gSaveContext.mapIndex] = 0;
     player->actor.world.pos = player->actor.prevPos = player->actor.home.pos = placement;
     player->yaw = player->actor.shape.rot.y = player->actor.world.rot.y = facing;
     Camera_InitPlayerSettings(GET_ACTIVE_CAM(play), player);
@@ -2795,21 +2802,24 @@ void SetupDungeonProgression(PlayState* play) {
         return;
     }
     if (check.kind == "chest-wall") return;
-    if (check.kind == "boss-shutter") {
+    if (check.kind == "boss-shutter" || check.kind == "small-key-shutter") {
+        const bool boss = check.kind == "boss-shutter";
         const auto map = gSaveContext.mapIndex;
-        if (!check.bossKeyRequired) {
+        if (!check.keyRequired) {
             Vec3f relative{};
             Actor_WorldToActorCoords(check.actor, &relative, &player->actor.world.pos);
-            Fail("locked boss shutter did not refuse Link without the Boss Key: " +
+            Fail("locked shutter did not refuse Link without the required key: " +
                  json{{"relative", Vec(relative)}, {"navi_text", player->naviTextId},
                       {"door_type", player->doorType}, {"door_timer", player->doorTimer},
                       {"unlock_timer", reinterpret_cast<DoorShutter*>(check.actor)->unlockTimer},
-                      {"boss_key", CHECK_DUNGEON_ITEM(DUNGEON_KEY_BOSS, map)}}.dump());
+                      {"boss_key", CHECK_DUNGEON_ITEM(DUNGEON_KEY_BOSS, map)},
+                      {"small_keys", gSaveContext.inventory.dungeonKeys[map]}}.dump());
         }
-        check.bossMap = map;
-        check.startingSmallKeys = gSaveContext.inventory.dungeonKeys[map];
+        check.keyMap = map;
         // Stage an acquired key and leave the switch and door action untouched.
-        gSaveContext.inventory.dungeonItems[map] |= gBitFlags[DUNGEON_KEY_BOSS];
+        if (boss) gSaveContext.inventory.dungeonItems[map] |= gBitFlags[DUNGEON_KEY_BOSS];
+        else gSaveContext.inventory.dungeonKeys[map] = 1;
+        check.startingSmallKeys = gSaveContext.inventory.dungeonKeys[map];
         return;
     }
     if (check.kind == "shutter") {
@@ -2856,7 +2866,7 @@ void ObserveDungeonProgressionPlayer(const char* site, PlayState* play) {
         if ((actor.bgCheckFlags & BGCHECKFLAG_GROUND) && actor.floorBgId == bgId) ++check.chestFloorSteps;
         return;
     }
-    if (check.kind == "shutter" || check.kind == "boss-shutter") {
+    if (check.kind == "shutter" || check.kind == "boss-shutter" || check.kind == "small-key-shutter") {
         if (std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_80845CA4") ||
             player->doorActor != check.actor) return;
     } else {
@@ -2881,12 +2891,12 @@ void ObserveDungeonProgressionBoundary(PlayState* play) {
         }
     }
     if (check.kind == "large-chest" && GET_PLAYER(play)->unk_862) check.itemShown = true;
-    if (check.kind != "shutter" && check.kind != "boss-shutter") return;
+    if (check.kind != "shutter" && check.kind != "boss-shutter" && check.kind != "small-key-shutter") return;
     if (check.kind == "boss-shutter") {
         if (check.bossArrivalTick || play->sceneNum != SCENE_FIRE_TEMPLE) return;
         check.bossRoomReached |= play->roomCtx.curRoom.num == check.destinationRoom;
-        check.bossUnlocked |= Flags_GetSwitch(play, check.bossSwitch) != 0;
     }
+    if (check.unlockSwitch >= 0) check.shutterUnlocked |= Flags_GetSwitch(play, check.unlockSwitch) != 0;
     for (auto* actor = play->actorCtx.actorLists[ACTORCAT_DOOR].head; actor; actor = actor->next) {
         if (actor != check.actor || actor->id != ACTOR_DOOR_SHUTTER || !actor->update) continue;
         check.shutterRise = std::max(check.shutterRise, actor->world.pos.y - actor->home.pos.y);
@@ -2926,22 +2936,28 @@ void FinishDungeonProgression(PlayState* play) {
     const bool ready = !Player_InCsMode(play) && !(GET_PLAYER(play)->stateFlags1 & PLAYER_STATE1_GETTING_ITEM);
     bool passed = check.acceptedQ == (hz == 120 ? 19 : 24) && (ready || check.kind == "boss-shutter");
     json report = {{"kind", check.kind}, {"accepted_q", check.acceptedQ}, {"controls_released", ready}};
-    if (check.kind == "shutter" || check.kind == "boss-shutter") {
+    if (check.kind == "shutter" || check.kind == "boss-shutter" || check.kind == "small-key-shutter") {
         passed &= check.shutterRise >= 199.0f && play->roomCtx.prevRoom.num == -1 && play->roomCtx.status == 0;
         report.update({{"source_room", check.sourceRoom}, {"expected_room", check.destinationRoom},
             {"final_room", play->roomCtx.curRoom.num}, {"previous_room", play->roomCtx.prevRoom.num},
             {"shutter_rise", check.shutterRise}});
         if (check.kind == "boss-shutter") {
-            const bool retainedKey = CHECK_DUNGEON_ITEM(DUNGEON_KEY_BOSS, check.bossMap) != 0;
-            const int smallKeysSpent = check.startingSmallKeys - gSaveContext.inventory.dungeonKeys[check.bossMap];
-            passed &= check.bossKeyRequired && check.bossUnlocked && check.bossRoomReached &&
+            const bool retainedKey = CHECK_DUNGEON_ITEM(DUNGEON_KEY_BOSS, check.keyMap) != 0;
+            const int smallKeysSpent = check.startingSmallKeys - gSaveContext.inventory.dungeonKeys[check.keyMap];
+            passed &= check.keyRequired && check.shutterUnlocked && check.bossRoomReached &&
                 check.bossArrivalTick && play->sceneNum == SCENE_FIRE_TEMPLE_BOSS && retainedKey && smallKeysSpent == 0;
-            report.update({{"refused_without_boss_key", check.bossKeyRequired}, {"unlock_switch", check.bossUnlocked},
+            report.update({{"refused_without_boss_key", check.keyRequired}, {"unlock_switch", check.shutterUnlocked},
                            {"approach_room_reached", check.bossRoomReached}, {"boss_arrival_tick", check.bossArrivalTick},
                            {"final_scene", play->sceneNum}, {"boss_key_retained", retainedKey},
                            {"small_keys_spent", smallKeysSpent}});
         } else {
             passed &= play->roomCtx.curRoom.num == check.destinationRoom;
+            if (check.kind == "small-key-shutter") {
+                const int spent = check.startingSmallKeys - gSaveContext.inventory.dungeonKeys[check.keyMap];
+                passed &= check.keyRequired && check.shutterUnlocked && spent == 1;
+                report.update({{"refused_without_small_key", check.keyRequired}, {"unlock_switch", check.shutterUnlocked},
+                               {"small_keys_spent", spent}, {"approach_floor_actor", check.approachFloorActor}});
+            }
         }
     } else {
         const bool opened = Flags_GetTreasure(play, ProgressionChestFlag);
@@ -5503,12 +5519,14 @@ extern "C" void NativeSimTest_FishingSample(PlayState* play, int playing, int ca
 
 extern "C" void NativeSimTest_PlayerActorSample(const char* site, PlayState* play, Actor* actor) {
     if (enabled && !measuring && actor && actor == dungeonProgression.actor &&
-        dungeonProgression.bossSwitch >= 0 && !std::strcmp(site, "actor.update.end")) {
+        dungeonProgression.unlockSwitch >= 0 && !std::strcmp(site, "actor.update.end")) {
         const auto* player = GET_PLAYER(play);
         const bool offer = player->doorType == PLAYER_DOORTYPE_SLIDING && player->doorActor == actor;
-        dungeonProgression.bossKeyRequired |= player->naviTextId == -0x204 && !offer &&
-            !CHECK_DUNGEON_ITEM(DUNGEON_KEY_BOSS, gSaveContext.mapIndex) &&
-            !Flags_GetSwitch(play, dungeonProgression.bossSwitch);
+        const bool boss = reinterpret_cast<const DoorShutter*>(actor)->doorType == SHUTTER_BOSS;
+        const bool noKey = boss ? !CHECK_DUNGEON_ITEM(DUNGEON_KEY_BOSS, gSaveContext.mapIndex) :
+                                  gSaveContext.inventory.dungeonKeys[gSaveContext.mapIndex] == 0;
+        dungeonProgression.keyRequired |= player->naviTextId == (boss ? -0x204 : -0x203) && !offer && noKey &&
+            !Flags_GetSwitch(play, dungeonProgression.unlockSwitch);
     }
     ObserveDyna(site,play,actor);
     ObserveArrowSwitchActor(site, play, actor);
@@ -5710,7 +5728,7 @@ extern "C" void NativeSimTest_SceneInit() {
     if (measuring) {
         if (dungeonProgression.kind == "boss-shutter") {
             auto& check = dungeonProgression;
-            if (check.bossArrivalTick || !check.bossRoomReached || !check.bossUnlocked ||
+            if (check.bossArrivalTick || !check.bossRoomReached || !check.shutterUnlocked ||
                 gSaveContext.entranceIndex != ENTR_FIRE_TEMPLE_BOSS_ENTRANCE)
                 Fail("unexpected scene transition in the Fire Temple boss shutter replay");
             check.bossArrivalTick = tick + 1;
@@ -6015,6 +6033,7 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
         if (fixture.contains("test_dungeon_progression")) {
             const auto kind = fixture.at("test_dungeon_progression").get<std::string>();
             if ((kind != "chest" && kind != "large-chest" && kind != "shutter" && kind != "boss-shutter" &&
+                 kind != "small-key-shutter" &&
                  kind != "chest-wall" && kind != "baba-damage" && kind != "floor-web") || !fixture.value("settle_initial_player", false) ||
                 !fixture.value("observe_player_state", false) || performanceOnly || (playerHz != 20 && playerHz != 120))
                 throw std::runtime_error("dungeon progression requires observed Player20/120 and settled placement");
@@ -6332,7 +6351,8 @@ extern "C" void NativeSimTest_EndFrame() {
         const auto placementFrame = std::max(1, NativeSimTest_ConfigInt("initial_player_setup_frame", 10));
         if (fixture.value("settle_initial_player",false) &&
             setupFrames == static_cast<uint64_t>(placementFrame)) ApplyInitialPlayer();
-        if (fixture.value("test_dungeon_progression", std::string()) == "boss-shutter" &&
+        const auto progression = fixture.value("test_dungeon_progression", std::string());
+        if ((progression == "boss-shutter" || progression == "small-key-shutter") &&
             setupFrames == static_cast<uint64_t>(placementFrame + 8)) {
             PlaceAtProgressionShutter(gPlayState);
         }

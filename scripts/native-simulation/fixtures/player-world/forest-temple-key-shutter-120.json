@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "id": "forest-temple-key-shutter-120",
+  "category": "player-world",
+  "description": "Verify the authored Forest Temple shutter denies entry without a Small Key and spends one to cross into room 11",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "require_player_hz": false,
+  "ticks": 105,
+  "seed": 1314083889,
+  "entrance": 361,
+  "age": 0,
+  "setup_ticks": 125,
+  "initial_player_setup_frame": 83,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 19,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 25,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.gameplay_frames",
+      "amount": 105
+    }
+  ],
+  "test_dungeon_progression": "small-key-shutter",
+  "initial_room": 19,
+  "initial_player": {
+    "pos": [
+      -1761,
+      1228,
+      -1856
+    ],
+    "yaw": 0
+  },
+  "shutter_destination_room": 11
+}
