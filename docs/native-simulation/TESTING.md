@@ -3061,3 +3061,29 @@ Build used `baseline.py build --jobs 4`, MSBuild 17.14.51,
 `libultraship 8209f34b` and `torch 2ab12fe9`. Executable SHA-256
 `d1261dce67caf8ceeffcb05a907a93816456c227f655fdbab49f46820ccc79e8`.
 Asset hashes are in the corpus receipt. No human playtest was performed.
+
+### Kokiri Shop first-purchase fanfare (2026-12-10)
+
+Both rates start at the established Kokiri counter with 50 rupees and an
+empty nut slot. Normal controls select the five-nut pack and enter the
+shopkeeper’s fanfare state on world tick 362. The shopkeeper acknowledges
+Link’s item handoff on tick 365. Advancing the acquisition
+text to its end triggers one 15-rupee debit on tick 541. The run declines more
+shopping on tick 557, ends with five nuts and 35 rupees, and restores control.
+Player120 commits 504 high-rate steps after shop exit. The earlier Player120
+refill path also passes the focused regression.
+
+The first replay reached the acquisition text but awaited a page advance.
+The second consumed both pages, bought the pack and dismissed the menu, and
+ended on the message-closing update before Player could restore control. Both
+graceful failures remain in `build/shop-fanfare-20261210` and
+`build/shop-fanfare-20261210-pages`. The final `build/shop-fanfare-20261210-final`
+corpus keeps compact results and the representative 120 Hz input log. The
+cleanup manifest records the redundant refill input log. The test
+observes the fanfare purchase state and item handoff. Audible playback and
+on-screen item alignment remain playtest checks.
+
+Build used `baseline.py build --jobs 4`, MSBuild 17.14.51, `libultraship 8209f34b`
+and `torch 2ab12fe9`. Executable SHA-256
+`bb1ca908057cda8b5ebe89e7eccf7d9ac82149a021db3f38351fc2b568ff699c`.
+The asset identities are in the corpus receipt.

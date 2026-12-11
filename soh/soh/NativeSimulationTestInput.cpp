@@ -13,6 +13,7 @@ extern "C" {
 #include "global.h"
 #include "player_input.h"
 #include "overlays/actors/ovl_En_Bom/z_en_bom.h"
+#include "overlays/actors/ovl_En_Ossan/z_en_ossan.h"
 }
 
 namespace {
@@ -35,6 +36,7 @@ bool sContinueGameOver = false;
 bool sMenuA = false;
 bool sFishingSession = false;
 bool sFishingDialogueA = false;
+bool sShopFanfare = false;
 uint16_t sLessonButtons = 0;
 unsigned sLessonPlaybackTicks = 0;
 
@@ -89,6 +91,21 @@ void SamplePad(PadMgr* padMgr, bool worldOpportunity) {
             (state == TEXT_STATE_EVENT || state == TEXT_STATE_CHOICE || state == TEXT_STATE_AWAITING_NEXT);
         if (sFishingDialogueA) padMgr->pads[0].button |= BTN_A;
     }
+    if (worldOpportunity && sShopFanfare && gPlayState && NativeSimTest_IsMeasuring()) {
+        const auto state = Message_GetState(&gPlayState->msgCtx);
+        for (auto* actor = gPlayState->actorCtx.actorLists[ACTORCAT_NPC].head; actor; actor = actor->next) {
+            if (actor->id != ACTOR_EN_OSSAN || !actor->update) continue;
+            const auto* shop = reinterpret_cast<const EnOssan*>(actor);
+            if (shop->stateFlag == OSSAN_STATE_ITEM_PURCHASED &&
+                (state == TEXT_STATE_AWAITING_NEXT || state == TEXT_STATE_DONE)) {
+                padMgr->pads[0].button |= BTN_A;
+            } else if (shop->stateFlag == OSSAN_STATE_CONTINUE_SHOPPING_PROMPT && state == TEXT_STATE_CHOICE) {
+                if (gPlayState->msgCtx.choiceIndex == 0) padMgr->pads[0].stick_y = -70;
+                else padMgr->pads[0].button |= BTN_A;
+            }
+            break;
+        }
+    }
     // Optional fixture controller: steer with ordinary pad input toward a scene
     // coordinate, compensating for the real camera. Never assign Player/camera
     // state. Crawl/climb controls are already body-relative and remain literal.
@@ -129,6 +146,7 @@ void NativeSimTest_ValidateInput() {
     sMenuA = false;
     sFishingSession = fixture.value("check_fishing_session", false);
     sFishingDialogueA = false;
+    sShopFanfare = fixture.value("check_shop_fanfare", false);
     sLessonButtons = 0;
     sLessonPlaybackTicks = 0;
     sWalkToward = fixture.contains("walk_toward_xz");

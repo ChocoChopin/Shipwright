@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "id": "kokiri-shop-fanfare-20",
+  "category": "player-world",
+  "description": "Buy the first Deku Nut pack, claim it through the fanfare, decline more shopping and restore control",
+  "rate_hz": 20,
+  "player_hz": 20,
+  "require_player_hz": false,
+  "ticks": 640,
+  "seed": 1314083889,
+  "entrance": 193,
+  "age": 1,
+  "setup_ticks": 100,
+  "initial_player_setup_frame": 80,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "check_shop_purchase": true,
+  "input": [
+    {"time_num": 0, "time_den": 120, "sequence": 0, "buttons": 0, "stick_x": 0, "stick_y": 0},
+    {"time_num": 19, "time_den": 120, "sequence": 1, "buttons": 32768, "stick_x": 0, "stick_y": 0},
+    {"time_num": 25, "time_den": 120, "sequence": 2, "buttons": 0, "stick_x": 0, "stick_y": 0},
+    {"time_num": 576, "time_den": 120, "sequence": 3, "buttons": 32768, "stick_x": 0, "stick_y": 0},
+    {"time_num": 582, "time_den": 120, "sequence": 4, "buttons": 0, "stick_x": 0, "stick_y": 0},
+    {"time_num": 930, "time_den": 120, "sequence": 5, "buttons": 0, "stick_x": 66, "stick_y": 0},
+    {"time_num": 942, "time_den": 120, "sequence": 6, "buttons": 0, "stick_x": 0, "stick_y": 0},
+    {"time_num": 1104, "time_den": 120, "sequence": 7, "buttons": 0, "stick_x": 0, "stick_y": 66},
+    {"time_num": 1116, "time_den": 120, "sequence": 8, "buttons": 0, "stick_x": 0, "stick_y": 0},
+    {"time_num": 1650, "time_den": 120, "sequence": 9, "buttons": 32768, "stick_x": 0, "stick_y": 0},
+    {"time_num": 1656, "time_den": 120, "sequence": 10, "buttons": 0, "stick_x": 0, "stick_y": 0},
+    {"time_num": 2161, "time_den": 120, "sequence": 11, "buttons": 32768, "stick_x": 0, "stick_y": 0},
+    {"time_num": 2167, "time_den": 120, "sequence": 12, "buttons": 0, "stick_x": 0, "stick_y": 0}
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.gameplay_frames",
+      "amount": 640
+    }
+  ],
+  "check_shop_fanfare": true
+}

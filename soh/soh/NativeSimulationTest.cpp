@@ -200,6 +200,8 @@ struct ShopPurchaseCheck {
     unsigned checkoutTick = 0;
     unsigned purchases = 0;
     unsigned exitTick = 0;
+    bool fanfare = false;
+    unsigned itemHandoffTick = 0, chargeTick = 0, charges = 0, highStepsAfterExit = 0;
     json route = json::array();
 } shopPurchase;
 struct LedgeTraversalCheck {
@@ -3700,9 +3702,10 @@ void SetupShopPurchase(PlayState* play) {
         Fail("fixture did not settle at the stocked Kokiri counter");
     gSaveContext.rupees = ShopStartingRupees;
     gSaveContext.rupeeAccumulator = 0;
-    Inventory_ChangeUpgrade(UPG_NUTS, 1);
-    INV_CONTENT(ITEM_NUT) = ITEM_NUT;
-    AMMO(ITEM_NUT) = ShopStartingNuts;
+    shopPurchase.fanfare = fixture.value("check_shop_fanfare", false);
+    Inventory_ChangeUpgrade(UPG_NUTS, shopPurchase.fanfare ? 0 : 1);
+    INV_CONTENT(ITEM_NUT) = shopPurchase.fanfare ? ITEM_NONE : ITEM_NUT;
+    AMMO(ITEM_NUT) = shopPurchase.fanfare ? 0 : ShopStartingNuts;
 }
 
 void ObserveShopPurchase(const char* site, PlayState* play, Actor* actor) {
@@ -3720,16 +3723,31 @@ void ObserveShopPurchase(const char* site, PlayState* play, Actor* actor) {
             check.lastState = keeper->stateFlag;
             check.lastCursor = keeper->cursorIndex;
         }
-        if (check.beforeState == OSSAN_STATE_SELECT_ITEM && keeper->stateFlag == OSSAN_STATE_QUICK_BUY) {
+        const int purchaseState = check.fanfare ? OSSAN_STATE_GIVE_ITEM_FANFARE : OSSAN_STATE_QUICK_BUY;
+        if (check.beforeState == OSSAN_STATE_SELECT_ITEM && keeper->stateFlag == purchaseState) {
             const auto* item = keeper->shelfSlots[keeper->cursorIndex];
             ++check.purchases;
             check.checkoutTick = frame;
             check.selectedPrice = item->basePrice;
             check.selectedCount = item->itemCount;
-            if (item->actor.params != SI_DEKU_NUTS_5 || check.selectedPrice != ShopNutPrice ||
-                check.selectedCount != ShopNutCount || gSaveContext.rupees + gSaveContext.rupeeAccumulator != ShopStartingRupees - ShopNutPrice ||
-                AMMO(ITEM_NUT) != ShopStartingNuts + ShopNutCount)
-                Fail("shop did not grant and charge the selected stock during the purchase update");
+            const int charge = check.fanfare ? 0 : ShopNutPrice;
+            const int nuts = check.fanfare ? 0 : ShopStartingNuts + ShopNutCount;
+            if (item->actor.params != SI_DEKU_NUTS_5 || check.selectedPrice != ShopNutPrice || check.selectedCount != ShopNutCount ||
+                gSaveContext.rupees + gSaveContext.rupeeAccumulator != ShopStartingRupees - charge || AMMO(ITEM_NUT) != nuts)
+                Fail("shop selection did not apply the expected grant and charge timing");
+        }
+        if (check.fanfare && check.beforeState == OSSAN_STATE_GIVE_ITEM_FANFARE &&
+            keeper->stateFlag == OSSAN_STATE_ITEM_PURCHASED) {
+            check.itemHandoffTick = frame;
+        }
+        if (check.fanfare && check.beforeState == OSSAN_STATE_ITEM_PURCHASED &&
+            keeper->stateFlag == OSSAN_STATE_CONTINUE_SHOPPING_PROMPT) {
+            ++check.charges;
+            check.chargeTick = frame;
+            if (gSaveContext.rupees + gSaveContext.rupeeAccumulator != ShopStartingRupees - ShopNutPrice ||
+                AMMO(ITEM_NUT) != ShopNutCount || INV_CONTENT(ITEM_NUT) != ITEM_NUT || CUR_UPG_VALUE(UPG_NUTS) != 1) {
+                Fail("fanfare checkout did not keep the first nut pack and debit its price once");
+            }
         }
         if (check.checkoutTick && check.beforeState != OSSAN_STATE_IDLE && keeper->stateFlag == OSSAN_STATE_IDLE)
             check.exitTick = frame;
@@ -3744,12 +3762,20 @@ void FinishShopPurchase(PlayState* play) {
     const auto* player = GET_PLAYER(play);
     const bool controlsRestored = !(player->stateFlags2 & PLAYER_STATE2_DISABLE_DRAW) && !Player_InCsMode(play) &&
         Message_GetState(&play->msgCtx) == TEXT_STATE_NONE;
+    const bool fanfarePassed = check.itemHandoffTick > check.checkoutTick && check.chargeTick > check.itemHandoffTick &&
+        check.exitTick > check.chargeTick && check.charges == 1 &&
+        (fixture.value("player_hz", 20) == 20 || check.highStepsAfterExit > 0);
     const bool passed = check.purchases == 1 && check.exitTick > check.checkoutTick && controlsRestored &&
-        rupees == ShopStartingRupees - ShopNutPrice && nuts == ShopStartingNuts + ShopNutCount && gSaveContext.rupeeAccumulator == 0;
-    const json report = {{"passed", passed}, {"purchases", check.purchases}, {"checkout_tick", check.checkoutTick},
+        rupees == ShopStartingRupees - ShopNutPrice && nuts == (check.fanfare ? ShopNutCount : ShopStartingNuts + ShopNutCount) &&
+        gSaveContext.rupeeAccumulator == 0 && (!check.fanfare || fanfarePassed);
+    json report = {{"passed", passed}, {"purchases", check.purchases}, {"checkout_tick", check.checkoutTick},
         {"exit_tick", check.exitTick}, {"rupees", rupees}, {"nuts", nuts}, {"controls_restored", controlsRestored},
         {"price", check.selectedPrice}, {"quantity", check.selectedCount}, {"last_text_id", play->msgCtx.textId},
         {"last_message_state", Message_GetState(&play->msgCtx)}, {"route", check.route}};
+    if (check.fanfare) {
+        report.update({{"item_handoff_tick", check.itemHandoffTick}, {"charge_tick", check.chargeTick},
+                       {"charges", check.charges}, {"high_steps_after_exit", check.highStepsAfterExit}});
+    }
     { std::ofstream f(output / "shop-purchase.json"); f << report.dump(2) << '\n'; }
     if (!passed) Fail("Kokiri purchase incomplete: " + report.dump());
 }
@@ -5007,6 +5033,7 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
         Fail("missing or repeated authoritative pose for the committed Player step");
     committedPoseChecks = poseChecks;
     if (galleryProgress.closed) ++galleryProgress.highStepsAfterResults;
+    if (shopPurchase.fanfare && shopPurchase.exitTick) ++shopPurchase.highStepsAfterExit;
     Actor* expectedTarget = distantTarget ? distantTarget :
         (fixture.value("bridge_z_target",false) ? bridgeTarget : nullptr);
     if (expectedTarget && t.consumingStep==t.step && (t.pressed&BTN_Z) &&
