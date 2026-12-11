@@ -14567,6 +14567,13 @@ void Player_Action_8084E6D4(Player* this, PlayState* play) {
 
     if (LinkAnimation_Update(play, &this->skelAnime)) {
         if (this->av2.actionVar2 != 0) {
+            // A standing reward starts on the accepting Player step. Keep the last pose
+            // through the clip's completion opportunity before granting the item.
+            if (this->av2.actionVar2 == 1 && this->av1.actionVar1 == 0 &&
+                this->skelAnime.animation == &gPlayerAnim_link_demo_get_itemB &&
+                !PlayerTemporal_AnimationLegacyComplete(&this->skelAnime)) {
+                return;
+            }
             // Values above 1 count world updates. Value 1 remains the ready phase.
             if (this->av2.actionVar2 >= 2 && PlayerTemporal_WorldOpportunity(this)) {
                 this->av2.actionVar2--;
@@ -14927,13 +14934,19 @@ void Player_Action_ExchangeItem(Player* this, PlayState* play) {
             if (this->av2.actionVar2 == 0) {
                 s32 pad;
 
-                Message_StartTextbox(play, this->actor.textId, &this->actor);
+                // Keep the final pose before opening text. Closing and fresh offers
+                // still respond on the first eligible Player step.
+                if ((this->skelAnime.animation != &gPlayerAnim_link_normal_give_other &&
+                     this->skelAnime.animation != &gPlayerAnim_link_normal_take_out) ||
+                    PlayerTemporal_AnimationLegacyComplete(&this->skelAnime)) {
+                    Message_StartTextbox(play, this->actor.textId, &this->actor);
 
-                if ((this->itemAction == PLAYER_IA_CHICKEN) || (this->itemAction == PLAYER_IA_POCKET_CUCCO)) {
-                    Player_PlaySfx(this, NA_SE_EV_CHICKEN_CRY_M);
+                    if ((this->itemAction == PLAYER_IA_CHICKEN) || (this->itemAction == PLAYER_IA_POCKET_CUCCO)) {
+                        Player_PlaySfx(this, NA_SE_EV_CHICKEN_CRY_M);
+                    }
+
+                    this->av2.actionVar2 = 1;
                 }
-
-                this->av2.actionVar2 = 1;
             } else if (Message_GetState(&play->msgCtx) == TEXT_STATE_CLOSING) {
                 this->actor.flags &= ~ACTOR_FLAG_TALK;
                 this->unk_862 = 0;

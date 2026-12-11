@@ -1,5 +1,23 @@
 # Temporal semantics and mathematical contracts
 
+## Showing a trade item and receiving a standing reward (2026-12-11)
+
+LinkAnimation_Once clamps to the last frame on one update and reports
+completion on the next. A single Player120 step only holds that frame for
+8.33 ms. For the trade introduction and ordinary standing reward, count
+the original animation updates from selection, including the final hold.
+PlayerTemporal_AnimationLegacyComplete tracks this on the current clip and
+resets on animation change. The actual pose still advances on each Player
+step. At Original20 the normal completion result alone decides readiness.
+
+Player_Action_ExchangeItem opens text after give_other or take_out.
+Player_Action_8084E6D4 waits before the first ready get_itemB grant.
+Anju’s fixtures measure the interval to the first text phase and from
+starting the reward clip to inventory replacement in 1/120 second units.
+The producer of the offer and the textbox still run at world cadence.
+Player can observe closing and start accepting on successive Player steps.
+No wait is added to those handoffs or to further dialogue input.
+
 ## Warp-song arrival (2026-12-03)
 
 Minuet enters `Player_StartMode_WarpSong` with the draw callback cleared.

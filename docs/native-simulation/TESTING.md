@@ -3250,3 +3250,42 @@ for scene setup and advances the linked textbox before choosing. The
 initial build warning on narrowing a tick was fixed with 64-bit counters.
 All 161 Python tests passed. The fresh inventory in
 `build/inventory-anju-1211` mapped every one of the 429 actor entries.
+
+### Trade duration follow-up (2026-12-11)
+
+At `79c2bf812` the two acceptance cases were repeated with
+`observe_action_transitions` to explain the difference above. The event-only
+receipts in `build/anju-timing-20261211` show the exchange exit, WaitForPutAway
+and reward action at q2778/2784/2790 vs q2761/2762/2763. For Player120,
+subtract the 255 setup ticks (1530 quanta) from this particular event log.
+The interval to a new action shrinks with the Player step. Separately,
+LinkAnimation_Once reported completion on the next step after clamping,
+shortening the terminal pose before both text and grant. The new online
+checks use measurement-relative quanta for both rates.
+
+Incremental Release from that checkpoint plus the timing fix and verifier,
+same dependencies and staged assets. Log
+`build/native-simulation-evidence/anju-durations.log`, SHA-256
+`c92ddf90a8c5cacbb7821ffd067f471276c38d0dd583a0c0f03acb1f5f203ad6`.
+Ran `python -B scripts/native-simulation/run_corpus.py run` with one
+`--fixture scripts/native-simulation/fixtures/player-world/<id>.json`
+per row and `--output build/anju-durations-20261211`. All six passed
+with zero dropped renders and about 1.56 MB total retained.
+
+| ID | Show to text (q) | Receive to grant (q) | Control or shop exit (world tick) |
+| --- | --- | --- | --- |
+| anju-trade-wrong-20 | 66 → 222 | — | 56 |
+| anju-trade-wrong-120 | 61 → 217 | — | 56 |
+| anju-trade-accept-20 | 66 → 258 | 2784 → 2916 | 550 |
+| anju-trade-accept-120 | 61 → 253 | 2774 → 2906 | 548 |
+| anju-trade-decline-120 | 61 → 253 | — | 549 |
+| kokiri-shop-fanfare-120 | — | separate shop observer | 557 |
+
+The prompt now appears on tick 462 at both rates. After confirmation
+at q2772 the two Player steps to accept take 12 vs 2 quanta. Each grant
+takes exactly 132 quanta from clip start. This puts the inventory changes
+on ticks 487 and 485 and preserves the quicker handoff. Both grant once.
+The decline keeps the Cucco. The shop grants five nuts and charges 15
+rupees once. The unchanged decline20 reference above was reused.
+All 161 tooling tests passed and `build/inventory-anju-durations` mapped
+429 actor entries. No human play, 60 Hz run or timed delivery in this check.

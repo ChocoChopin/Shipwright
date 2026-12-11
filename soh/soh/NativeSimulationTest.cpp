@@ -211,7 +211,7 @@ struct AnjuTradeCheck {
     unsigned requests = 0, handoffs = 0, inventoryChanges = 0;
     uint64_t introduction = 0, prompt = 0, refusal = 0, grant = 0, completion = 0, recovery = 0;
     unsigned choiceText = 0;
-    uint64_t exchangeQ = UINT64_MAX;
+    uint64_t exchangeQ = UINT64_MAX, textQ = UINT64_MAX, receiveQ = UINT64_MAX, grantQ = UINT64_MAX;
     int item = ITEM_NONE;
     int initialItem() const { return wrong ? ITEM_POCKET_EGG : ITEM_POCKET_CUCCO; }
 } anju;
@@ -3845,12 +3845,19 @@ void ObserveAnjuPlayer(const char* site, PlayState* play) {
     const bool world = !std::strcmp(site, "actor.update.end");
     if (!world && std::strcmp(site, "player_step.end")) return;
     auto* player = GET_PLAYER(play);
-    if (anju.exchangeQ == UINT64_MAX && !std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_ExchangeItem")) {
+    const uint64_t now = tick * 6 + (world ? 0 : PlayerTemporal_Observe().start % 6);
+    const char* action = NativeSimTest_PlayerActionName(player);
+    const bool exchange = !std::strcmp(action, "Player_Action_ExchangeItem");
+    if (anju.exchangeQ == UINT64_MAX && exchange) {
         if (player->talkActor != anju.npc ||
             player->exchangeItemId != (anju.wrong ? EXCH_ITEM_POCKET_EGG : EXCH_ITEM_POCKET_CUCCO))
             Fail("exchange started without the intended actor and item");
-        anju.exchangeQ = tick * 6 + (world ? 0 : PlayerTemporal_Observe().start % 6);
+        anju.exchangeQ = now;
     }
+    if (exchange && player->av2.actionVar2 == 1 && anju.textQ == UINT64_MAX) anju.textQ = now;
+    if (anju.prompt && anju.receiveQ == UINT64_MAX && !std::strcmp(action, "Player_Action_WaitForPutAway") &&
+        player->getItemId == GI_COJIRO)
+        anju.receiveQ = now;
     const int item = INV_CONTENT(ITEM_POCKET_EGG);
     if (item != anju.item) {
         if (anju.wrong || anju.decline || item != ITEM_COJIRO || !anju.prompt)
@@ -3858,6 +3865,7 @@ void ObserveAnjuPlayer(const char* site, PlayState* play) {
         anju.item = item;
         ++anju.inventoryChanges;
         anju.grant = tick + 1;
+        anju.grantQ = now;
     }
 }
 
@@ -3887,6 +3895,9 @@ void FinishAnjuTrade(PlayState* play) {
     const bool accept = !anju.wrong && !anju.decline;
     const int expected = accept ? ITEM_COJIRO : anju.initialItem();
     const bool passed = anju.exchangeQ == (fixture.value("player_hz", 20) == 120 ? 61 : 66) &&
+        anju.textQ == anju.exchangeQ + (anju.wrong ? 26 : 32) * 6 &&
+        (accept ? anju.receiveQ != UINT64_MAX && anju.grantQ == anju.receiveQ + 22 * 6 :
+                  anju.receiveQ == UINT64_MAX && anju.grantQ == UINT64_MAX) &&
         anju.requests == (anju.wrong ? 0 : 1) &&
         (anju.wrong ? !anju.introduction && !anju.prompt :
                       anju.introduction && anju.prompt > anju.introduction && anju.choiceText == 0x5044) &&
@@ -3897,6 +3908,8 @@ void FinishAnjuTrade(PlayState* play) {
                   !anju.completion && anju.refusal > anju.prompt && anju.recovery > anju.refusal) &&
         !Player_InCsMode(play) && Message_GetState(&play->msgCtx) == TEXT_STATE_NONE;
     const json report = {{"passed", passed}, {"exchange_q", anju.exchangeQ}, {"requests", anju.requests},
+        {"text_q", anju.textQ}, {"receive_q", anju.receiveQ == UINT64_MAX ? json(nullptr) : json(anju.receiveQ)},
+        {"grant_q", anju.grantQ == UINT64_MAX ? json(nullptr) : json(anju.grantQ)},
         {"introduction_tick", anju.introduction}, {"choice_text", anju.choiceText},
         {"choice_tick", anju.prompt}, {"refusal_tick", anju.refusal}, {"item_handoffs", anju.handoffs},
         {"inventory_changes", anju.inventoryChanges}, {"grant_tick", anju.grant}, {"completion_tick", anju.completion},

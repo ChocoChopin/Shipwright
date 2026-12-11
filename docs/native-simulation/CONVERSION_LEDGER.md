@@ -1,5 +1,17 @@
 # Native simulation conversion ledger
 
+## Trade animation completion (2026-12-11)
+
+Checklist 37, 41 and 42. Player_Action_ExchangeItem now holds the trade
+presentation through the original completion point before text and SFX.
+Player_Action_8084E6D4 observes the same rule for the first ready standing
+get_itemB grant. The existing clip-local completion tracker resets on clip
+change and passes through at Original20. Anju’s exchange, wrong-item and
+reward intervals are 192, 156 and 132 quanta at both rates. Fresh input,
+parent handoff, world message progression and heart countdowns keep their
+existing owners. See TESTING.md for the two remaining ticks of earlier
+control after acceptance.
+
 ## Kakariko adult trade (2026-12-11)
 
 Checklist 37 and 41. Link starts the exchange on the first eligible Player
