@@ -13,7 +13,9 @@ class BaselineEnvironmentTests(unittest.TestCase):
     def test_inherited_configuration_is_preserved_without_global_mutation(self):
         inherited = {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "color.ui",
                      "GIT_CONFIG_VALUE_0": "never", "PATH": "unchanged"}
-        with patch.dict(os.environ, inherited, clear=True):
+        # Restoring os.environ in place can delete empty inherited values from
+        # Windows child processes, breaking subsequent git check-ignore calls.
+        with patch.object(os, "environ", inherited.copy()):
             env = baseline.git_environment()
             self.assertEqual(dict(os.environ), inherited)
         self.assertEqual(env["PATH"], "unchanged")
@@ -28,7 +30,7 @@ class BaselineEnvironmentTests(unittest.TestCase):
 
     def test_bad_inherited_count_is_not_silently_discarded(self):
         for count in ("-1", "bad"):
-            with self.subTest(count=count), patch.dict(os.environ, {"GIT_CONFIG_COUNT": count}):
+            with self.subTest(count=count), patch.object(os, "environ", {"GIT_CONFIG_COUNT": count}):
                 with self.assertRaisesRegex(RuntimeError, "GIT_CONFIG_COUNT"):
                     baseline.git_environment()
 
