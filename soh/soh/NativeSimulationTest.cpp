@@ -275,7 +275,9 @@ struct MinuetLessonCheck {
     unsigned resumedHz = 0;
     unsigned advanceEdges = 0;
     unsigned playbackSuccessTick = 0;
-    unsigned cuePlacements = 0;
+    unsigned handoffHolds = 0, scriptedUpdates = 0;
+    unsigned cueBefore = 0, cuePlacements = 0;
+    json cueChanges = json::array();
     Vec3f controlPosition{};
 } minuetLesson;
 struct FaroreReturnCheck {
@@ -4677,6 +4679,31 @@ void FinishMinuetCheck() {
     if (!passed) Fail("Minuet warp coverage incomplete: " + report.dump());
 }
 
+void ObserveLessonCue(const char* site, PlayState* play) {
+    auto& check = minuetLesson;
+    if (!measuring || !check.enabled) return;
+    const auto* player = GET_PLAYER(play);
+    if (!std::strcmp(site, "actor.update.begin")) {
+        check.cueBefore = player->cueId;
+        return;
+    }
+    if (std::strcmp(site, "actor.update.end") || play->csCtx.state == CS_STATE_IDLE ||
+        play->csCtx.state == CS_STATE_UNSKIPPABLE_INIT || player->csAction != PLAYER_CSACTION_6) return;
+    // Sample the cue consumed by Player before the script publishes its next one.
+    const auto* cue = play->csCtx.linkAction;
+    if (!cue) return;
+    if (PlayerTemporal_Observe().high || PlayerTemporal_RateStatus().effective != 20)
+        Fail("Minuet scene cue executed outside the world update");
+    ++check.scriptedUpdates;
+    if (player->cueId == check.cueBefore || player->cueId == PLAYER_CUEID_NONE) return;
+    if (player->cueId != cue->action) Fail("Minuet Player consumed a different cue from the scene");
+    const auto& pos = player->actor.world.pos;
+    const bool placed = pos.x == cue->startPos.x && pos.z == cue->startPos.z;
+    if (placed) ++check.cuePlacements;
+    if (check.cueChanges.size() >= 64) Fail("unexpected repeated Minuet cue changes");
+    check.cueChanges.push_back({{"cue", cue->action}, {"placed", placed}});
+}
+
 void ObserveMinuetLesson(PlayState* play) {
     auto& check = minuetLesson;
     if (!check.enabled) return;
@@ -4718,11 +4745,13 @@ void FinishMinuetLesson(PlayState* play) {
         check.advanceEdges && check.playbackSuccessTick > check.startTick &&
         check.controlTick > check.playbackSuccessTick && check.movementTick > check.controlTick &&
         check.resumedHz == fixture.value("player_hz", 20u) &&
-        (check.resumedHz == 20 || check.cuePlacements > 0);
+        check.scriptedUpdates && check.cuePlacements &&
+        check.handoffHolds == (check.resumedHz == 120 ? 5 : 0);
     const json report = {{"passed", passed}, {"grant_tick", check.grantTick}, {"start_tick", check.startTick},
         {"cutscene_frames", check.cutsceneFrames}, {"advance_edges", check.advanceEdges},
         {"playback_success_tick", check.playbackSuccessTick},
-        {"intermediate_cue_placements", check.cuePlacements},
+        {"world_cue_placements", check.cuePlacements}, {"cue_changes", check.cueChanges},
+        {"scripted_updates", check.scriptedUpdates}, {"handoff_holds", check.handoffHolds},
         {"control_tick", check.controlTick}, {"movement_tick", check.movementTick},
         {"resumed_hz", check.resumedHz}, {"final_text_id", play->msgCtx.textId},
         {"final_message_mode", play->msgCtx.msgMode}};
@@ -5197,7 +5226,9 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
         const bool cuePlacement = intermediate && a.csAction == PLAYER_CSACTION_6 && b.csAction == PLAYER_CSACTION_6 &&
             a.cueId != b.cueId && cue && b.cueId == cue->action &&
             b.actor.world.pos.x == cue->startPos.x && b.actor.world.pos.z == cue->startPos.z;
-        if (cuePlacement && minuetLesson.enabled) ++minuetLesson.cuePlacements;
+        if (minuetLesson.enabled && intermediate && play->csCtx.state != CS_STATE_IDLE &&
+            (play->csCtx.linkAction || gSaveContext.cutsceneIndex >= 0xFFF0))
+            Fail("intermediate Player step ran during a scripted Minuet cue");
         if (!traversal && !cuePlacement && a.actionFunc == b.actionFunc && !a.skelAnime.movementFlags && !b.skelAnime.movementFlags &&
             !((a.actor.bgCheckFlags|b.actor.bgCheckFlags)&8) && intermediate) {
             const float dx=b.actor.velocity.x*(q*.25f),dz=b.actor.velocity.z*(q*.25f);
@@ -5489,8 +5520,23 @@ extern "C" void NativeSimTest_Presented(int rendered) {
     if (!enabled || !measuring) return;
     if (performanceOnly) completionTiming.Add(
         std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count());
-    if (fixture.value("player_hz", 20) == 120 && fixture.value("presentation_fps", 20) == 120 &&
-        PlayerTemporal_PresentationPacket()) {
+    const bool packet120 = fixture.value("player_hz", 20) == 120 && fixture.value("presentation_fps", 20) == 120 &&
+        PlayerTemporal_PresentationPacket();
+    if (packet120 && !PlayerTemporal_Observe().high) {
+        // A scene script can take control after the first Player submission.
+        // RevokeHigh keeps the same world-slot packet until the next boundary.
+        // These renders must hold it and cannot count as fresh input responses.
+        const auto rate = PlayerTemporal_RateStatus();
+        const auto t = PlayerTemporal_Observe();
+        const auto* packet = static_cast<const PlayerPosePacket*>(PlayerTemporal_PresentationPacket());
+        if (!rate.fallbackLatched || rate.effective != 20 || std::strcmp(rate.rejection, "scripted Player cutscene") ||
+            gPlayState->csCtx.state == CS_STATE_IDLE || !t.okay || t.start % 6 || renderAttempts % 6 == 0 ||
+            PlayerTemporal_NextPlayerOffset() != 6 || !havePreviousStep || previousStep.worldTick != tick ||
+            previousStep.temporal.step != t.step || previousStep.temporal.pose != t.pose || !havePresentedPose ||
+            std::memcmp(packet, &previousPresentedPose, sizeof(*packet)))
+            Fail("unexpected Player submission after a mid-frame cadence change");
+        if (minuetLesson.enabled) ++minuetLesson.handoffHolds;
+    } else if (packet120) {
         // At equal 120-Hz rates each submission must include its own Player
         // update, with no repeated old pose or skipped intermediate update.
         if (PlayerTemporal_NextPlayerOffset() != renderAttempts % 6 + 1)
@@ -5529,7 +5575,7 @@ extern "C" void NativeSimTest_Presented(int rendered) {
                     Fail("next-frame input response did not reach the first due rendered Player pose");
             }
         }
-        previousPresentedPose = *packet;
+        std::memcpy(&previousPresentedPose, packet, sizeof(*packet));
         previousPresentedPlayer = *player;
         havePresentedPose = true;
     }
@@ -5716,6 +5762,7 @@ extern "C" void NativeSimTest_PlayerActorSample(const char* site, PlayState* pla
     ObserveShopPurchase(site, play, actor);
     if (play && actor && actor == (Actor*)GET_PLAYER(play)) {
         PlayerTemporal_Sample(site, play);
+        ObserveLessonCue(site, play);
         ObservePlayerStatus(site, play);
         ObserveActionWait(site, play);
         ObserveActionRate(site, play);

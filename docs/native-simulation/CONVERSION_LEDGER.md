@@ -1,5 +1,15 @@
 # Native simulation conversion ledger
 
+## Scene script handoff verification (2026-12-11)
+
+For items 43 and 44, scene scripts own Player cue changes at 20 Hz. A script
+can start after the world-slot Player update. The current packet then holds
+for five more submissions at 120 FPS until the next world boundary. Those
+submissions do not count as new Player responses. The Minuet lesson checks
+the consumed cue before the script advances and verifies the requested
+rate after control returns. This supersedes the intermediate cue expectation
+in the December 3 replay. The scheduler and game timing are unchanged.
+
 ## Dynamic supports and surface checks (2026-12-09)
 
 The Player applies the DynaPoly carry at the world opportunity, then uses

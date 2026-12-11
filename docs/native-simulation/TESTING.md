@@ -3157,3 +3157,46 @@ Executable SHA-256 `946efba3e4eae97ca540e310f134a9ca514601405f2ae60db88469cc76e5
 Each `run_corpus.py run` used the named player-world fixtures once, default
 compact output and fail-fast. Each corpus receipt records source, dependencies,
 archive identities and individual invocations. No manual playtest.
+
+### Minuet scene ownership and Player120 recovery (2026-12-11)
+
+The December 3 expectation of intermediate scripted placements predates
+the Great Deku Tree cutscene repair. At tick 7 of the retained Player120
+failure in `build/progression-20261211`, the lesson began after Player's
+world-slot update. The scheduler revoked further updates for that interval
+and kept the packet. The verifier had counted that packet as a fresh pose.
+
+The revised verifier requires the script rejection, world rate, same step,
+same pose and byte-identical packet for all five remaining presentation
+opportunities. Subsequent scripted cue changes are observed after Player's
+world update before the script can publish a different cue. Any intermediate
+Player update during the lesson script fails. Normal admitted submissions
+retain the first-due-render rule.
+
+`build/lesson-20261211` passed both `sheik-minuet-lesson` fixtures and
+`player-high-rate/next-frame-motion-120.json` once each. Used
+`run_corpus.py run --timeout 270` for the 2,070-tick lessons. Source base
+`615c975d6`, same incremental build command, pins and toolchain as above.
+Executable SHA-256 `de2d7b0027a84745e0bfb268039a94d84894eeaae8fc406d0ac4d2d7c57968df`.
+
+| Player Hz | Start | Playback | Control | Forward motion | Held submissions | Dropped renders |
+| --- | --- | --- | --- | --- | --- | --- |
+| 20 | 9 | 1109 | 1799 | 2027 | 0 | 0 / 12420 |
+| 120 | 8 | 1108 | 1798 | 2025 | 5 | 4 / 12420 |
+
+Both runs reached script frame 1612 with 1,779 world updates observing
+a Player cue. The compact receipts matched on all 16 consumed cue changes
+(5, 2, 5, 1, 5, 1, 5, 48, 6, 5, 17, 62, 63, 48, 47, 49). All 16 matched
+their authored XZ start positions at both rates. Player120 committed 1,681
+high-rate poses with one gap across the scene. The separate input replay
+rendered 300 of 300 fresh poses and consumed all four marked events at
+q7, q67, q91 and q211 on their first due submissions. This does not measure
+physical display latency. The four dropped lesson renders remain unexplained.
+Visual continuity and pacing still require a playtest.
+
+Tooling on the shutter and shop changes passed 161 tests via
+`python -B -m unittest discover -s scripts/native-simulation -p 'test_*.py'`.
+The initial three Git-ignore errors came from clearing the Windows process
+environment in a test. Replacing its mapping in isolation preserved empty
+inherited values. `inventory.py --output build/inventory-checklist-1211`
+found all 429 actor entries and one extra overlay, En_Partner.
