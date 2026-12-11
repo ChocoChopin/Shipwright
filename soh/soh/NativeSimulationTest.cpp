@@ -204,6 +204,18 @@ constexpr int ShopStartingRupees = 50;
 constexpr int ShopStartingNuts = 2;
 constexpr int ShopNutPrice = 15;
 constexpr int ShopNutCount = 5;
+struct AnjuTradeCheck {
+    Actor* npc = nullptr;
+    bool wrong = false, decline = false;
+    bool gettingItem = false;
+    unsigned requests = 0, handoffs = 0, inventoryChanges = 0;
+    uint64_t introduction = 0, prompt = 0, refusal = 0, grant = 0, completion = 0, recovery = 0;
+    unsigned choiceText = 0;
+    uint64_t exchangeQ = UINT64_MAX;
+    int item = ITEM_NONE;
+    int initialItem() const { return wrong ? ITEM_POCKET_EGG : ITEM_POCKET_CUCCO; }
+} anju;
+
 struct ShopPurchaseCheck {
     Actor* keeper = nullptr;
     int beforeState = OSSAN_STATE_IDLE;
@@ -3793,6 +3805,108 @@ void PlaceAtKokiriCounter(PlayState* play) {
     Fail("fixture could not find a walkable spot at the Kokiri counter");
 }
 
+void PlaceAtAnju(PlayState* play) {
+    anju.wrong = fixture.at("anju_trade") == "wrong";
+    anju.decline = fixture.at("anju_trade") == "decline";
+    Flags_SetItemGetInf(ITEMGETINF_2C); // Received the Pocket Egg.
+    if (!anju.wrong) Flags_SetEventChkInf(EVENTCHKINF_TALON_WOKEN_IN_KAKARIKO);
+    for (auto* actor = play->actorCtx.actorLists[ACTORCAT_NPC].head; actor; actor = actor->next) {
+        if (actor->id != ACTOR_EN_NIW_LADY || !actor->update || !actor->draw) continue;
+        anju.npc = actor;
+        auto* player = GET_PLAYER(play);
+        const auto yaw = actor->shape.rot.y;
+        auto pos = actor->world.pos;
+        pos.x += Math_SinS(yaw) * 40.0f;
+        pos.z += Math_CosS(yaw) * 40.0f;
+        player->actor.world.pos = player->actor.prevPos = player->actor.home.pos = pos;
+        player->yaw = player->actor.shape.rot.y = player->actor.world.rot.y = yaw - 0x8000;
+        Camera_InitPlayerSettings(GET_ACTIVE_CAM(play), player);
+        return;
+    }
+    Fail("Kakariko trade requires the live Cucco Lady");
+}
+
+void SetupAnjuTrade(PlayState* play) {
+    if (!anju.npc) return;
+    const auto* player = GET_PLAYER(play);
+    if (player->talkActor != anju.npc || player->exchangeItemId != EXCH_ITEM_POCKET_CUCCO ||
+        Flags_GetItemGetInf(ITEMGETINF_2E))
+        Fail("Anju did not offer a fresh Pocket Cucco exchange: " +
+             json({{"cs", play->csCtx.state}, {"distance", anju.npc->xzDistToPlayer},
+                   {"offered", player->exchangeItemId}, {"done", Flags_GetItemGetInf(ITEMGETINF_2E)}}).dump());
+    anju.item = anju.initialItem();
+    INV_CONTENT(ITEM_POCKET_EGG) = anju.item;
+    gSaveContext.equips.buttonItems[1] = anju.item;
+    gSaveContext.equips.cButtonSlots[0] = SLOT_TRADE_ADULT;
+}
+
+void ObserveAnjuPlayer(const char* site, PlayState* play) {
+    if (!anju.npc || !measuring) return;
+    const bool world = !std::strcmp(site, "actor.update.end");
+    if (!world && std::strcmp(site, "player_step.end")) return;
+    auto* player = GET_PLAYER(play);
+    if (anju.exchangeQ == UINT64_MAX && !std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_ExchangeItem")) {
+        if (player->talkActor != anju.npc ||
+            player->exchangeItemId != (anju.wrong ? EXCH_ITEM_POCKET_EGG : EXCH_ITEM_POCKET_CUCCO))
+            Fail("exchange started without the intended actor and item");
+        anju.exchangeQ = tick * 6 + (world ? 0 : PlayerTemporal_Observe().start % 6);
+    }
+    const int item = INV_CONTENT(ITEM_POCKET_EGG);
+    if (item != anju.item) {
+        if (anju.wrong || anju.decline || item != ITEM_COJIRO || !anju.prompt)
+            Fail("unexpected adult trade inventory change");
+        anju.item = item;
+        ++anju.inventoryChanges;
+        anju.grant = tick + 1;
+    }
+}
+
+void ObserveAnjuBoundary(PlayState* play) {
+    if (!anju.npc) return;
+    const auto frame = tick + 1;
+    const auto state = Message_GetState(&play->msgCtx);
+    if (play->msgCtx.textId == 0x5043 && state == TEXT_STATE_DONE_HAS_NEXT && !anju.introduction)
+        anju.introduction = frame;
+    if (state == TEXT_STATE_CHOICE && !anju.prompt) {
+        anju.choiceText = play->msgCtx.textId;
+        anju.prompt = frame;
+    }
+    if (state != TEXT_STATE_NONE && play->msgCtx.textId == (anju.wrong ? 0xCF : 0x5045) && !anju.refusal)
+        anju.refusal = frame;
+    if (Flags_GetItemGetInf(ITEMGETINF_2E)) {
+        if (!anju.grant) Fail("adult trade completion flag preceded the grant");
+        if (!anju.completion) anju.completion = frame;
+    } else if (anju.completion) Fail("adult trade lost its completion flag");
+    if ((anju.completion || anju.refusal) && state == TEXT_STATE_NONE && !Player_InCsMode(play) &&
+        !(GET_PLAYER(play)->stateFlags1 & (PLAYER_STATE1_GETTING_ITEM | PLAYER_STATE1_TALKING)) && !anju.recovery)
+        anju.recovery = frame;
+}
+
+void FinishAnjuTrade(PlayState* play) {
+    if (!anju.npc) return;
+    const bool accept = !anju.wrong && !anju.decline;
+    const int expected = accept ? ITEM_COJIRO : anju.initialItem();
+    const bool passed = anju.exchangeQ == (fixture.value("player_hz", 20) == 120 ? 61 : 66) &&
+        anju.requests == (anju.wrong ? 0 : 1) &&
+        (anju.wrong ? !anju.introduction && !anju.prompt :
+                      anju.introduction && anju.prompt > anju.introduction && anju.choiceText == 0x5044) &&
+        anju.handoffs == unsigned(accept) && anju.inventoryChanges == unsigned(accept) &&
+        INV_CONTENT(ITEM_POCKET_EGG) == expected && gSaveContext.equips.buttonItems[1] == expected &&
+        (accept ? !anju.refusal && anju.grant > anju.prompt && anju.completion > anju.grant &&
+                      anju.recovery > anju.completion :
+                  !anju.completion && anju.refusal > anju.prompt && anju.recovery > anju.refusal) &&
+        !Player_InCsMode(play) && Message_GetState(&play->msgCtx) == TEXT_STATE_NONE;
+    const json report = {{"passed", passed}, {"exchange_q", anju.exchangeQ}, {"requests", anju.requests},
+        {"introduction_tick", anju.introduction}, {"choice_text", anju.choiceText},
+        {"choice_tick", anju.prompt}, {"refusal_tick", anju.refusal}, {"item_handoffs", anju.handoffs},
+        {"inventory_changes", anju.inventoryChanges}, {"grant_tick", anju.grant}, {"completion_tick", anju.completion},
+        {"recovery_tick", anju.recovery}, {"item", INV_CONTENT(ITEM_POCKET_EGG)},
+        {"c_left", gSaveContext.equips.buttonItems[1]}, {"text_id", play->msgCtx.textId},
+        {"message_state", Message_GetState(&play->msgCtx)}, {"action", NativeSimTest_PlayerActionName(GET_PLAYER(play))}};
+    { std::ofstream file(output / "anju-trade.json"); file << report.dump(2) << '\n'; }
+    if (!passed) Fail("Kakariko exchange incomplete: " + report.dump());
+}
+
 void SetupShopPurchase(PlayState* play) {
     if (!fixture.value("check_shop_purchase", false)) return;
     auto* keeper = reinterpret_cast<EnOssan*>(shopPurchase.keeper);
@@ -4820,6 +4934,10 @@ void FinishFaroreReturn() {
 }
 
 void ApplyInitialPlayer() {
+    if (fixture.contains("anju_trade")) {
+        PlaceAtAnju(gPlayState);
+        return;
+    }
     if (fixture.value("test_dungeon_progression", std::string()) == "boss-shutter") {
         // The actual route reaches this shutter after Darunia's introduction.
         Flags_SetInfTable(INFTABLE_SPOKE_TO_DARUNIA_IN_FIRE_TEMPLE);
@@ -4952,6 +5070,7 @@ void ApplySetup() {
     SetupGalleryProgress(gPlayState);
     SetupFishingSession(gPlayState);
     boomerang.enabled = fixture.value("check_boomerang", false);
+    SetupAnjuTrade(gPlayState);
     SetupShopPurchase(gPlayState);
     if (ledgeTraversal.wallIndex >= 0) ledgeTraversal.initialHealth = gSaveContext.health;
     SetupHardLanding(gPlayState);
@@ -5613,6 +5732,7 @@ extern "C" void NativeSimTest_PlayerSample(const char* site, PlayState* play) {
     ObserveRedeadPlayer(site, play);
     ObserveSpellWait(site, play);
     ObserveActionClocks(site, play);
+    ObserveAnjuPlayer(site, play);
     ObserveDungeonProgressionPlayer(site, play);
     ObserveMotionEffects(site, play);
     ObserveHardLanding(site, play);
@@ -5759,6 +5879,12 @@ extern "C" void NativeSimTest_PlayerActorSample(const char* site, PlayState* pla
     ObserveGalleryProgress(site, play, actor);
     ObserveBoomerangActor(site, play, actor);
     ObserveNayruProtection(site, play, actor);
+    if (measuring && anju.npc && actor == anju.npc && !std::strcmp(site, "actor.update.begin")) {
+        if (actor->flags & ACTOR_FLAG_TALK) ++anju.requests;
+        const bool parented = actor->parent == &GET_PLAYER(play)->actor;
+        if (parented && !anju.gettingItem) ++anju.handoffs;
+        anju.gettingItem = parented;
+    }
     ObserveShopPurchase(site, play, actor);
     if (play && actor && actor == (Actor*)GET_PLAYER(play)) {
         PlayerTemporal_Sample(site, play);
@@ -5769,6 +5895,7 @@ extern "C" void NativeSimTest_PlayerActorSample(const char* site, PlayState* pla
         ObserveRedeadPlayer(site, play);
         ObserveSpellWait(site, play);
         ObserveActionClocks(site, play);
+        ObserveAnjuPlayer(site, play);
         ObserveDungeonProgressionPlayer(site, play);
         ObserveMotionEffects(site, play);
         ObserveHardLanding(site, play);
@@ -6339,6 +6466,14 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
                 !fixture.value("settle_initial_player", false) || performanceOnly || (playerHz != 20 && playerHz != 120))
                 throw std::runtime_error("Gohma eye fixture requires settled Child Link with a drawn sword at Player20 or120");
         }
+        if (fixture.contains("anju_trade")) {
+            const auto mode = fixture.at("anju_trade").get<std::string>();
+            if ((mode != "accept" && mode != "decline" && mode != "wrong") || performanceOnly ||
+                !fixture.value("settle_initial_player", false) || !fixture.value("observe_player_state", false) ||
+                fixture.value("entrance", -1) != ENTR_KAKARIKO_VILLAGE_FRONT_GATE || fixture.value("age", 1) != 0 ||
+                (playerHz != 20 && playerHz != 120))
+                throw std::runtime_error("Anju trade requires settled adult Link in Kakariko at Player20 or120");
+        }
         if (fixture.contains("shop_refusal") &&
             (!fixture.value("check_shop_purchase", false) || fixture.value("check_shop_fanfare", false) ||
              (fixture.at("shop_refusal") != "short" && fixture.at("shop_refusal") != "full")))
@@ -6601,6 +6736,7 @@ extern "C" void NativeSimTest_EndFrame() {
     if ((!gameOverMenuClock && R_UPDATE_RATE != 3) || updateCalls != 1 || drawCalls != 1)
         Fail("fixture left canonical cadence or did not execute exactly one update and CPU draw");
     ObserveDoorLockBoundary(gPlayState);
+    ObserveAnjuBoundary(gPlayState);
     ObserveDungeonProgressionBoundary(gPlayState);
     ObservePickupSwitchBoundary(gPlayState);
     ObserveLedgeTraversal(gPlayState);
@@ -6806,6 +6942,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishFishingSession();
         FinishBoomerang(gPlayState);
         FinishFaroreReturn();
+        FinishAnjuTrade(gPlayState);
         FinishShopPurchase(gPlayState);
         FinishLedgeTraversal(gPlayState);
         FinishHardLanding();

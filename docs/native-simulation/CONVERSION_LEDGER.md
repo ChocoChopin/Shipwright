@@ -1,5 +1,14 @@
 # Native simulation conversion ledger
 
+## Kakariko adult trade (2026-12-11)
+
+Checklist 37 and 41. Link starts the exchange on the first eligible Player
+step. The Cucco Lady processes the request, choice and completion on world
+updates. The replay checks one parent handoff and one trade slot replacement
+on acceptance. Decline and wrong-item checks leave the slot and C-left intact.
+The initial prompt and recovery timings differ across rates. See TESTING.md
+for the measured boundaries. No gameplay timing changed.
+
 ## Scene script handoff verification (2026-12-11)
 
 For items 43 and 44, scene scripts own Player cue changes at 20 Hz. A script

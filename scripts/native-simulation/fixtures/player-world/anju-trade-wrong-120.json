@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "id": "anju-trade-wrong-120",
+  "category": "player-world",
+  "description": "Show the unhatched Pocket Egg and dismiss the wrong-item response",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "require_player_hz": true,
+  "ticks": 220,
+  "seed": 1314083889,
+  "entrance": 219,
+  "age": 0,
+  "setup_ticks": 255,
+  "initial_player_setup_frame": 225,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 61,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 2,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 67,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.gameplay_frames",
+      "amount": 220
+    }
+  ],
+  "anju_trade": "wrong"
+}

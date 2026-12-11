@@ -37,6 +37,7 @@ bool sMenuA = false;
 bool sFishingSession = false;
 bool sFishingDialogueA = false;
 bool sShopFanfare = false;
+bool sAnjuTrade = false, sDeclineTrade = false, sTradeA = false;
 uint16_t sLessonButtons = 0;
 unsigned sLessonPlaybackTicks = 0;
 
@@ -90,6 +91,18 @@ void SamplePad(PadMgr* padMgr, bool worldOpportunity) {
         sFishingDialogueA = instructions && !sFishingDialogueA &&
             (state == TEXT_STATE_EVENT || state == TEXT_STATE_CHOICE || state == TEXT_STATE_AWAITING_NEXT);
         if (sFishingDialogueA) padMgr->pads[0].button |= BTN_A;
+    }
+    if (worldOpportunity && sAnjuTrade && gPlayState && NativeSimTest_IsMeasuring()) {
+        auto& msg = gPlayState->msgCtx;
+        const auto state = Message_GetState(&msg);
+        // The introduction chains to the actual choice in a separate textbox.
+        const bool choice = state == TEXT_STATE_CHOICE;
+        const bool moveCursor = choice && sDeclineTrade && msg.choiceIndex == 0;
+        if (moveCursor) padMgr->pads[0].stick_y = -70;
+        sTradeA = !sTradeA && !moveCursor && (choice || state == TEXT_STATE_DONE_HAS_NEXT ||
+            state == TEXT_STATE_AWAITING_NEXT || msg.msgMode == MSGMODE_TEXT_AWAIT_INPUT ||
+            state == TEXT_STATE_DONE || (msg.textId == 0x5045 && state == TEXT_STATE_EVENT));
+        if (sTradeA) padMgr->pads[0].button |= BTN_A;
     }
     if (worldOpportunity && sShopFanfare && gPlayState && NativeSimTest_IsMeasuring()) {
         const auto state = Message_GetState(&gPlayState->msgCtx);
@@ -147,6 +160,9 @@ void NativeSimTest_ValidateInput() {
     sFishingSession = fixture.value("check_fishing_session", false);
     sFishingDialogueA = false;
     sShopFanfare = fixture.value("check_shop_fanfare", false);
+    sAnjuTrade = fixture.contains("anju_trade");
+    sDeclineTrade = fixture.value("anju_trade", std::string()) == "decline";
+    sTradeA = false;
     sLessonButtons = 0;
     sLessonPlaybackTicks = 0;
     sWalkToward = fixture.contains("walk_toward_xz");

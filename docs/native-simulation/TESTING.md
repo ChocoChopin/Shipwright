@@ -3200,3 +3200,53 @@ The initial three Git-ignore errors came from clearing the Windows process
 environment in a test. Replacing its mapping in isolation preserved empty
 inherited values. `inventory.py --output build/inventory-checklist-1211`
 found all 429 actor entries and one extra overlay, En_Partner.
+
+### Anju’s adult exchange in Kakariko (2026-12-11)
+
+Base `1cf92f243`, libultraship `8209f34b`, torch `2ab12fe9`. Release
+SHA-256 `605d19d8a9129c8d6ab1496337aac89eccd6d23c0889f2f0e3092f5fe6b71b52`.
+The incremental build used the baseline helper and unchanged staged assets as
+above. Build log `build/native-simulation-evidence/anju-linked.log`. One
+`python -B scripts/native-simulation/run_corpus.py run` with a separate
+`--fixture` for each player-world `anju-trade-{accept,wrong,decline}-{20,120}.json`
+and `--output build/anju-20261211-linked` passed six cases. Source, command
+and asset identities are in the corpus and individual invocation receipts.
+The six runs retained about 1.6 MB combined.
+
+The fixture waits for the village introduction, positions adult Link by the
+authored Cucco Lady and requires her actual Pocket Cucco offer. It stages the
+egg receipt and inventory. Only the Cucco cases stage Talon awake. C-left
+at q61 starts the exchange at q61 on Player120 and q66 on Original20.
+The controller uses A for completed pages and the linked prompt. Decline
+uses stick down before confirming. The engine owns dialogue and rewards.
+
+| Route | Player Hz | Choice | Refusal | Cojiro | Completion flag | Control |
+| --- | --- | --- | --- | --- | --- | --- |
+| Accept | 20 | 462 | — | 487 | 547 | 550 |
+| Accept | 120 | 460 | — | 482 | 543 | 545 |
+| Decline | 20 | 462 | 464 | — | — | 549 |
+| Decline | 120 | 460 | 462 | — | — | 547 |
+| Pocket Egg | 20 | — | 38 | — | — | 56 |
+| Pocket Egg | 120 | — | 36 | — | — | 54 |
+
+All times in the table are one-based world ticks. Both valid offers took
+0x5043 to 0x5044. Acceptance saw one talk request, one parent handoff, one
+inventory change and updated C-left. Both game logs confirm one item 0x2F
+and one item flag 0x2E. Decline showed 0x5045 and kept the Cucco. The
+wrong item triggered Link’s own 0xCF response without an NPC request and
+kept the egg. Neither refusal set the flag. All six ended idle with no
+open message and zero reported dropped renders. Player120 checked 4,440,
+3,480 and 1,320 poses for accept, decline and wrong item respectively.
+
+The choice-to-grant interval shortened by three world ticks. These results
+establish outcomes and input timing. They do not explain that interval,
+qualify timed deliveries or establish visual and audio continuity. A manual
+decline followed by re-offer in one visit remains on the playtest itinerary.
+
+Retained setup failures under `build/anju-20261211-*` include `check`
+(no settled offer at setup tick 145), `settle` (dialogue still displaying
+at tick 360) and `pages` (0x5043 waiting for linked text). The fix waits
+for scene setup and advances the linked textbox before choosing. The
+initial build warning on narrowing a tick was fixed with 64-bit counters.
+All 161 Python tests passed. The fresh inventory in
+`build/inventory-anju-1211` mapped every one of the 429 actor entries.
