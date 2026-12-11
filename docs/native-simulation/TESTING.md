@@ -3087,3 +3087,73 @@ Build used `baseline.py build --jobs 4`, MSBuild 17.14.51, `libultraship 8209f34
 and `torch 2ab12fe9`. Executable SHA-256
 `bb1ca908057cda8b5ebe89e7eccf7d9ac82149a021db3f38351fc2b568ff699c`.
 The asset identities are in the corpus receipt.
+
+### Barred-shutter replay crash checkpoint (2026-12-10)
+
+Original20 passed the Dodongo’s Cavern switch-barred shutter from room 5 to
+room 0 after the fixture staged switch 34. Original20 also passed the Ice
+Cavern room-clear shutter from room 7 to room 6. The latter arranged the
+White Wolfos removal and observed normal temporary and permanent room clear
+flags. Both ignored the initial A press while barred and opened on q1926
+once Link could approach. The standalone passing receipts are under
+`build/barred-shutters-20261210-settled` and
+`build/barred-shutters-20261210-ice-settled`. Their executable SHA-256 is
+`88a577d6dbabfc953e20ea9edae65f1e864bce87f130a7df2d75efb08bff80e8`.
+
+The final replay changed the refusal verifier to sample the 120 Hz Player
+input edge. In the first case, `dodongo-switch-barred-shutter-120`, the engine
+opened a native window titled Crash. The runner timed out on the modal and
+stopped the campaign. The Ice Cavern 120 Hz case and adjacent Small Key
+regression did not start. See the 2026-12-11 diagnosis below.
+
+`build/barred-shutters-20261210-final` retains the process log, invocation,
+partial outputs and the modal observation. Its `crash-build` folder contains
+the matching executable and PDB. Executable SHA-256
+`802910588f99532d5ce932771b88aa4b6936e307db4744a79297b5dee84def7f`.
+Build used `baseline.py build --jobs 4` with the existing dependency pins.
+The verifier and fixtures are checkpointed on the local
+`codex/barred-shutter-crash-20261210` branch. The next entry records the repair.
+
+### Barred shutters and Kokiri Shop refusals (2026-12-11)
+
+The retained game log points to the animation failure report in
+`NativeSimTest_PlayerStepCommitted` at line 5243 of local checkpoint
+`da3de0ca3`. The report dereferenced a cue even when the cutscene context
+was idle. Its initializer `func_8006450C` leaves the cue field unset.
+The verifier now reads it only for a live scripted Player action.
+`build/barred-20261211-cue` retained the resulting graceful failure. On
+tick 12 Link entered the attention camera action from `8084370C` at
+animation frame 1. The interrupt returns zero and skips the animation
+update. The verifier now requires that precise hold instead of advancing
+to 1.166667. No gameplay code changed.
+
+The corrected Original20 refusal check ran in `build/barred-20261211-canonical`.
+The two Player120 receipts and Forest Temple key regression passed in
+`build/progression-20261211`. The fourth case, Sheik’s lesson, exited 2
+at tick 7 on a presentation assertion during the script handoff. That
+corpus as a whole failed.
+
+| Shutter | Rooms | Trigger | Fully open bars | First offer | 120 Hz pose / phase checks |
+| --- | --- | --- | --- | --- | --- |
+| Dodongo’s Cavern | 5 to 0 | switch 34 | 25 | 87 | 2520 / 2293 |
+| Ice Cavern | 7 to 6 | final White Wolfos removed | 55 | 301 | 2520 / 2296 |
+
+Times in the table are world ticks. Each staged trigger occurs on tick 12.
+Both rates see five bar retractions and a 200-unit rise, complete the room
+change and restore control. Original20 refuses A at q24 and accepts q1926.
+Player120 refuses q19 and accepts q1921. Ice Cavern checks temporary and
+permanent room clear. These cases isolate the door from combat and plate use.
+
+`build/shops-20261211` passed all four cases. One rupee short at both rates
+gave message 0x85 and kept 14 rupees and two nuts. A full bag at Player120
+gave 0x86 and kept 50 rupees and 20 nuts. Exactly one refusal occurred on
+tick 362, browsing resumed on 421 and control returned after exit on 449.
+The Player120 success control bought five nuts for 15 rupees once.
+
+Build used `baseline.py build --jobs 4` and its `run_logged` helper for the
+incremental Release target `soh` with `/p:PostBuildEventUseInBuild=false`
+after asset staging. MSBuild 17.14.51, libultraship 8209f34b and torch 2ab12fe9.
+Executable SHA-256 `946efba3e4eae97ca540e310f134a9ca514601405f2ae60db88469cc76e546f9`.
+Each `run_corpus.py run` used the named player-world fixtures once, default
+compact output and fail-fast. Each corpus receipt records source, dependencies,
+archive identities and individual invocations. No manual playtest.

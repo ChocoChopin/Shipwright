@@ -89,6 +89,8 @@ void Player_SetupRoll(Player* player, PlayState* play);
 void func_80864158(EnTest* enemy, f32 speed);
 void DoorShutter_Idle(DoorShutter* door, PlayState* play);
 void DoorShutter_UnbarredCheckSwitchFlag(DoorShutter* door, PlayState* play);
+void DoorShutter_WaitClear(DoorShutter* door, PlayState* play);
+void DoorShutter_BarAndWaitSwitchFlag(DoorShutter* door, PlayState* play);
 s32 func_80838FB8(PlayState* play, Player* player);
 }
 
@@ -101,14 +103,22 @@ json rollFrames=json::array();
 unsigned blockReleaseRecoilTicks=0, blockReleaseMovingTicks=0;
 bool blockReleaseExited=false;
 struct DungeonProgressionCheck {
+    enum class Bars { None, RoomClear, Switch };
     Actor* actor = nullptr;
     std::string kind;
+    Bars bars = Bars::None;
     int sourceRoom = -1;
     int destinationRoom = -1;
     uint64_t acceptedQ = UINT64_MAX;
     float shutterRise = 0.0f;
     int unlockSwitch = -1;
     int keyMap = -1;
+    int barSwitch = -1;
+    uint64_t deniedTick = 0, triggerTick = 0, unbarredTick = 0, offerTick = 0;
+    uint64_t deniedQ = UINT64_MAX;
+    unsigned retractUpdates = 0;
+    float previousBars = 1.0f;
+    bool observedTempClear = false;
     int approachFloorActor = -1;
     int startingSmallKeys = 0;
     bool keyRequired = false;
@@ -125,6 +135,10 @@ struct DungeonProgressionCheck {
     float webY = 0.0f;
     unsigned attackWorldTicks = 0;
     float closestAttackXZ = 10000.0f;
+
+    bool IsShutter() const {
+        return bars != Bars::None || kind == "shutter" || kind == "boss-shutter" || kind == "small-key-shutter";
+    }
 } dungeonProgression;
 constexpr int ProgressionChestFlag = 31;
 constexpr int RouteSwitchFlag = 10; // Authored upper floor switch in Dodongo's Cavern.
@@ -201,6 +215,8 @@ struct ShopPurchaseCheck {
     unsigned purchases = 0;
     unsigned exitTick = 0;
     bool fanfare = false;
+    int refusalText = 0, initialRupees = ShopStartingRupees, initialNuts = ShopStartingNuts;
+    unsigned refusals = 0, resumedTick = 0;
     unsigned itemHandoffTick = 0, chargeTick = 0, charges = 0, highStepsAfterExit = 0;
     json route = json::array();
 } shopPurchase;
@@ -2715,22 +2731,31 @@ void PlaceAtProgressionShutter(PlayState* play) {
     float nearest = std::numeric_limits<float>::max();
     s16 facing = 0;
     Vec3f placement{};
-    const bool boss = fixture.value("test_dungeon_progression", std::string()) == "boss-shutter";
-    const bool smallKey = fixture.value("test_dungeon_progression", std::string()) == "small-key-shutter";
+    const auto kind = fixture.value("test_dungeon_progression", std::string());
+    const bool boss = kind == "boss-shutter";
+    const bool smallKey = kind == "small-key-shutter";
+    const bool roomClear = kind == "room-clear-shutter";
+    const bool switchBar = kind == "switch-barred-shutter";
+    using Bars = DungeonProgressionCheck::Bars;
+    if (roomClear) check.bars = Bars::RoomClear;
+    if (switchBar) check.bars = Bars::Switch;
     check.sourceRoom = play->roomCtx.curRoom.num;
     for (auto* actor = play->actorCtx.actorLists[ACTORCAT_DOOR].head; actor; actor = actor->next) {
         if (actor->id != ACTOR_DOOR_SHUTTER || !actor->update || !actor->draw) continue;
         auto* door = reinterpret_cast<DoorShutter*>(actor);
+        const bool closedBars = check.bars != Bars::None;
+        const bool waiting = roomClear ? door->actionFunc == DoorShutter_WaitClear :
+            door->actionFunc == DoorShutter_BarAndWaitSwitchFlag;
+        const bool ready = door->actionFunc == DoorShutter_Idle || door->actionFunc == DoorShutter_UnbarredCheckSwitchFlag;
         if ((door->doorType == SHUTTER_BOSS) != boss || (smallKey && door->doorType != SHUTTER_KEY_LOCKED) ||
             door->unlockTimer != (boss || smallKey ? 10 : 0) ||
-            door->barsClosedAmount != 0.0f ||
-            (door->actionFunc != DoorShutter_Idle && door->actionFunc != DoorShutter_UnbarredCheckSwitchFlag)) continue;
+            door->barsClosedAmount != (closedBars ? 1.0f : 0.0f) || !(closedBars ? waiting : ready)) continue;
         const auto& transition = play->transiActorCtx.list[GET_TRANSITION_ACTOR_INDEX(actor)];
         const bool onPositiveSide = transition.sides[1].room == check.sourceRoom;
         if (!onPositiveSide && transition.sides[0].room != check.sourceRoom) continue;
         const int destination = transition.sides[onPositiveSide ? 0 : 1].room;
         if (destination < 0 || destination == check.sourceRoom) continue;
-        if (smallKey && destination != fixture.value("shutter_destination_room", -1)) continue;
+        if ((smallKey || closedBars) && destination != fixture.value("shutter_destination_room", -1)) continue;
         const float distance = Math_Vec3f_DistXYZ(&player->actor.world.pos, &actor->world.pos);
         if (distance >= nearest) continue;
         const s16 yaw = actor->shape.rot.y;
@@ -2749,6 +2774,7 @@ void PlaceAtProgressionShutter(PlayState* play) {
         check.actor = actor;
         check.approachFloorActor = support ? support->actor.id : -1;
         if (boss || smallKey) check.unlockSwitch = actor->params & 0x3F;
+        if (switchBar) check.barSwitch = actor->params & 0x3F;
         check.destinationRoom = destination;
         placement = {floorProbe.x, floor, floorProbe.z};
         facing = onPositiveSide ? yaw - 0x8000 : yaw;
@@ -2779,6 +2805,7 @@ void SetupDungeonProgression(PlayState* play) {
     check.kind = fixture.value("test_dungeon_progression", std::string());
     if (check.kind.empty()) return;
     auto* player = GET_PLAYER(play);
+    if (check.bars != DungeonProgressionCheck::Bars::None) return;
     if (check.kind == "floor-web") {
         for (auto* actor = play->actorCtx.actorLists[ACTORCAT_BG].head; actor; actor = actor->next) {
             if (actor->id != ACTOR_BG_YDAN_SP || actor->params != 0 || !actor->update) continue;
@@ -2868,9 +2895,19 @@ void ObserveDungeonProgressionPlayer(const char* site, PlayState* play) {
         if ((actor.bgCheckFlags & BGCHECKFLAG_GROUND) && actor.floorBgId == bgId) ++check.chestFloorSteps;
         return;
     }
-    if (check.kind == "shutter" || check.kind == "boss-shutter" || check.kind == "small-key-shutter") {
+    if (check.IsShutter()) {
+        if (!world && check.bars != DungeonProgressionCheck::Bars::None && !check.triggerTick && !check.deniedTick) {
+            const auto time = PlayerTemporal_Observe();
+            if (time.high && time.consumingStep == time.step + 1 && (time.pressed & BTN_A)) {
+                check.deniedTick = tick + 1;
+                check.deniedQ = tick * 6 + time.start % 6;
+            }
+        }
         if (std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_80845CA4") ||
             player->doorActor != check.actor) return;
+        if (check.bars != DungeonProgressionCheck::Bars::None && !check.offerTick) {
+            Fail("Player started opening the shutter before it offered the unbarred door");
+        }
     } else {
         if (!(player->stateFlags1 & PLAYER_STATE1_GETTING_ITEM) || player->interactRangeActor != check.actor) return;
         check.chestStart = reinterpret_cast<EnBox*>(check.actor)->unk_1F4;
@@ -2893,7 +2930,7 @@ void ObserveDungeonProgressionBoundary(PlayState* play) {
         }
     }
     if (check.kind == "large-chest" && GET_PLAYER(play)->unk_862) check.itemShown = true;
-    if (check.kind != "shutter" && check.kind != "boss-shutter" && check.kind != "small-key-shutter") return;
+    if (!check.IsShutter()) return;
     if (check.kind == "boss-shutter") {
         if (check.bossArrivalTick || play->sceneNum != SCENE_FIRE_TEMPLE) return;
         check.bossRoomReached |= play->roomCtx.curRoom.num == check.destinationRoom;
@@ -2902,6 +2939,52 @@ void ObserveDungeonProgressionBoundary(PlayState* play) {
     for (auto* actor = play->actorCtx.actorLists[ACTORCAT_DOOR].head; actor; actor = actor->next) {
         if (actor != check.actor || actor->id != ACTOR_DOOR_SHUTTER || !actor->update) continue;
         check.shutterRise = std::max(check.shutterRise, actor->world.pos.y - actor->home.pos.y);
+    }
+}
+
+void ObserveBarredShutter(PlayState* play, Actor* actor) {
+    auto& check = dungeonProgression;
+    using Bars = DungeonProgressionCheck::Bars;
+    if (check.bars == Bars::None || actor != check.actor || check.acceptedQ != UINT64_MAX) return;
+    const auto* door = reinterpret_cast<const DoorShutter*>(actor);
+    const auto* player = GET_PLAYER(play);
+    const bool offer = player->doorType == PLAYER_DOORTYPE_SLIDING && player->doorActor == actor;
+    const bool released = check.bars == Bars::RoomClear ? Flags_GetClear(play, check.sourceRoom) :
+                                                         Flags_GetSwitch(play, check.barSwitch);
+    if (!check.triggerTick) {
+        if (offer || released || door->barsClosedAmount != 1.0f) Fail("the shutter gave way before its release condition");
+        if ((play->state.input[0].press.button & BTN_A) && !check.deniedTick) {
+            check.deniedTick = tick + 1;
+            check.deniedQ = tick * 6;
+        }
+        if (tick + 1 != 12) return;
+        if (!check.deniedTick) Fail("the barred shutter replay did not sample the initial press");
+        if (check.bars == Bars::RoomClear) {
+            auto& enemies = play->actorCtx.actorLists[ACTORCAT_ENEMY];
+            auto* wolfos = enemies.head;
+            if (enemies.length != 1 || !wolfos || wolfos->id != ACTOR_EN_WF || wolfos->room != check.sourceRoom || !wolfos->update) {
+                Fail("room-clear replay requires the room's live White Wolfos");
+            }
+            // Arrange the final enemy's removal. Actor teardown owns TEMP_CLEAR.
+            Actor_Kill(wolfos);
+        } else {
+            // Present the same switch input that the authored plate publishes.
+            Flags_SetSwitch(play, check.barSwitch);
+        }
+        check.triggerTick = tick + 1;
+        return;
+    }
+    if (check.bars == Bars::RoomClear && Flags_GetTempClear(play, check.sourceRoom)) check.observedTempClear = true;
+    const float retract = check.previousBars - door->barsClosedAmount;
+    if (retract < 0.0f || retract > 0.201f || (retract > 0.0f && !released)) {
+        Fail("shutter retracted outside its normal world step");
+    }
+    if (retract > 0.001f) ++check.retractUpdates;
+    check.previousBars = door->barsClosedAmount;
+    if (!check.unbarredTick && door->barsClosedAmount == 0.0f) check.unbarredTick = tick + 1;
+    if (offer && !check.offerTick) {
+        if (!check.unbarredTick || !released) Fail("shutter offered entry with the bars still closed");
+        check.offerTick = tick + 1;
     }
 }
 
@@ -2936,9 +3019,11 @@ void FinishDungeonProgression(PlayState* play) {
     }
     const unsigned hz = fixture.value("player_hz", 20);
     const bool ready = !Player_InCsMode(play) && !(GET_PLAYER(play)->stateFlags1 & PLAYER_STATE1_GETTING_ITEM);
-    bool passed = check.acceptedQ == (hz == 120 ? 19 : 24) && (ready || check.kind == "boss-shutter");
+    const uint64_t openPressQ = fixture.value("shutter_press_q", 19u);
+    bool passed = check.acceptedQ == (hz == 120 ? openPressQ : ((openPressQ + 5) / 6) * 6) &&
+        (ready || check.kind == "boss-shutter");
     json report = {{"kind", check.kind}, {"accepted_q", check.acceptedQ}, {"controls_released", ready}};
-    if (check.kind == "shutter" || check.kind == "boss-shutter" || check.kind == "small-key-shutter") {
+    if (check.IsShutter()) {
         passed &= check.shutterRise >= 199.0f && play->roomCtx.prevRoom.num == -1 && play->roomCtx.status == 0;
         report.update({{"source_room", check.sourceRoom}, {"expected_room", check.destinationRoom},
             {"final_room", play->roomCtx.curRoom.num}, {"previous_room", play->roomCtx.prevRoom.num},
@@ -2954,7 +3039,19 @@ void FinishDungeonProgression(PlayState* play) {
                            {"small_keys_spent", smallKeysSpent}});
         } else {
             passed &= play->roomCtx.curRoom.num == check.destinationRoom;
-            if (check.kind == "small-key-shutter") {
+            using Bars = DungeonProgressionCheck::Bars;
+            if (check.bars != Bars::None) {
+                const bool released = check.bars == Bars::RoomClear ? Flags_GetClear(play, check.sourceRoom) :
+                                                                     Flags_GetSwitch(play, check.barSwitch);
+                passed &= check.deniedQ == (hz == 120 ? 19 : 24) && check.deniedTick && check.triggerTick > check.deniedTick &&
+                    check.unbarredTick > check.triggerTick &&
+                    check.offerTick >= check.unbarredTick && check.retractUpdates == 5 && released &&
+                    (check.bars != Bars::RoomClear || check.observedTempClear);
+                report.update({{"denied_q", check.deniedQ}, {"denied_tick", check.deniedTick}, {"trigger_tick", check.triggerTick},
+                               {"unbarred_tick", check.unbarredTick}, {"offer_tick", check.offerTick},
+                               {"retract_updates", check.retractUpdates}, {"release_flag", released},
+                               {"temporary_room_clear", check.observedTempClear}, {"switch_flag", check.barSwitch}});
+            } else if (check.kind == "small-key-shutter") {
                 const int spent = check.startingSmallKeys - gSaveContext.inventory.dungeonKeys[check.keyMap];
                 passed &= check.keyRequired && check.shutterUnlocked && spent == 1;
                 report.update({{"refused_without_small_key", check.keyRequired}, {"unlock_switch", check.shutterUnlocked},
@@ -3700,12 +3797,21 @@ void SetupShopPurchase(PlayState* play) {
     if (!keeper || keeper->stateFlag != OSSAN_STATE_IDLE || GET_PLAYER(play)->talkActor != &keeper->actor ||
         !keeper->shelfSlots[1] || keeper->shelfSlots[1]->actor.params != SI_DEKU_NUTS_5)
         Fail("fixture did not settle at the stocked Kokiri counter");
-    gSaveContext.rupees = ShopStartingRupees;
+    auto& check = shopPurchase;
+    check.fanfare = fixture.value("check_shop_fanfare", false);
+    Inventory_ChangeUpgrade(UPG_NUTS, check.fanfare ? 0 : 1);
+    const auto refusal = fixture.value("shop_refusal", std::string());
+    if (refusal == "short") {
+        check.initialRupees = ShopNutPrice - 1;
+        check.refusalText = 0x85;
+    } else if (refusal == "full") {
+        check.initialNuts = CUR_CAPACITY(UPG_NUTS);
+        check.refusalText = 0x86;
+    }
+    gSaveContext.rupees = check.initialRupees;
     gSaveContext.rupeeAccumulator = 0;
-    shopPurchase.fanfare = fixture.value("check_shop_fanfare", false);
-    Inventory_ChangeUpgrade(UPG_NUTS, shopPurchase.fanfare ? 0 : 1);
-    INV_CONTENT(ITEM_NUT) = shopPurchase.fanfare ? ITEM_NONE : ITEM_NUT;
-    AMMO(ITEM_NUT) = shopPurchase.fanfare ? 0 : ShopStartingNuts;
+    INV_CONTENT(ITEM_NUT) = check.fanfare ? ITEM_NONE : ITEM_NUT;
+    AMMO(ITEM_NUT) = check.fanfare ? 0 : check.initialNuts;
 }
 
 void ObserveShopPurchase(const char* site, PlayState* play, Actor* actor) {
@@ -3722,6 +3828,26 @@ void ObserveShopPurchase(const char* site, PlayState* play, Actor* actor) {
                                        {"text_id", play->msgCtx.textId}});
             check.lastState = keeper->stateFlag;
             check.lastCursor = keeper->cursorIndex;
+        }
+        if (check.refusalText) {
+            if (gSaveContext.rupees != check.initialRupees || gSaveContext.rupeeAccumulator != 0 ||
+                AMMO(ITEM_NUT) != check.initialNuts || INV_CONTENT(ITEM_NUT) != ITEM_NUT || CUR_UPG_VALUE(UPG_NUTS) != 1 ||
+                keeper->stateFlag == OSSAN_STATE_QUICK_BUY || keeper->stateFlag == OSSAN_STATE_GIVE_ITEM_FANFARE)
+                Fail("refused shop purchase granted an item or charged the wallet");
+            if (keeper->stateFlag == OSSAN_STATE_CANT_GET_ITEM && check.beforeState != keeper->stateFlag) {
+                const auto* item = keeper->shelfSlots[1];
+                if (check.beforeState != OSSAN_STATE_SELECT_ITEM || keeper->cursorIndex != 1 ||
+                    !item || item->actor.params != SI_DEKU_NUTS_5 || item->basePrice != ShopNutPrice ||
+                    item->itemCount != ShopNutCount || play->msgCtx.textId != check.refusalText)
+                    Fail("unexpected Kokiri Shop refusal: " + check.route.dump());
+                ++check.refusals;
+                check.checkoutTick = frame;
+                check.selectedPrice = item->basePrice;
+                check.selectedCount = item->itemCount;
+            }
+            if (check.beforeState == OSSAN_STATE_CANT_GET_ITEM && keeper->stateFlag != check.beforeState &&
+                keeper->stateFlag == keeper->tempStateFlag && keeper->cursorIndex == 1)
+                check.resumedTick = frame;
         }
         const int purchaseState = check.fanfare ? OSSAN_STATE_GIVE_ITEM_FANFARE : OSSAN_STATE_QUICK_BUY;
         if (check.beforeState == OSSAN_STATE_SELECT_ITEM && keeper->stateFlag == purchaseState) {
@@ -3765,13 +3891,21 @@ void FinishShopPurchase(PlayState* play) {
     const bool fanfarePassed = check.itemHandoffTick > check.checkoutTick && check.chargeTick > check.itemHandoffTick &&
         check.exitTick > check.chargeTick && check.charges == 1 &&
         (fixture.value("player_hz", 20) == 20 || check.highStepsAfterExit > 0);
-    const bool passed = check.purchases == 1 && check.exitTick > check.checkoutTick && controlsRestored &&
+    const bool refusalPassed = check.refusals == 1 && check.purchases == 0 && check.checkoutTick &&
+        check.resumedTick > check.checkoutTick && check.exitTick > check.resumedTick && controlsRestored &&
+        rupees == check.initialRupees && nuts == check.initialNuts && gSaveContext.rupeeAccumulator == 0;
+    const bool passed = check.refusalText ? refusalPassed :
+        check.purchases == 1 && check.exitTick > check.checkoutTick && controlsRestored &&
         rupees == ShopStartingRupees - ShopNutPrice && nuts == (check.fanfare ? ShopNutCount : ShopStartingNuts + ShopNutCount) &&
         gSaveContext.rupeeAccumulator == 0 && (!check.fanfare || fanfarePassed);
     json report = {{"passed", passed}, {"purchases", check.purchases}, {"checkout_tick", check.checkoutTick},
         {"exit_tick", check.exitTick}, {"rupees", rupees}, {"nuts", nuts}, {"controls_restored", controlsRestored},
         {"price", check.selectedPrice}, {"quantity", check.selectedCount}, {"last_text_id", play->msgCtx.textId},
         {"last_message_state", Message_GetState(&play->msgCtx)}, {"route", check.route}};
+    if (check.refusalText) {
+        report.update({{"refusal_text", check.refusalText}, {"refusals", check.refusals},
+                       {"browse_resumed_tick", check.resumedTick}});
+    }
     if (check.fanfare) {
         report.update({{"item_handoff_tick", check.itemHandoffTick}, {"charge_tick", check.chargeTick},
                        {"charges", check.charges}, {"high_steps_after_exit", check.highStepsAfterExit}});
@@ -5055,7 +5189,11 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
             (a.stateFlags1 | b.stateFlags1) & (PLAYER_STATE1_CLIMBING_LADDER | PLAYER_STATE1_ON_HORSE);
         // func_808529D0 can place Link directly at a newly consumed cue.
         // In that case the XZ endpoint is the authored cue, not a velocity integration.
-        const auto* cue = play->csCtx.linkAction;
+        // func_8006450C leaves linkAction unset in an idle context. A one-point
+        // camera can put Link in a cutscene action without a running cue script.
+        // Only inspect the cue for the scripted action that consumes it.
+        const auto* cue = b.csAction == PLAYER_CSACTION_6 && play->csCtx.state != CS_STATE_IDLE &&
+                          play->csCtx.state != CS_STATE_UNSKIPPABLE_INIT ? play->csCtx.linkAction : nullptr;
         const bool cuePlacement = intermediate && a.csAction == PLAYER_CSACTION_6 && b.csAction == PLAYER_CSACTION_6 &&
             a.cueId != b.cueId && cue && b.cueId == cue->action &&
             b.actor.world.pos.x == cue->startPos.x && b.actor.world.pos.z == cue->startPos.z;
@@ -5115,6 +5253,13 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
             const bool heldShutterCutsceneHandoff = b.csAction == 2 &&
                 !std::strcmp(NativeSimTest_PlayerActionName(const_cast<Player*>(&a)), "Player_Action_80845CA4") &&
                 !std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_CsAction");
+            // The interrupted knockback action returns PLAYER_INTERRUPT_NEW_ACTION
+            // from Player_TryActionInterrupt and skips LinkAnimation_Update.
+            // The attention camera initializes its own animation on the next call.
+            const bool heldAttentionInterrupt = a.csAction == PLAYER_CSACTION_1 && b.csAction == PLAYER_CSACTION_1 &&
+                play->csCtx.state == CS_STATE_IDLE && x.curFrame >= x.endFrame - 16.0f &&
+                !std::strcmp(NativeSimTest_PlayerActionName(const_cast<Player*>(&a)), "Player_Action_8084370C") &&
+                !std::strcmp(action, "Player_Action_CsAction");
             // Both exit paths return before advancing the last pose. The pose
             // continues to hold until func_80852944 completes action 7 and clears it.
             const bool heldCutsceneExit = a.actionFunc == b.actionFunc && b.csAction == PLAYER_CSACTION_7 &&
@@ -5139,7 +5284,8 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
                 a.av2.fallDamageStunTimer == 1 && b.av2.fallDamageStunTimer == 0 &&
                 x.curFrame == x.endFrame && y.endFrame > x.endFrame;
             float expected=(releasedLandingHold || heldFirstPerson || heldFrozen || heldTalkClosing || heldDoorRelease || heldGuardBlend ||
-                heldRunBlend || heldShutterWalkBlend || heldShutterCutsceneHandoff || heldCutsceneExit || heldCutsceneBase || heldShieldRecoil ||
+                heldRunBlend || heldShutterWalkBlend || heldShutterCutsceneHandoff || heldAttentionInterrupt ||
+                heldCutsceneExit || heldCutsceneBase || heldShieldRecoil ||
                 (y.mode==2 && x.curFrame==y.endFrame)) ?
                 x.curFrame : x.curFrame+y.playSpeed*(q*.25f);
             if (y.mode==2 && (expected-y.endFrame)*y.playSpeed>0) expected=y.endFrame;
@@ -5151,7 +5297,8 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
                       {"previous_frame",x.curFrame},{"expected",expected},{"actual",y.curFrame},
                       {"av1",b.av1.actionVar1},{"av2",b.av2.actionVar2},
                       {"previous_cs_action",a.csAction},{"cs_action",b.csAction},
-                      {"consumed_cue",b.cueId},{"script_cue",cue ? cue->action : 0}}).dump());
+                      {"cs_state",play->csCtx.state},{"consumed_cue",b.cueId},
+                      {"script_cue",cue ? cue->action : 0}}).dump());
             ++animationChecks;
         }
         if (intermediate && std::memcmp(&current.cameraInput,&previousStep.cameraInput,sizeof(Vec3s))) ++cameraChanges;
@@ -5545,6 +5692,9 @@ extern "C" void NativeSimTest_FishingSample(PlayState* play, int playing, int ca
 }
 
 extern "C" void NativeSimTest_PlayerActorSample(const char* site, PlayState* play, Actor* actor) {
+    if (measuring && actor && actor == dungeonProgression.actor && !std::strcmp(site, "actor.update.end")) {
+        ObserveBarredShutter(play, actor);
+    }
     if (enabled && !measuring && actor && actor == dungeonProgression.actor &&
         dungeonProgression.unlockSwitch >= 0 && !std::strcmp(site, "actor.update.end")) {
         const auto* player = GET_PLAYER(play);
@@ -6060,7 +6210,7 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
         if (fixture.contains("test_dungeon_progression")) {
             const auto kind = fixture.at("test_dungeon_progression").get<std::string>();
             if ((kind != "chest" && kind != "large-chest" && kind != "shutter" && kind != "boss-shutter" &&
-                 kind != "small-key-shutter" &&
+                 kind != "small-key-shutter" && kind != "room-clear-shutter" && kind != "switch-barred-shutter" &&
                  kind != "chest-wall" && kind != "baba-damage" && kind != "floor-web") || !fixture.value("settle_initial_player", false) ||
                 !fixture.value("observe_player_state", false) || performanceOnly || (playerHz != 20 && playerHz != 120))
                 throw std::runtime_error("dungeon progression requires observed Player20/120 and settled placement");
@@ -6142,6 +6292,10 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
                 !fixture.value("settle_initial_player", false) || performanceOnly || (playerHz != 20 && playerHz != 120))
                 throw std::runtime_error("Gohma eye fixture requires settled Child Link with a drawn sword at Player20 or120");
         }
+        if (fixture.contains("shop_refusal") &&
+            (!fixture.value("check_shop_purchase", false) || fixture.value("check_shop_fanfare", false) ||
+             (fixture.at("shop_refusal") != "short" && fixture.at("shop_refusal") != "full")))
+            throw std::runtime_error("shop refusal requires a refill attempt with insufficient rupees or a full bag");
         if (fixture.value("check_shop_purchase", false) &&
             (performanceOnly || !fixture.value("settle_initial_player", false) || (playerHz != 20 && playerHz != 120) ||
              fixture.value("entrance", -1) != ENTR_KOKIRI_SHOP_0 || fixture.value("age", 0) != 1))
@@ -6379,7 +6533,8 @@ extern "C" void NativeSimTest_EndFrame() {
         if (fixture.value("settle_initial_player",false) &&
             setupFrames == static_cast<uint64_t>(placementFrame)) ApplyInitialPlayer();
         const auto progression = fixture.value("test_dungeon_progression", std::string());
-        if ((progression == "boss-shutter" || progression == "small-key-shutter") &&
+        if ((progression == "boss-shutter" || progression == "small-key-shutter" ||
+             progression == "room-clear-shutter" || progression == "switch-barred-shutter") &&
             setupFrames == static_cast<uint64_t>(placementFrame + 8)) {
             PlaceAtProgressionShutter(gPlayState);
         }

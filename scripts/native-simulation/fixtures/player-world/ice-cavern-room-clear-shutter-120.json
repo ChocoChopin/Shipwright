@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "id": "ice-cavern-room-clear-shutter-120",
+  "category": "player-world",
+  "description": "Verify the Ice Cavern shutter responds to removal of the roomÃ¢â‚¬â„¢s White Wolfos and allows entry into room 6",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "require_player_hz": false,
+  "ticks": 420,
+  "seed": 1314083889,
+  "entrance": 136,
+  "age": 0,
+  "setup_ticks": 125,
+  "initial_player_setup_frame": 83,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {"sequence": 0, "time_num": 0, "time_den": 120, "buttons": 0, "stick_x": 0, "stick_y": 0},
+    {"sequence": 1, "time_num": 19, "time_den": 120, "buttons": 32768, "stick_x": 0, "stick_y": 0},
+    {"sequence": 2, "time_num": 25, "time_den": 120, "buttons": 0, "stick_x": 0, "stick_y": 0},
+    {"time_num": 1800, "time_den": 120, "buttons": 0, "stick_x": 0, "stick_y": 60, "sequence": 3},
+    {"time_num": 1836, "time_den": 120, "buttons": 0, "stick_x": 0, "stick_y": 0, "sequence": 4},
+    {"sequence": 5, "time_num": 1921, "time_den": 120, "buttons": 32768, "stick_x": 0, "stick_y": 0},
+    {"sequence": 6, "time_num": 1927, "time_den": 120, "buttons": 0, "stick_x": 0, "stick_y": 0}
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.gameplay_frames",
+      "amount": 420
+    }
+  ],
+  "test_dungeon_progression": "room-clear-shutter",
+  "initial_room": 7,
+  "initial_player": {
+    "pos": [
+      -1315,
+      280,
+      754
+    ],
+    "yaw": -24576
+  },
+  "shutter_destination_room": 6,
+  "shutter_press_q": 1921,
+  "walk_toward_xz": [
+    -1340,
+    729
+  ]
+}
