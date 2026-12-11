@@ -3015,3 +3015,25 @@ fix separately. A stock catch at 20 Hz provides the next comparison for
 landing, keeping and weighing. The child gallery prize remains a separate
 handoff after a perfect score, with the initial Bullet Bag upgrade from 30
 seeds to 40 and the result closure to verify.
+
+### Market Shooting Gallery prize handoff (2026-12-10)
+
+Each replay pays 20 rupees, hits the first green target with one real Deku
+Seed on world tick 472, and completes all six rounds. At the handoff to the
+host on tick 1032, the fixture supplies a score of ten while preserving the
+one observed seed contact and one lit marker. The normal host and item code
+handle the prize from there. The result opens on tick 1033. The owner offers
+`GI_BULLET_BAG_40` on tick 1166. At Original20 the Player acquires the item
+parent on tick 1176 and upgrades the bag on tick 1198. At Player120 those
+happen on ticks 1175 and 1197. Both runs grant 40-seed capacity once, set the
+child reward flag on tick 1274, dismiss the message, and walk over 225 units.
+Player120 commits 1,344 high-rate steps after the result. The adult prize and
+a live ten-hit win remain separate checks.
+
+Both runs passed in `build/gallery-prize-20261210`. One compact input log is
+retained; successful runs generated no full traces. Build used
+`baseline.py build --jobs 4`, MSBuild 17.14.51, `libultraship 8209f34b` and
+`torch 2ab12fe9`. SHA-256
+`ef81b02490d36cc2f2fcbd4d0af99983f1d4d294aa968cca67635cbdabf42773`.
+The remaining asset identities are in `corpus_result.json`. No gameplay source
+changed for this verification.

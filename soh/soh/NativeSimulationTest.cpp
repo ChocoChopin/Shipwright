@@ -59,6 +59,7 @@ void BossGoma_SetupFloorStunned(BossGoma*);
 #include "overlays/actors/ovl_En_Arrow/z_en_arrow.h"
 #include "overlays/actors/ovl_En_Nutsball/z_en_nutsball.h"
 #include "overlays/actors/ovl_En_Syateki_Itm/z_en_syateki_itm.h"
+#include "overlays/actors/ovl_En_Syateki_Man/z_en_syateki_man.h"
 #include "overlays/actors/ovl_En_G_Switch/z_en_g_switch.h"
 #include "overlays/actors/ovl_En_Ex_Ruppy/z_en_ex_ruppy.h"
 void EnSyatekiItm_CheckTargets(EnSyatekiItm*, PlayState*);
@@ -3411,6 +3412,10 @@ struct GalleryProgressCheck {
     Vec3f shotStart{}, lastSeedPosition{}, firstTargetPosition{};
     unsigned highStepsAfterResults = 0;
     bool targetsWereActive = false, accepted = false, resultsShown = false, closed = false;
+    bool checkPrize = false;
+    uint64_t stagedWinTick = 0, winnerTextTick = 0, offerTick = 0, parentTick = 0, upgradeTick = 0, claimTick = 0;
+    int prizeItem = GI_NONE, upgradeChanges = 0, previousBag = 0;
+    Vec3f controlReturnPosition{};
 } galleryProgress;
 
 void SetupGalleryProgress(PlayState* play) {
@@ -3419,6 +3424,14 @@ void SetupGalleryProgress(PlayState* play) {
         if (a->id == ACTOR_EN_SYATEKI_ITM && a->update) {
             galleryProgress.gallery = reinterpret_cast<const EnSyatekiItm*>(a);
             gSaveContext.rupees = galleryProgress.startingRupees = 50;
+            if (fixture.value("check_gallery_prize", false)) {
+                if (LINK_IS_ADULT || !galleryProgress.gallery->man || Flags_GetItemGetInf(ITEMGETINF_0D)) {
+                    Fail("gallery prize replay requires a child with an unclaimed prize");
+                }
+                Inventory_ChangeUpgrade(UPG_BULLET_BAG, 1);
+                galleryProgress.previousBag = CUR_UPG_VALUE(UPG_BULLET_BAG);
+                galleryProgress.checkPrize = true;
+            }
             return;
         }
     }
@@ -3430,6 +3443,24 @@ void ObserveGalleryProgress(const char* site, PlayState* play, Actor* actor) {
     if (!measuring || !check.gallery) return;
     const bool before = std::strcmp(site, "actor.update.begin") == 0;
     const auto& gallery = *check.gallery;
+    if (check.checkPrize && actor == &gallery.man->actor && !before) {
+        const auto* player = GET_PLAYER(play);
+        if (!check.winnerTextTick && play->msgCtx.textId == 0x71AF) check.winnerTextTick = tick + 1;
+        if (!check.offerTick && gallery.man->tempGallery == &gallery.actor && actor->parent != &gallery.actor) {
+            check.offerTick = tick + 1;
+            check.prizeItem = gallery.man->getItemId;
+        }
+        if (!check.parentTick && actor->parent == &player->actor) check.parentTick = tick + 1;
+        const int bag = CUR_UPG_VALUE(UPG_BULLET_BAG);
+        if (bag != check.previousBag) {
+            if (!check.upgradeTick) check.upgradeTick = tick + 1;
+            ++check.upgradeChanges;
+            check.previousBag = bag;
+        }
+        if (!check.claimTick && Flags_GetItemGetInf(ITEMGETINF_0D) && actor->parent == &gallery.actor) {
+            check.claimTick = tick + 1;
+        }
+    }
     if (actor->id == ACTOR_EN_G_SWITCH && actor->parent == &gallery.actor && before) {
         const auto* target = reinterpret_cast<const EnGSwitch*>(actor);
         if (target->type == ENGSWITCH_TARGET_RUPEE) {
@@ -3461,14 +3492,29 @@ void ObserveGalleryProgress(const char* site, PlayState* play, Actor* actor) {
         if (haveTargets && !check.targetsWereActive) ++check.roundsSpawned;
         check.targetsWereActive = haveTargets;
     }
-    if (gallery.signal == ENSYATEKI_END && check.accepted) check.resultsShown = true;
-    if (check.resultsShown && gallery.signal == ENSYATEKI_NONE && Message_GetState(&play->msgCtx) == TEXT_STATE_NONE) {
+    if (gallery.signal == ENSYATEKI_END && check.accepted) {
+        check.resultsShown = true;
+        if (check.checkPrize && !check.stagedWinTick) {
+            if (check.roundsSpawned != 6 || gallery.roundNum != 7 || gallery.hitCount != 1) {
+                Fail("gallery prize staging requires six finished rounds and one real hit");
+            }
+            // Seed only the score at the entrance to the prize handoff. The
+            // host still selects, offers, grants and records the actual prize.
+            reinterpret_cast<EnSyatekiItm*>(actor)->hitCount = 10;
+            check.stagedWinTick = tick + 1;
+        }
+    }
+    const auto* player = GET_PLAYER(play);
+    if (!check.closed && check.resultsShown && gallery.signal == ENSYATEKI_NONE &&
+        Message_GetState(&play->msgCtx) == TEXT_STATE_NONE &&
+        (!check.checkPrize || (check.claimTick && player->actor.freezeTimer == 0))) {
         check.closed = true;
+        check.controlReturnPosition = player->actor.world.pos;
     }
 }
 
 void FinishGalleryProgress() {
-    const auto& check = galleryProgress;
+    auto& check = galleryProgress;
     if (!check.gallery) return;
     const int fee = check.startingRupees - gSaveContext.rupees;
     const int expectedHits = fixture.value("expected_gallery_hits", 0);
@@ -3476,8 +3522,15 @@ void FinishGalleryProgress() {
     const auto& markers = check.gallery->markers;
     const auto marked = std::count_if(std::begin(markers), std::end(markers),
                                       [](const auto* marker) { return marker && marker->galleryFlag; });
+    const float movedAfterPrize = check.checkPrize && check.closed ?
+        Math_Vec3f_DistXZ(&check.controlReturnPosition, &GET_PLAYER(gPlayState)->actor.world.pos) : 0.0f;
+    const bool prizePassed = check.stagedWinTick && check.winnerTextTick >= check.stagedWinTick &&
+        check.offerTick > check.winnerTextTick && check.parentTick >= check.offerTick &&
+        check.upgradeTick >= check.parentTick && check.claimTick >= check.upgradeTick && check.upgradeChanges == 1 &&
+        check.prizeItem == GI_BULLET_BAG_40 && CUR_CAPACITY(UPG_BULLET_BAG) == 40 && movedAfterPrize >= 20.0f;
     const bool passed = check.accepted && check.roundsSpawned == 6 && check.resultsShown && check.closed &&
-        fee == 20 && check.gallery->hitCount == expectedHits && marked == expectedHits &&
+        fee == 20 && check.gallery->hitCount == (check.checkPrize ? 10 : expectedHits) && marked == expectedHits &&
+        (!check.checkPrize || prizePassed) &&
         check.seedContacts == expectedHits && spent == expectedHits &&
         (expectedHits == 0 || (check.shotTick && check.contactTick > check.shotTick)) &&
         (fixture.value("player_hz", 20) == 20 || check.highStepsAfterResults > 0);
@@ -3486,6 +3539,13 @@ void FinishGalleryProgress() {
         {"rupees_spent",fee}, {"targets_hit", check.gallery->hitCount}, {"high_steps_after_results", check.highStepsAfterResults},
         {"shots_spent", spent}, {"seed_contacts", check.seedContacts}, {"markers_set", marked},
         {"first_shot_tick", check.shotTick}, {"first_contact_tick", check.contactTick}};
+    if (check.checkPrize) {
+        report.update({{"staged_win_tick", check.stagedWinTick}, {"winner_text_tick", check.winnerTextTick},
+            {"offer_tick", check.offerTick}, {"player_parent_tick", check.parentTick}, {"upgrade_tick", check.upgradeTick},
+            {"claim_tick", check.claimTick}, {"prize_item", check.prizeItem}, {"upgrade_changes", check.upgradeChanges},
+            {"bullet_capacity", CUR_CAPACITY(UPG_BULLET_BAG)}, {"moved_after_prize", movedAfterPrize},
+            {"message_id", gPlayState->msgCtx.textId}, {"message_mode", gPlayState->msgCtx.msgMode}});
+    }
     if (!passed) report.update({{"shot_start", Vec(check.shotStart)}, {"last_seed_position", Vec(check.lastSeedPosition)},
                                 {"first_target_position", Vec(check.firstTargetPosition)}});
     { std::ofstream file(output / "gallery-progression.json"); file << report.dump(2) << '\n'; }
