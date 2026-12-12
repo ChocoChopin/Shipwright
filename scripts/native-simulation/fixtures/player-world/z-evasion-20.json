@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "id": "z-evasion-20",
+  "category": "player-world",
+  "description": "In Z stance use A with right, back and neutral for a sidehop, backflip and jump attack",
+  "rate_hz": 20,
+  "player_hz": 20,
+  "require_player_hz": true,
+  "ticks": 130,
+  "seed": 1314083889,
+  "entrance": 238,
+  "age": 1,
+  "setup_ticks": 100,
+  "initial_player_setup_frame": 80,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "initial_player": {
+    "pos": [
+      -250,
+      -80,
+      950
+    ],
+    "yaw": 0
+  },
+  "setup_draw_sword": true,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 6,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 8192,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 61,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 40960,
+      "stick_x": 75,
+      "stick_y": 0
+    },
+    {
+      "time_num": 67,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 8192,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 243,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 40960,
+      "stick_x": 0,
+      "stick_y": -75
+    },
+    {
+      "time_num": 249,
+      "time_den": 120,
+      "sequence": 5,
+      "buttons": 8192,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 461,
+      "time_den": 120,
+      "sequence": 6,
+      "buttons": 40960,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 467,
+      "time_den": 120,
+      "sequence": 7,
+      "buttons": 8192,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 672,
+      "time_den": 120,
+      "sequence": 8,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.gameplay_frames",
+      "amount": 130
+    },
+    {
+      "kind": "ever_bits",
+      "field": "player.state_flags.1",
+      "mask": 524288
+    },
+    {
+      "kind": "ever_nonzero",
+      "field": "player.melee_state"
+    },
+    {
+      "kind": "counter_advance",
+      "field": "global.health",
+      "amount": 0
+    }
+  ],
+  "observe_action_transitions": true
+}

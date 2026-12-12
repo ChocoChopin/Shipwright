@@ -3419,3 +3419,28 @@ free play started, B canceled and movement resumed. No dropped renders
 in these nine cases. The two folders total 2,124,573 bytes. All 161
 tooling tests passed. The inventory at `build/inventory-item-entry`
 mapped all 429 entries. No 60 Hz, other item variants or human play here.
+
+### Z stance evasion and jump attack (2026-12-11)
+
+Same executable and assets as the spell checks. One run each, 2/2
+passed, 780/780 renders each, 431,350 bytes in total.
+
+```text
+python -B scripts/native-simulation/run_corpus.py run --fixture scripts/native-simulation/fixtures/player-world/z-evasion-20.json --fixture scripts/native-simulation/fixtures/player-world/z-evasion-120.json --output build/z-evasion-1211
+```
+
+With sword drawn and Z held, press A with right, back, then neutral.
+Times are 1/120 s quanta after setup. Each pair lists Original20 then
+Player120. The three marked Player120 inputs all passed the same-render
+action and changed-pose checks. Launch speed is in legacy units.
+
+| Action | A due | Enter | Landing or hit clip | Wait clip | Launch speed |
+| --- | --- | --- | --- | --- | --- |
+| Sidehop | 61 | 66 / 61 | 102 / 97 | 138 / 126 | 8.5 |
+| Backflip | 243 | 246 / 243 | 312 / 307 | 342 / 332 | 6 |
+| Jump attack | 461 | 462 / 461 | 510 / 506 | 648 / 638 | 5 |
+
+Jump attack recovery began at 564 / 561. Both returned to idle on Z
+release at 672. Measured from launch, the waiting clip began 7, 7 and
+9 quanta earlier at 120. This measures animation changes only. No
+follow-up press, hostile target, contact test or manual play here.

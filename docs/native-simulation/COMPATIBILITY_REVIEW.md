@@ -57,7 +57,7 @@ live in [AGENTS.md](../../AGENTS.md).
 | ID | Reviewed area and source owner | Finding / remaining check |
 | --- | --- | --- |
 |11|Idle/walk/run/turn/target movement: Player movement helpers, `PlayerTemporal_AdvanceMotion`|H/E accepted responsive control. E locked-on strafe acceleration, reversal braking and pose blend now match elapsed time. Check other action-specific movement separately.|
-|12|Roll, sidehop, backflip, jump attack: action/landing branches and animation markers|E shared air braking/steering now uses duration adapters; real fall/landing20/120 checks pass (15/91 samples). S other roll/hop/jump-attack branches still need braking/recovery/cancel checks; do not scale impulses or positional corrections blindly.|
+|12|Roll, sidehop, backflip, jump attack: action/landing branches and animation markers|E shared air braking/steering now uses duration adapters; real fall/landing20/120 checks pass (15/91 samples). E sidehop, backflip and jump attack enter on the first due render with original launch speeds. Waiting animation returns 7/7/9 quanta sooner relative to launch. Check follow-up input eligibility, braking and hostile lock-on.|
 |13|Falls, autojump, land, fall damage: scene collision and hit-response setup|E Kakariko ledge release and running autojump into a landing roll, Zora’s River fall-to-swim, and both hard-landing damage bands at 20 and 120 Hz. The running jump rises 36.75 units from takeoff at both rates. Finer steps lose 6.35 fewer units of height on leaving the ledge. The 900-unit hard landing first decrements stun one world tick earlier at 120 Hz. Targeting variants, other ledges and water approaches remain checks.|
 |14|Static walls, corners and slopes: `Player_ProcessSceneCollision`, `PlayerContact_ResolveBlockingBody`|H/E wall/body examples. The shared grounded Player wall probe preserves the canonical vertical envelope for short obstacles. Check acute corners, low ceilings and diagonal approaches. Continuous constraint correction must not reapply reciprocal world impulses.|
 |15|Vines/ladders: `Player_Action_8084BF1C`, `Player_Action_DismountLadder`|H earlier vine timing correction. E Kokiri’s authored ladder climbs and dismounts onto the upper floor at 20 and 120 Hz. The Player120 reverse replay also dismounts onto the lower floor. Sideways vine movement, interruption and visual alignment remain checks.|
@@ -71,7 +71,7 @@ live in [AGENTS.md](../../AGENTS.md).
 
 | ID | Reviewed area and source owner | Finding / remaining check |
 | --- | --- | --- |
-|21|Sword slashes/combo/thrust: melee window, animation end/marker adapter, pose history|H/E basic/combo/targeted thrust and signs. E hostile-target horizontal slash retains its original recovery interval, with a visual transition back to stance. A Kokiri Sword swing damages Gohma’s exposed eye once at both rates. Check jump/crouch slashes, adult heavy sword and wall bounce.|
+|21|Sword slashes/combo/thrust: melee window, animation end/marker adapter, pose history|H/E basic/combo/targeted thrust and signs. E hostile-target horizontal slash retains its original recovery interval, with a visual transition back to stance. A Kokiri Sword swing damages Gohma’s exposed eye once at both rates. Jump slash starts on the first due render in Z stance. Check its contact, crouch slash, adult heavy sword and wall bounce.|
 |22|Spin wind-up/release/magic: spin action and charge adapter|H/E adult standing boundaries fixed and accepted. A standing child spin releases in the same non-magical window at both rates, at q108 and charge 0.14, with no magic cost. Quick spin, moving entry, low/no magic and interruption remain checks.|
 |23|Shield/deflection: `PlayerContact_RegisterShield`, `Player_UpdateShieldCollider`|E geometry/order and real Stalfos held block and immediate release. The release test verifies movement returns without damage. A genuine Scrub nut deflects from the child’s Deku Shield once, reverses ownership and flies away without damaging Link at either rate. Mirror Shield beams and other projectiles remain checks.|
 |24|Enemy contact/attack damage: `ConsumeWorldSweeps`, world CollisionCheck|E grass/sign/body and one Stalfos encounter, including attack, block, counter and arena replacement. The authored Deku Baba lunge damages Link at both rates. The replay now waits for the dungeon intro to finish. Gohma’s staged eye opening also receives one world-owned sword hit at each rate. Full boss phase transitions, multipart actors and unusual damage types remain open.|
@@ -153,7 +153,10 @@ live in [AGENTS.md](../../AGENTS.md).
 17. Moved pending item requests to their first eligible Player step
     (01, 35, 38, 43). Checked all three spells, Farore return, ocarina
     free play and the previous bottle cases. Passive work stays world-owned.
-18. Next check the first eligible step of defensive actions (12, 23).
+18. Verified Z stance sidehop, backflip and jump attack entry (12, 21).
+    The shorter return to waiting pose does not establish cancel timing.
+19. Next check free and Z shield protection separately from visual raise
+    (23), then follow-up input at landing (12).
 
 For each repair: identify units and producer/consumer/reset, implement narrowly,
 run one20 reference and one120 case when timing is the issue, assert boundaries

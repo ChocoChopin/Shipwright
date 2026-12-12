@@ -1,5 +1,14 @@
 # Native simulation conversion ledger
 
+## Z stance input response (2026-12-11)
+
+Rows 12 and 21, verification only. Sidehop, backflip and jump attack
+each entered on the first eligible Player120 render. Original20 waited
+5, 3 and 1 more quanta for the same inputs. Launch speeds matched.
+The waiting animation returned sooner relative to launch at high rate.
+See TESTING.md for transitions. First cancellable landing and enemy
+contact require separate checks.
+
 ## Explicit item dispatch on Player input (2026-12-11)
 
 Rows 01, 35, 38 and 43. A pending use request in Player_ActionHandler_0
