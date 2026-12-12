@@ -73,7 +73,7 @@ live in [AGENTS.md](../../AGENTS.md).
 | --- | --- | --- |
 |21|Sword slashes/combo/thrust: melee window, animation end/marker adapter, pose history|H/E basic/combo/targeted thrust and signs. E hostile-target horizontal slash retains its original recovery interval, with a visual transition back to stance. A Kokiri Sword swing damages Gohma’s exposed eye once at both rates. Jump slash starts on the first due render in Z stance. Check its contact, crouch slash, adult heavy sword and wall bounce.|
 |22|Spin wind-up/release/magic: spin action and charge adapter|H/E adult standing boundaries fixed and accepted. A standing child spin releases in the same non-magical window at both rates, at q108 and charge 0.14, with no magic cost. Quick spin, moving entry, low/no magic and interruption remain checks.|
-|23|Shield/deflection: `PlayerContact_RegisterShield`, `Player_UpdateShieldCollider`|E geometry/order and real Stalfos held block and immediate release. The release test verifies movement returns without damage. A genuine Scrub nut deflects from the child’s Deku Shield once, reverses ownership and flies away without damaging Link at either rate. Mirror Shield beams and other projectiles remain checks.|
+|23|Shield/deflection: `PlayerContact_RegisterShield`, `Player_UpdateShieldCollider`|E geometry/order and real Stalfos held block and immediate release. Both R edges change shield AC and AT membership on the first due Player120 render in free and Z stance. The Z press previously changed pose without enabling defense. The release test verifies movement returns without damage. A genuine Scrub nut deflects from the child’s Deku Shield once, reverses ownership and flies away without damaging Link at either rate. Mirror Shield beams and other projectiles remain checks.|
 |24|Enemy contact/attack damage: `ConsumeWorldSweeps`, world CollisionCheck|E grass/sign/body and one Stalfos encounter, including attack, block, counter and arena replacement. The authored Deku Baba lunge damages Link at both rates. The replay now waits for the dungeon intro to finish. Gohma’s staged eye opening also receives one world-owned sword hit at each rate. Full boss phase transitions, multipart actors and unusual damage types remain open.|
 |25|Small/large knockback and invulnerability: `func_80837C0C`, `8084377C`, common timers|E new small-hit countdown20/120 fixed; body/status timers world-owned. Check actual enemy contact and large knockback separately. Small-hit fixture calls the real public request but is not an enemy encounter.|
 |26|Fire and electric visual status: `Player_UpdateBodyBurn/BodyShock`|E prior status-cadence checks; durations/RNG/damage opportunities remain world-owned. This does **not** validate the electric action below. Check real ignition, water extinguish and equipment loss.|
@@ -155,8 +155,10 @@ live in [AGENTS.md](../../AGENTS.md).
     free play and the previous bottle cases. Passive work stays world-owned.
 18. Verified Z stance sidehop, backflip and jump attack entry (12, 21).
     The shorter return to waiting pose does not establish cancel timing.
-19. Next check free and Z shield protection separately from visual raise
-    (23), then follow-up input at landing (12).
+19. Measured free and Z shield press and release between world ticks
+    (23). Fixed the missing Z guard on the accepted R step. Stalfos
+    recoil still exits after immediate release.
+20. Next check the first follow-up input at landing (12).
 
 For each repair: identify units and producer/consumer/reset, implement narrowly,
 run one20 reference and one120 case when timing is the issue, assert boundaries

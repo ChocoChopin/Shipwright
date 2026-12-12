@@ -5862,7 +5862,19 @@ extern "C" void NativeSimTest_Presented(int rendered) {
                     std::memcmp(packet->matrices, previousPresentedPose.matrices, packet->matrixCount * sizeof(Mtx)) != 0);
                 const unsigned buttons = event.at("buttons").get<unsigned>();
                 bool response;
-                if (event.contains("response_action")) {
+                std::ptrdiff_t shieldAC = 0, shieldAT = 0;
+                const bool checkShield = fixture.value("shield_transition_check", false);
+                if (checkShield) {
+                    // The visual blend can continue after the guard becomes effective.
+                    const bool held = (buttons & BTN_R) != 0;
+                    const auto& c = gPlayState->colChkCtx;
+                    auto* shield = &player->shieldQuad.base;
+                    shieldAC = std::count(c.colAC, c.colAC + c.colACCount, shield);
+                    shieldAT = std::count(c.colAT, c.colAT + c.colATCount, shield);
+                    response = ((previousPresentedPlayer.stateFlags1 & PLAYER_STATE1_SHIELDING) != 0) != held &&
+                               ((player->stateFlags1 & PLAYER_STATE1_SHIELDING) != 0) == held &&
+                               shieldAC == int(held) && shieldAT == int(held);
+                } else if (event.contains("response_action")) {
                     response = player->actionFunc != previousPresentedPlayer.actionFunc &&
                                event.at("response_action") == NativeSimTest_PlayerActionName(player);
                 } else if ((buttons & BTN_CLEFT) && bottleFish.enabled && !bottleFish.catchQ) {
@@ -5879,6 +5891,11 @@ extern "C" void NativeSimTest_Presented(int rendered) {
                 json receipt = {{"input_q",n/d},{"submission",renderAttempts},{"sequence",t.sequence},
                     {"consumed_this_step",t.consumingStep == t.step},{"response",response},
                     {"pose_changed",poseChanged},{"rendered",rendered != 0}};
+                if (checkShield) {
+                    receipt["shield"] = {{"holding_r", (buttons & BTN_R) != 0},
+                        {"shielding", (player->stateFlags1 & PLAYER_STATE1_SHIELDING) != 0},
+                        {"ac", shieldAC}, {"at", shieldAT}};
+                }
                 if (event.contains("response_action")) receipt["action"] = NativeSimTest_PlayerActionName(player);
                 if (!response) receipt["state"] = {{"before_action",NativeSimTest_PlayerActionName(&previousPresentedPlayer)},
                     {"after_action",NativeSimTest_PlayerActionName(player)},

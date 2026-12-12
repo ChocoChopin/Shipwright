@@ -1,5 +1,20 @@
 # Temporal semantics and mathematical contracts
 
+## Z guard entry is a Player event (2026-12-11)
+
+At high rate, func_80834758 selects the defensive upper pose and sets
+PLAYER_STATE1_SHIELDING and the holding model on the same eligible R
+sample. Previously only the following held-R update set the flag.
+The normal Player update clears it every step. The upper action renews
+it while held, and PlayerContact removes inactive registrations. The
+late pose remains the sole shield geometry producer. No new clock,
+input buffering, extra animation update or collision pass is involved.
+
+The six-quanta visual transition described below has no authority over
+guard readiness. Original20 keeps the original entry and held actions.
+Use shield-transition-120 and shield-transition-z-120 for input edges
+and stalfos-block-release-120 for a real hit and recoil recovery.
+
 ## First eligible item actions (2026-12-11)
 
 Player_UseItem sets unk_6AD to 4 after checking the item request. The

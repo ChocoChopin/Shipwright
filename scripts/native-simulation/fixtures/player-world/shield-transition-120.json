@@ -20,16 +20,18 @@
       "stick_y": 0
     },
     {
-      "time_num": 15,
-      "time_den": 20,
+      "time_num": 85,
+      "time_den": 120,
+      "check_response": true,
       "sequence": 1,
       "buttons": 16,
       "stick_x": 0,
       "stick_y": 0
     },
     {
-      "time_num": 45,
-      "time_den": 20,
+      "time_num": 265,
+      "time_den": 120,
+      "check_response": true,
       "sequence": 2,
       "buttons": 0,
       "stick_x": 0,
@@ -57,5 +59,7 @@
   "player_hz": 120,
   "unrestricted_player": 1,
   "setup_draw_sword": true,
-  "shield_transition_check": true
+  "shield_transition_check": true,
+  "require_player_hz": true,
+  "verify_next_frame_response": true
 }

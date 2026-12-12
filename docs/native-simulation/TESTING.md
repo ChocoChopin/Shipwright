@@ -3444,3 +3444,34 @@ Jump attack recovery began at 564 / 561. Both returned to idle on Z
 release at 672. Measured from launch, the waiting clip began 7, 7 and
 9 quanta earlier at 120. This measures animation changes only. No
 follow-up press, hostile target, contact test or manual play here.
+
+### Shield input edges and active defense (2026-12-11)
+
+Both Player120 shield fixtures now place R down and up at q85 and q265,
+one quantum after world boundaries. They require the consumed sequence,
+the shielding flag change, one AC and AT registration each on press and
+neither on release, plus changed matrices on the first due render.
+The existing intermediate-pose assertions remain.
+
+Same build command, dependencies and assets as the item dispatch test.
+The first test build stopped at MSVC C4244 on the count result. Using
+std::ptrdiff_t fixed the test type. Logs in build/native-simulation-evidence
+are shield-response-1211, shield-edges-1211 and shield-guard-1211.
+Each row used `python -B scripts/native-simulation/run_corpus.py run`,
+one `--fixture scripts/native-simulation/fixtures/player-world/<id>.json`
+per listed case, and the indicated `--output`. One run per case per change.
+
+- `build/shield-edges-1211` before the gameplay fix, Release SHA-256
+  `5a131fe9394d900b35cd3f91825af8d99a3dd35d4fb99f387fd994c6540b440c`.
+  shield-transition-120 passed both edges and had five blended poses.
+  shield-transition-z-120 failed the q85 assertion. R was consumed, the
+  pose changed and rendered, but defense was false with AC/AT counts 0/0.
+  Retained exit 2 and the failure ring. No native crash.
+- `build/shield-guard-1211` after the Z entry fix, Release SHA-256
+  `157ffef83fe88e75d6282310f966465ad5ecfbaad44c0c9ffe95e32035938808`.
+  3/3 passed. shield-transition-z-120 had AC/AT 1/1 at q85 and 0/0 at q265
+  with ten blended poses. stalfos-block-release-120 exited recoil after
+  three observed world ticks, moved for 45 and kept health 208/208.
+  shield-transition-20 retained zero added blended poses. No human test.
+  Registration measures readiness. The Stalfos test covers a separate
+  attack and does not assert simultaneous impact on the R press.

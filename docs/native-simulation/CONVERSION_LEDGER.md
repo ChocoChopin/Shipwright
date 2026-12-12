@@ -1,5 +1,14 @@
 # Native simulation conversion ledger
 
+## First eligible shield contact (2026-12-11)
+
+Rows 01 and 23. The Z guard initializer now publishes shielding and
+selects the shield model on the accepted high-rate R press. Free guard
+already did this. Tests require one live AC and AT entry on press and
+zero of each on release, alongside input consumption and a changed
+rendered pose. Stalfos recoil exits without damage. World attacks still
+resolve at their own cadence. See TESTING.md for the retained failure.
+
 ## Z stance input response (2026-12-11)
 
 Rows 12 and 21, verification only. Sidehop, backflip and jump attack

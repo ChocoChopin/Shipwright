@@ -2798,6 +2798,12 @@ s32 func_80834758(PlayState* play, Player* this) {
         anim = func_808346C4(play, this);
         frame = Animation_GetLastFrame(anim);
         LinkAnimation_Change(play, &this->upperSkelAnime, anim, 1.0f, frame, frame, ANIMMODE_ONCE, 0.0f);
+        // Z guard already selected the blocking pose. Publish it for this step's
+        // shield quad instead of waiting for the next held-R upper-body update.
+        if (PlayerTemporal_HighStepQuanta(this)) {
+            this->stateFlags1 |= PLAYER_STATE1_SHIELDING;
+            Player_SetModelsForHoldingShield(this);
+        }
         Player_PlaySfx(this, NA_SE_IT_SHIELD_POSTURE);
 
         return 1;
