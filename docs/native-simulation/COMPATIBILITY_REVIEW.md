@@ -90,7 +90,7 @@ live in [AGENTS.md](../../AGENTS.md).
 |32|Hookshot/longshot: `Player_Action_80850AEC`, `ArmsHook_Shoot`|E repaired per-step pull, pitch, rumble and the full one-shot landing correction. Hookshot and Longshot reach the authored Fire Temple torch. At 20 and 120 Hz the Hookshot catches the moving Ice Cavern Freezard, follows its anchor and applies the full correction once. Maximum range, moving DynaPoly surfaces and pulled-toward-Link targets remain checks.|
 |33|Boomerang: item launch/animation markers, EnBoom actor|E early and timed returns in Kokiri at 20 and 120 Hz. Single spawn on each route. The full flight begins returning on update 20 at both rates and catches Link moving on tick 67/66. Stun/collect, target loss and held presentation remain checks.|
 |34|Hammer/sticks/nuts: shared melee/item handlers, `8084E604`, burning-stick helper|E burning-stick lifetime. The authored Fire Temple rusty switch receives one hammer hit and latches on that world update at either rate. One Deku Nut costs one ammo and stuns the authored Deku Baba for 60 world updates without damage at either rate. Stick contact/break/torch, hammer impact on other objects and nut reactions on other enemies remain checks.|
-|35|Bottles/drinking/catching/releasing: `SwingBottle`, `8084EAC0/EED8/EFC0`|S catch is latched, release uses frame markers, meter healing is world-owned. E water scoop audio now fires once on integer-bucket entry;20/120 real-shoreline C-item checks pass. Check catch window, one inventory update, fairy/bugs/fish/blue-fire and empty-bottle message closure.|
+|35|Bottles/drinking/catching/releasing: `SwingBottle`, `8084EAC0/EED8/EFC0`|S catch is latched, release uses frame markers, meter healing is world-owned. E water scoop audio now fires once on integer-bucket entry;20/120 real-shoreline C-item checks pass. E a staged swimming fish transfers once, text closes, frame 76 releases one fish and both rates recover. **Open timing difference**: the first eligible water catch occurs at about frame 4 at 120 Hz vs 5 at 20 Hz. Verify the leading edge before changing it. Drinking, fairy, bugs, blue fire and empty-bottle message closure remain checks.|
 |36|Pick up/carry/throw/heavy blocks: `80846050/46120/46260/46358/46408/464B0`, post-limb heldActor|E failed/heavy lift20/120 now preserve15/21 world recovery changes; canonical heavy251 hashes exact. E ordinary pickup alignment8/48 elapsed-step checks now pass. Held transforms still need current-pose presentation checks separate from actor world motion. Check pot/cucco/bomb and silver/gold lift handoffs.|
 |37|Bean/trade-item exchange: `ActionHandler_0`, early offer sidecar, `8084279C`|E new real bean20/120 fixture passes one-item consumption, switch and80 world ticks; q61 input acceptedq61. E Anju in Kakariko accepts the Pocket Cucco, offers a choice, grants Cojiro once and updates C-left. Declining keeps the Cucco. Presenting the Pocket Egg instead leaves it equipped. All three routes return to idle at both rates. Trade and reward clips now match the original durations. Player120 starts taking Cojiro ten quanta earlier and recovers two world ticks earlier. Timed deliveries and other NPCs remain open.|
 |38|Din/Nayru/Farore spells: `808507F4`|E real C-item casts of all three pass magic, spawn and hold checks at 20/120. Nayru protects for 1,200 world updates at either rate. Farore’s Return consumes the point without charging again. Fast Farore, Dispel/cancel, interruption and Nayru protection through a room change remain checks.|
@@ -145,9 +145,12 @@ live in [AGENTS.md](../../AGENTS.md).
     arrives on tick 462 at both rates. The interval to grant is 25 vs 23
     world ticks because closing and accepting take two Player steps.
     Keep the faster response. Check visual alignment and re-offer manually.
-15. Next cover one live bottle catch and release (35). Check a single
-    inventory change on each action, actor ownership and control recovery.
-    Use the existing water scoop only as an adjacent check.
+15. Checked a swimming fish through capture and release (35). Both rates
+    handed off the source once and spawned one new fish. Release matched.
+16. Next isolate the water scoop leading edge (35, 10). Compare the
+    fractional frame to firstActiveFrame before the signed integer cast.
+    Check the one-shot scoop sound alongside the catch. Then check bottle
+    drinking, including the cadence of repeated voice requests during healing.
 
 For each repair: identify units and producer/consumer/reset, implement narrowly,
 run one20 reference and one120 case when timing is the issue, assert boundaries

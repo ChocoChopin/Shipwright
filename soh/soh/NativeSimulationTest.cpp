@@ -50,6 +50,7 @@ extern EffectSsInfo sEffectSsInfo;
 #include "overlays/actors/ovl_En_Rd/z_en_rd.h"
 #include "overlays/actors/ovl_En_Rr/z_en_rr.h"
 #include "overlays/actors/ovl_En_Boom/z_en_boom.h"
+#include "overlays/actors/ovl_En_Fish/z_en_fish.h"
 #include "overlays/actors/ovl_En_Box/z_en_box.h"
 #include "overlays/actors/ovl_Bg_Ydan_Sp/z_bg_ydan_sp.h"
 #include "overlays/actors/ovl_En_Dekubaba/z_en_dekubaba.h"
@@ -3805,6 +3806,93 @@ void PlaceAtKokiriCounter(PlayState* play) {
     Fail("fixture could not find a walkable spot at the Kokiri counter");
 }
 
+struct BottleFishCheck {
+    bool enabled = false;
+    Actor* source = nullptr;
+    Actor* dropped = nullptr;
+    uint64_t swingQ = 0, catchQ = 0, messageTick = 0, readyTick = 0, pourQ = 0, releaseQ = 0;
+    unsigned offers = 0, handoffs = 0, changes = 0, drops = 0, dropUpdates = 0;
+    float beforeFrame = 0, catchFrame = 0, releaseFrame = 0;
+    int item = ITEM_BOTTLE;
+} bottleFish;
+
+void SetupBottleFish(PlayState* play) {
+    auto& c = bottleFish;
+    c.enabled = fixture.value("check_bottle_fish", false);
+    if (!c.enabled) return;
+    const auto& pos = GET_PLAYER(play)->actor.world.pos;
+    if (motionEffectChecks.kind != "scoop" || gSaveContext.inventory.items[SLOT_BOTTLE_1] != ITEM_BOTTLE)
+        Fail("fish catch requires the shoreline scoop setup");
+    c.source = Actor_Spawn(&play->actorCtx, play, ACTOR_EN_FISH, pos.x, pos.y + 10.0f, pos.z + 16.0f,
+                           0, 0, 0, FISH_SWIMMING_UNIQUE);
+    if (!c.source || !c.source->update) Fail("shoreline fish failed to spawn");
+}
+
+void ObserveBottleFishPlayer(const char* site, PlayState* play) {
+    auto& c = bottleFish;
+    if (!c.enabled || !measuring) return;
+    auto* p = GET_PLAYER(play);
+    if (!std::strcmp(site, "actor.update.begin") || !std::strcmp(site, "player_step.begin")) {
+        c.beforeFrame = p->skelAnime.curFrame;
+        return;
+    }
+    const bool world = !std::strcmp(site, "actor.update.end");
+    if (!world && std::strcmp(site, "player_step.end")) return;
+    const uint64_t now = tick * 6 + (world ? 0 : PlayerTemporal_Observe().start % 6);
+    const auto* action = NativeSimTest_PlayerActionName(p);
+    const bool swing = !std::strcmp(action, "Player_Action_SwingBottle");
+    const bool pour = !std::strcmp(action, "Player_Action_8084EFC0");
+    if (swing && !c.swingQ) c.swingQ = now;
+    if (pour && !c.pourQ) c.pourQ = now;
+    const int item = gSaveContext.inventory.items[SLOT_BOTTLE_1];
+    if (item == c.item) return;
+    if (gSaveContext.equips.buttonItems[1] != item || gSaveContext.equips.cButtonSlots[0] != SLOT_BOTTLE_1)
+        Fail("fish bottle and C-left diverged");
+    c.item = item;
+    if (++c.changes == 1 && item == ITEM_FISH && swing && c.source && c.source->parent == &p->actor) {
+        // SwingBottle selects the catch clip immediately. Recover the triggering
+        // frame from the outgoing water swing, which advances one frame per 50 ms.
+        const auto time = PlayerTemporal_Observe();
+        c.catchFrame = c.beforeFrame + (time.high ? (time.end - time.start) / 6.0f : 1.0f);
+        const int active = static_cast<int>(c.catchFrame - 5.0f);
+        if (active < 0 || active > 3 || !c.offers) Fail("fish caught outside the water swing offer window");
+        c.catchQ = now;
+    } else if (c.changes == 2 && item == ITEM_BOTTLE && pour && c.readyTick && c.drops == 1) {
+        c.releaseFrame = p->skelAnime.curFrame;
+        if (c.beforeFrame >= 76.0f || c.releaseFrame < 76.0f) Fail("fish release missed frame 76");
+        c.releaseQ = now;
+    } else Fail("unexpected fish bottle inventory transition");
+}
+
+void ObserveBottleFishBoundary(PlayState* play) {
+    auto& c = bottleFish;
+    if (!c.enabled) return;
+    const auto state = Message_GetState(&play->msgCtx);
+    if (play->msgCtx.textId == 0x47 && state == TEXT_STATE_DONE && !c.messageTick) c.messageTick = tick + 1;
+    if (c.messageTick && !c.readyTick && state == TEXT_STATE_NONE && !Player_InCsMode(play) &&
+        !std::strcmp(NativeSimTest_PlayerActionName(GET_PLAYER(play)), "Player_Action_Idle"))
+        c.readyTick = tick + 1;
+}
+
+void FinishBottleFish(PlayState* play) {
+    const auto& c = bottleFish;
+    if (!c.enabled) return;
+    const auto* action = NativeSimTest_PlayerActionName(GET_PLAYER(play));
+    const bool passed = c.swingQ && c.catchQ > c.swingQ && c.handoffs == 1 && !c.source &&
+        c.messageTick && c.readyTick > c.messageTick && c.pourQ >= c.readyTick * 6 && c.releaseQ > c.pourQ &&
+        c.drops == 1 && c.dropUpdates && c.changes == 2 && c.item == ITEM_BOTTLE &&
+        gSaveContext.equips.buttonItems[1] == ITEM_BOTTLE && !Player_InCsMode(play) &&
+        Message_GetState(&play->msgCtx) == TEXT_STATE_NONE && !std::strcmp(action, "Player_Action_Idle");
+    const json report = {{"passed", passed}, {"offers", c.offers}, {"swing_q", c.swingQ}, {"catch_q", c.catchQ},
+        {"catch_frame", c.catchFrame}, {"handoffs", c.handoffs}, {"source_removed", !c.source},
+        {"message_tick", c.messageTick}, {"ready_tick", c.readyTick}, {"pour_q", c.pourQ},
+        {"release_q", c.releaseQ}, {"release_frame", c.releaseFrame}, {"drops", c.drops},
+        {"drop_updates", c.dropUpdates}, {"changes", c.changes}, {"item", c.item}, {"action", action},
+        {"message", play->msgCtx.textId}, {"state", Message_GetState(&play->msgCtx)}};
+    { std::ofstream file(output / "bottle-fish.json"); file << report.dump(2) << '\n'; }
+    if (!passed) Fail("bottle catch/release incomplete: " + report.dump());
+}
+
 void PlaceAtAnju(PlayState* play) {
     anju.wrong = fixture.at("anju_trade") == "wrong";
     anju.decline = fixture.at("anju_trade") == "decline";
@@ -5107,6 +5195,7 @@ void ApplySetup() {
     SetupDynaChecks();
     SetupActionClocks();
     SetupMotionEffects();
+    SetupBottleFish(gPlayState);
     spellWaitChecks = {};
     spellWaitChecks.kind = fixture.value("test_spell_wait", std::string());
     spellWaitChecks.initialMagic = gSaveContext.magic;
@@ -5746,6 +5835,7 @@ extern "C" void NativeSimTest_PlayerSample(const char* site, PlayState* play) {
     ObserveSpellWait(site, play);
     ObserveActionClocks(site, play);
     ObserveAnjuPlayer(site, play);
+    ObserveBottleFishPlayer(site, play);
     ObserveDungeonProgressionPlayer(site, play);
     ObserveMotionEffects(site, play);
     ObserveHardLanding(site, play);
@@ -5891,6 +5981,15 @@ extern "C" void NativeSimTest_PlayerActorSample(const char* site, PlayState* pla
     ObserveRangedContact(site, play, actor);
     ObserveGalleryProgress(site, play, actor);
     ObserveBoomerangActor(site, play, actor);
+    if (measuring && bottleFish.enabled && actor && actor->id == ACTOR_EN_FISH) {
+        if (!std::strcmp(site, "actor.update.begin")) {
+            if (actor == bottleFish.source && actor->parent == &GET_PLAYER(play)->actor) ++bottleFish.handoffs;
+            if (actor == bottleFish.dropped) ++bottleFish.dropUpdates;
+        } else if (!std::strcmp(site, "actor.update.end") && actor == bottleFish.source &&
+                   GET_PLAYER(play)->interactRangeActor == actor && GET_PLAYER(play)->getItemId == GI_MAX) {
+            ++bottleFish.offers;
+        }
+    }
     ObserveNayruProtection(site, play, actor);
     if (measuring && anju.npc && actor == anju.npc && !std::strcmp(site, "actor.update.begin")) {
         if (actor->flags & ACTOR_FLAG_TALK) ++anju.requests;
@@ -5909,6 +6008,7 @@ extern "C" void NativeSimTest_PlayerActorSample(const char* site, PlayState* pla
         ObserveSpellWait(site, play);
         ObserveActionClocks(site, play);
         ObserveAnjuPlayer(site, play);
+        ObserveBottleFishPlayer(site, play);
         ObserveDungeonProgressionPlayer(site, play);
         ObserveMotionEffects(site, play);
         ObserveHardLanding(site, play);
@@ -6068,6 +6168,10 @@ extern "C" void NativeSimTest_ActorSpawn(Actor* actor) {
     actorIds[actor] = ++spawnOrdinal;
     if (measuring && combatItem.item == ITEM_NUT && actor->id == ACTOR_EN_ARROW && actor->params == ARROW_NUT)
         ++combatItem.projectiles;
+    if (measuring && bottleFish.enabled && actor->id == ACTOR_EN_FISH && actor->params == FISH_DROPPED) {
+        ++bottleFish.drops;
+        bottleFish.dropped = actor;
+    }
     if (measuring && boomerang.enabled && actor->id == ACTOR_EN_BOOM) {
         if (++boomerang.spawns != 1) Fail("one boomerang input spawned multiple projectiles");
         boomerang.projectile = actor;
@@ -6079,6 +6183,8 @@ extern "C" void NativeSimTest_ActorDestroy(Actor* actor) {
     if (!enabled) return;
     if (actor == reinterpret_cast<Actor*>(stalfosTestActor)) stalfosTestActor=nullptr;
     if (actor == interactionTarget) { interactionTarget = nullptr; interactionDestroyed = true; }
+    if (actor == bottleFish.source) bottleFish.source = nullptr;
+    if (actor == bottleFish.dropped) bottleFish.dropped = nullptr;
     if (verbose) NativeSimTest_TraceJson({{"kind", "destroy"}, {"identity", ActorId(actor)}, {"type", actor->id}});
 }
 extern "C" void NativeSimTest_ActorFree(Actor* actor) {
@@ -6750,6 +6856,7 @@ extern "C" void NativeSimTest_EndFrame() {
         Fail("fixture left canonical cadence or did not execute exactly one update and CPU draw");
     ObserveDoorLockBoundary(gPlayState);
     ObserveAnjuBoundary(gPlayState);
+    ObserveBottleFishBoundary(gPlayState);
     ObserveDungeonProgressionBoundary(gPlayState);
     ObservePickupSwitchBoundary(gPlayState);
     ObserveLedgeTraversal(gPlayState);
@@ -6956,6 +7063,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishBoomerang(gPlayState);
         FinishFaroreReturn();
         FinishAnjuTrade(gPlayState);
+        FinishBottleFish(gPlayState);
         FinishShopPurchase(gPlayState);
         FinishLedgeTraversal(gPlayState);
         FinishHardLanding();

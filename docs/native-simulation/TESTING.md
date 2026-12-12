@@ -3289,3 +3289,44 @@ The decline keeps the Cucco. The shop grants five nuts and charges 15
 rupees once. The unchanged decline20 reference above was reused.
 All 161 tooling tests passed and `build/inventory-anju-durations` mapped
 429 actor entries. No human play, 60 Hz run or timed delivery in this check.
+
+### Shoreline fish capture and release (2026-12-11)
+
+Base `3d8196dee`, same pins and staged assets as the trade follow-up.
+Incremental Release `f2afe436c8faad30262ed8ec52af4e8263bd028221c1122a021e43b6935bedaa`,
+log `build/native-simulation-evidence/fish-pages.log`. Ran
+`python -B scripts/native-simulation/run_corpus.py run` with one
+`--fixture scripts/native-simulation/fixtures/player-world/bottle-fish-<hz>.json`
+each for 20 and 120 and `--output build/fish-release-1211`. Both passed
+the ownership and recovery checks. Receipts total 493,182 bytes.
+
+The existing wading setup equips the empty bottle. The test spawns one
+unique swimming fish 16 units ahead. The fish must make its own offer.
+C-left at q7 starts the interaction. The controller advances the actual
+0x47 pages with A. The second C-left at q1621 occurs after control returns.
+Both runs saw one scoop sound, one parenting handoff, removal of the source,
+two inventory changes, one dropped fish with 83 world updates and final
+idle with an empty bottle. Both started pouring at q1626 and released on
+the frame 76 crossing at q2082. Player120 submitted 2,580 current poses,
+zero dropped renders. Original20 dropped 451 of 2,580 render attempts.
+The control run does not establish presentation pacing.
+
+| Hz | Swing q | Catch q | Estimated triggering frame | Last page tick | Ready tick |
+| --- | --- | --- | --- | --- | --- |
+| 20 | 36 | 66 | 5 | 257 | 261 |
+| 120 | 29 | 53 | 4.00000048 | 254 | 257 |
+
+The catch replaces the clip immediately. The verifier reconstructs the
+outgoing frame from the previous sample and the adjusted swing rate.
+Player_Action_SwingBottle converts the difference from frame 5 to an
+integer before testing it. A fractional negative difference above -1
+truncates to zero. This explains why the current window accepts an earlier
+sample. The 50 ms difference relative to swing start remains open.
+Check the leading edge and sound together. No human visual or audio check.
+
+Retained two graceful Original20 fixture failures. In
+`build/fish-shoreline-1211` the controller waited for final text while a
+page needed A. In `build/fish-pages-1211` the second C-left arrived during
+text, before control returned on tick 261. The final fixture moved that
+press and extended the end to tick 430. Neither failure was a native crash.
+All 161 tooling tests passed. The fresh inventory in `build/inventory-fish-1211` mapped all 429 actor entries.

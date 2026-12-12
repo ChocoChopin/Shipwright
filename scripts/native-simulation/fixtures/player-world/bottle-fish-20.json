@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "id": "bottle-fish-20",
+  "category": "player-world",
+  "description": "Catch a swimming fish while wading, dismiss its message and release it once",
+  "rate_hz": 20,
+  "player_hz": 20,
+  "require_player_hz": true,
+  "ticks": 430,
+  "seed": 1314083889,
+  "entrance": 205,
+  "age": 1,
+  "setup_ticks": 80,
+  "presentation_fps": 120,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 7,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 2,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 13,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1621,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 2,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1627,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.gameplay_frames",
+      "amount": 430
+    }
+  ],
+  "observe_player_state": true,
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "initial_waterbox": 0,
+  "settle_initial_player": true,
+  "test_motion_effect": "scoop",
+  "check_bottle_fish": true
+}

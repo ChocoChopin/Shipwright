@@ -1,5 +1,14 @@
 # Native simulation conversion ledger
 
+## Shoreline fish capture and release (2026-12-11)
+
+Checklist 35 and 10. The world fish offers GI_MAX and observes Link as
+parent. Player owns the swing, inventory transitions and release at frame
+76. The replay checks source removal and updates of the released fish.
+The water catch occurred 24 vs 30 quanta after swing start at Player120
+vs Original20. See TESTING.md for the open leading-edge difference.
+No gameplay timing changed in this checkpoint.
+
 ## Trade animation completion (2026-12-11)
 
 Checklist 37, 41 and 42. Player_Action_ExchangeItem now holds the trade

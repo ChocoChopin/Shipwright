@@ -35,6 +35,7 @@ bool sAdvanceMinuetLesson = false;
 bool sContinueGameOver = false;
 bool sMenuA = false;
 bool sFishingSession = false;
+bool sBottleFish = false, sFishA = false;
 bool sFishingDialogueA = false;
 bool sShopFanfare = false;
 bool sAnjuTrade = false, sDeclineTrade = false, sTradeA = false;
@@ -91,6 +92,12 @@ void SamplePad(PadMgr* padMgr, bool worldOpportunity) {
         sFishingDialogueA = instructions && !sFishingDialogueA &&
             (state == TEXT_STATE_EVENT || state == TEXT_STATE_CHOICE || state == TEXT_STATE_AWAITING_NEXT);
         if (sFishingDialogueA) padMgr->pads[0].button |= BTN_A;
+    }
+    if (worldOpportunity && sBottleFish && gPlayState && NativeSimTest_IsMeasuring()) {
+        const auto state = Message_GetState(&gPlayState->msgCtx);
+        sFishA = !sFishA && gPlayState->msgCtx.textId == 0x47 &&
+                 (state == TEXT_STATE_AWAITING_NEXT || state == TEXT_STATE_DONE);
+        if (sFishA) padMgr->pads[0].button |= BTN_A;
     }
     if (worldOpportunity && sAnjuTrade && gPlayState && NativeSimTest_IsMeasuring()) {
         auto& msg = gPlayState->msgCtx;
@@ -160,6 +167,8 @@ void NativeSimTest_ValidateInput() {
     sFishingSession = fixture.value("check_fishing_session", false);
     sFishingDialogueA = false;
     sShopFanfare = fixture.value("check_shop_fanfare", false);
+    sBottleFish = fixture.value("check_bottle_fish", false);
+    sFishA = false;
     sAnjuTrade = fixture.contains("anju_trade");
     sDeclineTrade = fixture.value("anju_trade", std::string()) == "decline";
     sTradeA = false;
