@@ -1,5 +1,11 @@
 # Native simulation conversion ledger
 
+## Static sword wall response (2026-12-12)
+
+Row 21. One recoil and return to movement at both rates. Retreat differs
+and remains open. The dungeon fixture checks actual world camera changes
+under dynamic geometry ownership. No gameplay edit.
+
 ## Adult heavy slash (2026-12-12)
 
 Row 21. Fixture-only equipment before ordinary B draw. Both rates reach

@@ -101,6 +101,12 @@ bool enabled = false, measuring = false, verbose = false;
 EnTest* stalfosTestActor=nullptr;
 json stalfosFrames=json::array();
 json rollFrames=json::array();
+struct WallSlashCheck {
+    unsigned worldCameraChanges = 0;
+    int starts = 0;
+    bool recoiling = false, recovered = false, moved = false;
+    float minimumSpeed = 0, strikeX = 0, retreat = 0;
+} wallSlash;
 unsigned blockReleaseRecoilTicks=0, blockReleaseMovingTicks=0;
 bool blockReleaseExited=false;
 struct DungeonProgressionCheck {
@@ -5649,6 +5655,11 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
             ++animationChecks;
         }
         if (intermediate && std::memcmp(&current.cameraInput,&previousStep.cameraInput,sizeof(Vec3s))) ++cameraChanges;
+        if (!intermediate && fixture.value("check_wall_slash", false) &&
+            std::memcmp(&current.cameraInput, &previousStep.cameraInput, sizeof(Vec3s))) {
+            const char* reason = PlayerCamera_ProfileRejection(gPlayState);
+            if (reason && !std::strcmp(reason, "dynamic camera geometry")) ++wallSlash.worldCameraChanges;
+        }
         if (interactionKind == "body" && highSteps * q >= 120 && highSteps * q < 240) {
             const float dx = b.actor.world.pos.x-a.actor.world.pos.x, dz = b.actor.world.pos.z-a.actor.world.pos.z;
             const float distance = std::sqrt(dx*dx+dz*dz);
@@ -6026,6 +6037,21 @@ extern "C" void NativeSimTest_PlayerSample(const char* site, PlayState* play) {
         haveTransitionPlayer = true;
     }
     if (std::strcmp(site, "pose.end") == 0 || std::strcmp(site,"player_step.end") == 0) {
+        if (measuring && fixture.value("check_wall_slash", false)) {
+            const auto* p = GET_PLAYER(play);
+            auto& w = wallSlash;
+            const float speed = p->linearVelocity;
+            if (speed < 0 && !w.recoiling) {
+                if (!p->meleeWeaponState) Fail("wall recoil outside sword swing");
+                ++w.starts;
+                w.strikeX = p->actor.world.pos.x;
+            }
+            w.minimumSpeed = std::min(w.minimumSpeed, speed);
+            if (w.recoiling && speed == 0) w.recovered = true;
+            w.recoiling = speed < 0;
+            if (w.starts && !w.moved) w.retreat = std::max(w.retreat, w.strikeX - p->actor.world.pos.x);
+            if (w.recovered && speed > 0) w.moved = true;
+        }
         ++playerPoseGeneration;
         if (measuring && fixture.value("check_targeted_strafe", false)) {
             const Player* player = GET_PLAYER(play);
@@ -7221,6 +7247,15 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishArrowSwitch(gPlayState);
         FinishCombatItem(gPlayState);
         FinishGohmaContact();
+        if (fixture.value("check_wall_slash", false)) {
+            const auto& w = wallSlash;
+            json result = {{"dynamic_world_camera_changes",w.worldCameraChanges},
+                           {"starts", w.starts}, {"minimum_speed", w.minimumSpeed},
+                           {"retreat", w.retreat}, {"recovered", w.recovered}, {"moved", w.moved}};
+            { std::ofstream file(output / "wall-slash.json"); file << result.dump(); }
+            if (w.starts != 1 || w.minimumSpeed > -8 || w.retreat < 10 || !w.moved)
+                Fail("wall slash did not recoil once and recover: " + result.dump());
+        }
         FinishRangedContact();
         FinishGalleryProgress();
         FinishFishingSession();
@@ -7377,7 +7412,8 @@ extern "C" void NativeSimTest_EndFrame() {
                 [](const json& check) { return check.at("movement_expected").get<bool>(); });
             const bool marketWorldCamera = redeadGrab.enemy && gPlayState->sceneNum == SCENE_MARKET_RUINS &&
                 GET_ACTIVE_CAM(gPlayState)->setting == CAM_SET_PREREND_PIVOT && PlayerCamera_ProfileRejection(gPlayState);
-            if (expectsMovement && (!motionChecks || !movingChecks || !animationChecks || (!marketWorldCamera && !cameraChanges)))
+            if (expectsMovement && (!motionChecks || !movingChecks || !animationChecks ||
+                                    (!marketWorldCamera && !cameraChanges && !wallSlash.worldCameraChanges)))
                 Fail("movement/control coverage missing: motion=" + std::to_string(motionChecks) +
                      " moving=" + std::to_string(movingChecks) + " animation=" + std::to_string(animationChecks) +
                      " camera=" + std::to_string(cameraChanges));

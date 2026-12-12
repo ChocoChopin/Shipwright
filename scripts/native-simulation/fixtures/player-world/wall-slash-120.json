@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "id": "wall-slash-120",
+  "category": "player-world",
+  "description": "Slash the Deku Tree wall once and move after recoil",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "require_player_hz": true,
+  "ticks": 75,
+  "seed": 1314083889,
+  "entrance": 205,
+  "age": 1,
+  "setup_ticks": 100,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "initial_player": {
+    "pos": [
+      166,
+      0,
+      1200
+    ],
+    "yaw": 16384
+  },
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 7,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 16384,
+      "stick_x": 0,
+      "stick_y": 0,
+      "check_response": true,
+      "response_action": "Player_Action_808502D0"
+    },
+    {
+      "time_num": 19,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 163,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 0,
+      "stick_x": 45,
+      "stick_y": -65,
+      "check_response": true
+    },
+    {
+      "time_num": 253,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 270,
+      "time_den": 120,
+      "sequence": 5,
+      "buttons": 8192,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 330,
+      "time_den": 120,
+      "sequence": 6,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 343,
+      "time_den": 120,
+      "sequence": 7,
+      "buttons": 0,
+      "stick_x": 75,
+      "stick_y": 0
+    },
+    {
+      "time_num": 410,
+      "time_den": 120,
+      "sequence": 8,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.gameplay_frames",
+      "amount": 75
+    },
+    {
+      "kind": "distance",
+      "field": "player.position",
+      "minimum": 1
+    },
+    {
+      "kind": "ever_bits",
+      "field": "player.bg_flags",
+      "mask": 8
+    }
+  ],
+  "observe_player_state": true,
+  "setup_draw_sword": true,
+  "initial_player_setup_frame": 85,
+  "observe_action_transitions": true,
+  "align_camera": true,
+  "unrestricted_player": 1,
+  "check_wall_slash": true,
+  "verify_next_frame_response": true
+}

@@ -71,7 +71,7 @@ live in [AGENTS.md](../../AGENTS.md).
 
 | ID | Reviewed area and source owner | Finding / remaining check |
 | --- | --- | --- |
-|21|Sword slashes/combo/thrust: melee window, animation end/marker adapter, pose history|H/E basic/combo/targeted thrust and signs. E hostile-target horizontal slash retains its original recovery interval, with a visual transition back to stance. A Kokiri Sword swing damages Gohma’s exposed eye once at both rates. Jump slash starts on the first due render in Z stance. E jump slash does two damage once to the exposed eye at both rates. E crouch stab damages the exposed eye once at both rates. E adult Biggoron Sword reaches the exposed eye at 72 units for four damage once. Hit stop differs (3 vs 1 world frames). Check wall bounce.|
+|21|Sword slashes/combo/thrust: melee window, animation end/marker adapter, pose history|H/E basic/combo/targeted thrust and signs. E hostile-target horizontal slash retains its original recovery interval, with a visual transition back to stance. A Kokiri Sword swing damages Gohma’s exposed eye once at both rates. Jump slash starts on the first due render in Z stance. E jump slash does two damage once to the exposed eye at both rates. E crouch stab damages the exposed eye once at both rates. E adult Biggoron Sword reaches the exposed eye at 72 units for four damage once. Hit stop differs (3 vs 1 world frames). E one static wall recoil and movement recovery at both rates. Retreat differs by 6.12 units.|
 |22|Spin wind-up/release/magic: spin action and charge adapter|H/E adult standing boundaries fixed and accepted. A standing child spin releases in the same non-magical window at both rates, at q108 and charge 0.14, with no magic cost. Quick spin, moving entry, low/no magic and interruption remain checks.|
 |23|Shield/deflection: `PlayerContact_RegisterShield`, `Player_UpdateShieldCollider`|E geometry/order and real Stalfos held block and immediate release. Both R edges change shield AC and AT membership on the first due Player120 render in free and Z stance. The Z press previously changed pose without enabling defense. The release test verifies movement returns without damage. A genuine Scrub nut deflects from the child’s Deku Shield once, reverses ownership and flies away without damaging Link at either rate. Mirror Shield beams and other projectiles remain checks.|
 |24|Enemy contact/attack damage: `ConsumeWorldSweeps`, world CollisionCheck|E grass/sign/body and one Stalfos encounter, including attack, block, counter and arena replacement. The authored Deku Baba lunge damages Link at both rates. The replay now waits for the dungeon intro to finish. Gohma’s staged eye opening also receives one world-owned sword hit at each rate. Full boss phase transitions, multipart actors and unusual damage types remain open.|
@@ -169,7 +169,9 @@ live in [AGENTS.md](../../AGENTS.md).
 23. Verified adult heavy slash hit and return to movement (21). Original20
     had three hit pauses versus one at Player120. Review repeat contact
     feedback separately without delaying inputs or adding damage.
-24. Next check sword wall bounce and recovery (21).
+24. Verified sword wall recoil and movement recovery (21). Investigate
+    retreat from first negative sample (22.23 vs 28.35 units). Compare
+    absolute position, braking and root motion before changing gameplay.
 
 For each repair: identify units and producer/consumer/reset, implement narrowly,
 run one20 reference and one120 case when timing is the issue, assert boundaries

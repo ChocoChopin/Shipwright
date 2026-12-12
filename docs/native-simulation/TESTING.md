@@ -3596,3 +3596,25 @@ as a cadence failure. heavy-observe-1212 exposed a pose comparison across
 the skipped update. heavy-stop-1212 incorrectly assumed one pause at
 20. heavy-stop-high-1212 checked stick input six quanta late because
 it used elapsed active steps instead of replay tick plus step offset.
+
+### Static wall slash (2026-12-12)
+
+Link's House did not produce a swing. The Deku Tree wall near x166,
+z1200 did. Both setup probes were pruned per the applied manifest
+build/native-simulation-evidence/wall-probes-cleanup-1212.json.
+Retained wall-slash-1212, wall-retreat-1212 and wall-turn-1212 under
+build. All three 120 assertions saw zero intermediate camera changes
+even after extending movement and adding a Z turn. This room has
+dynamic geometry. For this fixture only, accept measured world
+direction changes while the camera explicitly reports that reason.
+
+Incremental baseline helper wall-camera-1212, unchanged pins and assets,
+Release 3ADD9A03E3D7E0D88A3637118CFBF27220C2F653DA7A6E341E3792C82A0746F1.
+run_corpus.py run --output build/wall-camera-1212 with player-world
+wall-slash-20 and wall-slash-120 passed once each. One negative-speed
+episode during attack, followed by rest then movement. Minimum sampled
+speed -9 / -13.167, maximum retreat from first negative sample 22.23 /
+28.35. Different sampling intervals can affect these measurements.
+Player120 showed 30 dynamic world camera changes. Swing q7 and movement
+q163 both changed the rendered pose immediately. No manual play or
+claim of exact displacement or earliest possible cancel.
