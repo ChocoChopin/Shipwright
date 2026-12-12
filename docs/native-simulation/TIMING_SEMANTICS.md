@@ -1,5 +1,15 @@
 # Temporal semantics and mathematical contracts
 
+## Guard attack identity (2026-12-12)
+
+func_808428D8 begins one high-rate attack on accepted crouch stab
+because the action remains guard. Its existing animation opens the
+window. Normal resets and action changes close it. Original20 and
+inherited damage flags stay unchanged. Gohma reads only sphere zero
+for health. Preserve body contact feedback and same-tick AC_HIT,
+but only an eye hit consumes the opportunity across world ticks.
+Body feedback can repeat on subsequent ticks. See gohma-crouch.
+
 ## Landing melee window (2026-12-12)
 
 func_80837948 keeps the airborne melee state on flip and jump finishes.

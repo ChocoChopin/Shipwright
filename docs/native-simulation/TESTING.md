@@ -3550,3 +3550,21 @@ Jump damage 2 once at tick 12 versus original tick 14. Launch and
 movement rendered on q19 and q259. Ordinary swing damage 1 once at
 tick 5. No claim of equal impact timing, hostile lock acquisition,
 full boss progression or manual play. Prior failures retained.
+
+### Crouch stab and Gohma (2026-12-12)
+
+At 1e2e7bf99, run_corpus.py run with player-world/gohma-crouch-20
+and -120 in build/gohma-crouch-1212 gave one damage on tick 15 and
+zero respectively. Starting attack tracking alone still gave zero
+(build/crouch-start-1212). A 17-tick --trace comparison retained in
+build/crouch-window-1212 recorded contact at tick 11 but no damage
+at high rate. All three failures were exit 2 assertions. Same pins,
+assets and incremental baseline helper as landing-window-1212.
+Final Release C2AC5E27F5F8731DB905CD9CE095FCAEC1FA91DDB260ACD6F35257A39F9C0D4E.
+
+run_corpus.py run --output build/crouch-eye-1212 with player-world
+fixtures gohma-crouch-120, gohma-jump-120 and dungeon-gohma-eye-120
+passed 3/3, one damage update each, amounts 1/2/1 at ticks 13/12/5.
+Guard and movement rendered on q7 and q235. Stab animation started
+on q61 within guard. No manual chain, prior damage inheritance,
+other boss, or full encounter tested.

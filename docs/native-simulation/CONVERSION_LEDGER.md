@@ -1,5 +1,11 @@
 # Native simulation conversion ledger
 
+## Crouch stab and Gohma (2026-12-12)
+
+Row 21. Guard-owned stabs now begin an attack on accepted use.
+Only the eye reserves a Gohma hit across world ticks. The three
+Gohma attacks each changed health once. No other boss qualified.
+
 ## Landing contact (2026-12-12)
 
 Row 21. Reapplied retained melee state to the high-rate landing window.

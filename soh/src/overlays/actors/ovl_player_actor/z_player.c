@@ -9192,6 +9192,11 @@ s32 func_808428D8(Player* this, PlayState* play) {
     }
 
     Player_AnimPlayOnce(play, this, &gPlayerAnim_link_normal_defense_kiru);
+    // A crouch stab stays in the guard action and bypasses normal slash setup.
+    // Start one attack here. The guard update still owns the active window.
+    if (PlayerTemporal_HighStepQuanta(this)) {
+        PlayerTemporal_AttackStarted(this);
+    }
     this->av1.actionVar1 = 1;
     this->meleeWeaponAnimation = PLAYER_MWA_STAB_1H;
     this->yaw = this->actor.shape.rot.y + this->upperLimbRot.y;

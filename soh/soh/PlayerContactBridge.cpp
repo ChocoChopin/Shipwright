@@ -207,7 +207,13 @@ void ConsumeWorldSweeps(PlayState* play, Identity owner) {
                     info.acHitInfo = &delivery.quad.info;
                 }
             });
-            worldHits.push_back({owner, sweep.epoch, sweep.opportunity, generation, c});
+            // Gohma tests only element zero for damage. A body touch still
+            // delivers feedback this world tick, but must not consume the
+            // eye's opportunity on a later tick of this same swing.
+            if (c->actor->id != ACTOR_BOSS_GOMA || c->shape != COLSHAPE_JNTSPH ||
+                (reinterpret_cast<ColliderJntSph*>(c)->elements[0].info.bumperFlags & BUMP_HIT)) {
+                worldHits.push_back({owner, sweep.epoch, sweep.opportunity, generation, c});
+            }
             effects.colAC[effects.colACCount++] = c;
             ++worldContacts;
         }
