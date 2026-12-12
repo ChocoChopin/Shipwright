@@ -3504,3 +3504,18 @@ changed to 1/1 on press and 0/0 on release. All six changes occurred
 on the input submission with a changed rendered pose, with 30 blended
 poses overall. Do not delay defense to match Original20. A follow-up
 attack may have different eligibility and remains a separate check.
+
+### Landing attack response (2026-12-12)
+
+At 18b04a74d with the verified shield-guard-1211 Release binary and
+unchanged pins, ran once with local TEMP/TMP under .tmp.
+
+```text
+python -B scripts/native-simulation/run_corpus.py run --fixture scripts/native-simulation/fixtures/player-world/z-landing-attack-120.json --output build/landing-attack-1212
+```
+
+Passed. Recovery clips began at q97, 307 and 561 after sidehop,
+backflip and jump attack. Each following B sample (q98, 308, 562)
+entered Player_Action_808502D0 with the normal slash animation and
+a changed rendered pose on that submission. No hostile target or
+physical latency measurement. No timing change or manual play.

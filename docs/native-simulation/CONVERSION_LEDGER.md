@@ -1,5 +1,11 @@
 # Native simulation conversion ledger
 
+## Landing attack response (2026-12-12)
+
+Rows 12 and 21, verification only. z-landing-attack-120 entered the
+normal slash on all three first recovery inputs. Hostile contact and
+pre-landing inputs remain separate checks.
+
 ## Guard during landing recovery (2026-12-11)
 
 Rows 12 and 23, verification only. A 12-quantum R hold started on
