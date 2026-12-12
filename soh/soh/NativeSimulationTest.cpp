@@ -184,6 +184,8 @@ struct CombatItemCheck {
     unsigned stunWorldUpdates = 0;
 } combatItem;
 struct GohmaContactCheck {
+    bool hitStop = false;
+    unsigned frozenFrames = 0;
     BossGoma* boss = nullptr;
     int initialHealth = 0;
     int finalHealth = 0;
@@ -3351,7 +3353,11 @@ void SetupGohmaContact(PlayState* play) {
     auto* player = GET_PLAYER(play);
     auto& actor = player->actor;
     const auto& eye = check.boss->collider.elements[0].dim.worldSphere.center;
-    Vec3f probe{float(eye.x), float(eye.y) + 45.0f, float(eye.z) + (fixture.value("gohma_jump", false) ? 78.0f : 39.0f)};
+    const bool heavy = fixture.value("gohma_bgs", false);
+    if (heavy && (!LINK_IS_ADULT || player->heldItemAction != PLAYER_IA_SWORD_BIGGORON || !gSaveContext.bgsFlag))
+        Fail("Biggoron Sword was not drawn during setup");
+    const float distance = heavy ? 72.0f : (fixture.value("gohma_jump", false) ? 78.0f : 39.0f);
+    Vec3f probe{float(eye.x), float(eye.y) + 45.0f, float(eye.z) + distance};
     CollisionPoly* floor = nullptr;
     s32 bgId = BGCHECK_SCENE;
     const float y = BgCheck_EntityRaycastFloor5(play, &play->colCtx, &floor, &bgId, &actor, &probe);
@@ -3380,12 +3386,14 @@ void FinishGohmaContact() {
     const auto& check = gohmaContact;
     if (!check.boss) return;
     const int damage = check.initialHealth - check.finalHealth;
-    const int expectedDamage = fixture.value("gohma_jump", false) ? 2 : 1;
-    const bool passed = damage == expectedDamage && check.damageUpdates == 1 && check.firstDamageTick;
-    const json report = {{"passed", passed}, {"damage", damage}, {"damage_updates", check.damageUpdates},
+    const int expectedDamage = fixture.value("gohma_bgs", false) ? 4 : (fixture.value("gohma_jump", false) ? 2 : 1);
+    const bool heavy120 = fixture.value("gohma_bgs", false) && fixture.value("player_hz", 20) == 120;
+    const bool passed = damage == expectedDamage && check.damageUpdates == 1 && check.firstDamageTick &&
+                        (!heavy120 || check.frozenFrames == 1);
+    const json report = {{"passed", passed}, {"hit_stop_frames",check.frozenFrames}, {"damage", damage}, {"damage_updates", check.damageUpdates},
                          {"first_damage_tick", check.firstDamageTick}};
     { std::ofstream file(output / "gohma-eye-contact.json"); file << report.dump(2) << '\n'; }
-    if (!passed) Fail("one Kokiri Sword swing did not damage Gohma's exposed eye once: " + report.dump());
+    if (!passed) Fail("expected one Gohma eye hit for " + std::to_string(expectedDamage) + " damage: " + report.dump());
 }
 
 struct RangedContactCheck {
@@ -5686,7 +5694,9 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
             const uint64_t n=event.at("time_num").get<uint64_t>()*120,d=event.at("time_den").get<uint64_t>();
             if (n%d || event.at("buttons")!=0 || (event.value("stick_x",0)==0 && event.value("stick_y",0)==0)) continue;
             const uint64_t edge=n/d,due=(edge+q-1)/q*q;
-            if (!(edge%6) || !(due%6) || highSteps*q!=due) continue;
+            // Replay input follows world time even when hit stop skipped
+            // Player steps. Use the current offset within the replay tick.
+            if (!(edge%6) || !(due%6) || tick * 6 + t.start % 6 != due) continue;
             // Escape actions consume fresh stick samples without ordinary yaw/
             // speed changes. Their integer gesture score has its own world clock.
             const bool escapeHold = (a.stateFlags2 | b.stateFlags2) &
@@ -6703,10 +6713,12 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
                 throw std::runtime_error("combat item fixture requires a settled Deku Nut or Hammer profile at Player20 or120");
         }
         if (fixture.value("check_gohma_eye", false)) {
-            if (fixture.value("entrance", -1) != ENTR_DEKU_TREE_BOSS_ENTRANCE || fixture.value("age", 0) != 1 ||
+            const bool heavy = fixture.value("gohma_bgs", false);
+            if (fixture.value("entrance", -1) != ENTR_DEKU_TREE_BOSS_ENTRANCE || fixture.value("age", -1) != (heavy ? 0 : 1) ||
+                (heavy && fixture.value("gohma_jump", false)) ||
                 !fixture.value("setup_draw_sword", false) || !fixture.contains("initial_player") ||
                 !fixture.value("settle_initial_player", false) || performanceOnly || (playerHz != 20 && playerHz != 120))
-                throw std::runtime_error("Gohma eye fixture requires settled Child Link with a drawn sword at Player20 or120");
+                throw std::runtime_error("Gohma eye fixture requires the matching age and drawn sword at Player20 or120");
         }
         if (fixture.contains("anju_trade")) {
             const auto mode = fixture.at("anju_trade").get<std::string>();
@@ -6941,6 +6953,17 @@ extern "C" void NativeSimTest_BeginFrame() {
     }
     worldOpportunities.clear();
     if (!enabled) return;
+    if (measuring && gohmaContact.boss && fixture.value("gohma_bgs", false)) {
+        gohmaContact.hitStop = gPlayState->actorCtx.freezeFlashTimer == 1;
+        if (gohmaContact.hitStop) {
+            // Original20 can touch the boss again during the same swing.
+            if (!gohmaContact.firstDamageTick || tick > gohmaContact.firstDamageTick + 4)
+                Fail("unexpected heavy sword hit stop");
+            ++gohmaContact.frozenFrames;
+            // The frozen world still draws, but commits no Player step.
+            havePreviousStep = false;
+        }
+    }
     ++engineFrames;
     updateCalls = drawCalls = 0;
     NativeSimTest_Phase("input_poll", nullptr);
@@ -6952,6 +6975,14 @@ extern "C" void NativeSimTest_EndFrame() {
     if (!gPlayState || !GET_PLAYER(gPlayState)) Fail("fixture did not initialize Player");
     if (!measuring) {
         ++setupFrames;
+        if (setupFrames == 20 && fixture.value("check_gohma_eye", false) && fixture.value("gohma_bgs", false)) {
+            // Equip before the ordinary setup B press at frame 30.
+            gSaveContext.inventory.equipment |= OWNED_EQUIP_FLAG(EQUIP_TYPE_SWORD, EQUIP_INV_SWORD_BIGGORON);
+            gSaveContext.bgsFlag = true;
+            gSaveContext.equips.buttonItems[0] = ITEM_SWORD_BGS;
+            Inventory_ChangeEquipment(EQUIP_TYPE_SWORD, EQUIP_VALUE_SWORD_BIGGORON);
+            Player_SetEquipmentData(gPlayState, GET_PLAYER(gPlayState));
+        }
         // Frame zero requests the earliest boundary with a fully initialized Player.
         const auto placementFrame = std::max(1, NativeSimTest_ConfigInt("initial_player_setup_frame", 10));
         if (fixture.value("settle_initial_player",false) &&
@@ -7033,6 +7064,9 @@ extern "C" void NativeSimTest_EndFrame() {
     worldCUpEdges += (gPlayState->state.input[0].press.button & BTN_CUP) != 0;
     if (interactionKind == "npc" && interactionTalkQ != UINT64_MAX)
         interactionWorldEdges += (gPlayState->state.input[0].press.button & (BTN_A | BTN_B)) != 0;
+    if (gohmaContact.hitStop && (highSteps != previousWorldHighSteps || gPlayState->actorCtx.freezeFlashTimer ||
+                                worldOpportunities.count("actors")))
+        Fail("heavy sword hit stop advanced gameplay or failed to expire");
     if (highSteps != previousWorldHighSteps) ++highWorldTransactions;
     previousWorldHighSteps = highSteps;
     if (fixture.value("require_player_hz",false) ||
@@ -7040,7 +7074,7 @@ extern "C" void NativeSimTest_EndFrame() {
         const auto state = PlayerTemporal_Observe();
         const auto rate = PlayerTemporal_RateStatus();
         const unsigned requested = fixture.at("player_hz").get<unsigned>();
-        if (!state.okay || (state.high ? rate.requested : 20) != requested)
+        if (!state.okay || (!gohmaContact.hitStop && (state.high ? rate.requested : 20) != requested))
             Fail(std::string("requested Player cadence was not admitted: ") + rate.rejection);
     }
     if(fixture.value("stalfos_loop_control",false) && tick==20 && stalfosTestActor) {

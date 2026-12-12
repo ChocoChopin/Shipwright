@@ -3568,3 +3568,31 @@ passed 3/3, one damage update each, amounts 1/2/1 at ticks 13/12/5.
 Guard and movement rendered on q7 and q235. Stab animation started
 on q61 within guard. No manual chain, prior damage inheritance,
 other boss, or full encounter tested.
+
+### Adult Biggoron Sword (2026-12-12)
+
+Staged adult encounter solely for a known target. Check the drawn
+unbroken sword after setup and attack from 72 units. No maximum reach,
+natural progression, chained cancels or human feel claim.
+
+Incremental baseline helper heavy-clock-1212, unchanged pins and assets,
+Release 0858F9269DFA5EEDBCD6BDD4F4E7760D79ACADF43CF27D9586BA9D54219514E2.
+run_corpus.py run --output build/heavy-clock-1212 with player-world
+gohma-heavy-20 and gohma-heavy-120 passed. Separate player-high-rate
+next-frame-motion-120 passed in build/heavy-clock-motion-1212.
+Each case ran once per relevant change.
+
+Original20 / Player120 in replay quanta. Entry 12 / 7, damage on
+world tick 6 / 5, recovery clip 66 / 50, waiting 120 / 102, movement
+186 / 181. High transition times after impact include six quanta
+of hit stop missing from the Player clock. Both high input submissions
+passed at q7 and q181. Four damage once at each rate. Three frozen
+world frames versus one. Review the difference in repeat feedback.
+The verifier checks freeze timer expiry and absence of high steps and
+high actor updates during hit stop, retaining per-step pose checks.
+
+Retained exit 2 checks under build. gohma-heavy-1212 rejected hit stop
+as a cadence failure. heavy-observe-1212 exposed a pose comparison across
+the skipped update. heavy-stop-1212 incorrectly assumed one pause at
+20. heavy-stop-high-1212 checked stick input six quanta late because
+it used elapsed active steps instead of replay tick plus step offset.

@@ -1,5 +1,13 @@
 # Native simulation conversion ledger
 
+## Adult heavy slash (2026-12-12)
+
+Row 21. Fixture-only equipment before ordinary B draw. Both rates reach
+Gohma at 72 units. One four-point health change each. The verifier now
+uses replay time for intermediate movement checks across a frozen world
+and breaks pose adjacency only for observed heavy hit stop. The 3/1
+pause count difference remains open. No gameplay edits.
+
 ## Crouch stab and Gohma (2026-12-12)
 
 Row 21. Guard-owned stabs now begin an attack on accepted use.
