@@ -1,5 +1,16 @@
 # Native simulation conversion ledger
 
+## Explicit item dispatch on Player input (2026-12-11)
+
+Rows 01, 35, 38 and 43. A pending use request in Player_ActionHandler_0
+dispatches at Player cadence. Other handler work stays world-owned.
+Handler13 keeps the original eligibility, dispatch and lifetime rules.
+The replay can require a specific new action on the first due rendered
+pose and fails if any marked sample was skipped. Din changed from q12
+to q7. Farore and Nayru also enter on q7 with the original spell counts,
+costs and holds. Ocarina free play enters on q7 and cancels normally.
+Original20 Din remains q12. See TESTING.md for the hardware latency limit.
+
 ## First due bottle response and timing (2026-12-11)
 
 Rows 01, 10 and 35. Handler0 starts pours and drinks between world ticks.

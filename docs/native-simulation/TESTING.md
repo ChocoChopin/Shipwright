@@ -3374,3 +3374,48 @@ perceptual alignment or audible quality. The shared pour/drink dispatch
 also covers blue fire, bugs and potions. Their effects, dry-land swings
 and 60 Hz were not exercised. All 161 tooling tests passed. The inventory
 at `build/inventory-bottle-response` mapped all 429 actor entries.
+
+### First due spells and ocarina (2026-12-11)
+
+At `3bdedcf91` the Din Player120 control in
+`build/spell-entry-before-1211` accepted the q7 request into the cast
+action at q12. The spell cost and spawn test alone passed. Historical
+Farore and Nayru receipts under `build/farore-return-20261203/verified`
+and `build/nayru-20261203/measured` also recorded q12.
+
+Changed Handler0 dispatch and extended the first-render check. A marked
+event may name a required new action in `response_action`. The check
+requires the input sequence on the due Player step, a different action
+with the specified name, changed pose matrices and an actual render.
+The run also fails if a marked input has no corresponding observation.
+Empty bottle draw retains its upper-body check. Physical button-to-screen
+time, individual visible pixels and perceived motion are unmeasured.
+
+Release SHA-256 `56244a23f88cdd42f1d76c4926226f474f36d6fcf082d886f20fa91af313acc7`
+with the same pins and staged assets. Baseline incremental build log
+`build/native-simulation-evidence/item-entry-1211.log`. One
+`python -B scripts/native-simulation/run_corpus.py run` per folder below,
+one `--fixture` per ID plus `.json` in `scripts/native-simulation/fixtures/player-world`
+unless noted. Each folder is the `--output` path. The new checks on bottles
+verify that generalized dispatch preserved the earlier fix.
+
+- `build/item-entry-1211` passed spell-din-120, ocarina-free-play-120,
+  spell-farore-120, spell-din-20, bottle-milk-120, bottle-fish-120 and
+  spell-nayru-120. The eight marked inputs all passed on their due render.
+- `build/item-entry-return-1211` passed `player-high-rate/next-frame-motion-120`
+  and farore-return-120. Four motion/sword responses and both Farore
+  requests (q7 cast and q1327 return choice action) passed. The real
+  return consumed the point, resumed at 120 and moved after arrival.
+
+| Spell | Player Hz | Entry q | Exit q | Spawns | Cost | Hold updates |
+| --- | --- | --- | --- | --- | --- | --- |
+| Din | 20 | 12 | 780 | 1 | 12 | 10 |
+| Din | 120 | 7 | 769 | 1 | 12 | 10 |
+| Farore | 120 | 7 | 1129 | 1 | 12 | 70 plus 9 respawn |
+| Nayru | 120 | 7 | 838 | 1 | 24 | 10 |
+
+Nayru protection lasted 1,200 world updates. Ocarina draw began on q7,
+free play started, B canceled and movement resumed. No dropped renders
+in these nine cases. The two folders total 2,124,573 bytes. All 161
+tooling tests passed. The inventory at `build/inventory-item-entry`
+mapped all 429 entries. No 60 Hz, other item variants or human play here.

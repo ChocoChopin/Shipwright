@@ -41,7 +41,9 @@
       "sequence": 1,
       "buttons": 2,
       "stick_x": 0,
-      "stick_y": 0
+      "stick_y": 0,
+      "check_response": true,
+      "response_action": "Player_Action_8084E3C4"
     },
     {
       "time_num": 13,
@@ -107,5 +109,6 @@
     }
   ],
   "setup_aim_item": 7,
-  "observe_action_transitions": true
+  "observe_action_transitions": true,
+  "verify_next_frame_response": true
 }

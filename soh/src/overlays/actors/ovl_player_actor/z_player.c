@@ -6333,15 +6333,10 @@ s32 func_8083B8F4(Player* this, PlayState* play) {
 }
 
 s32 Player_ActionHandler_0(Player* this, PlayState* play) {
-    // A live exchange needs the current offer. A filled bottle can start on the
-    // input step too. Passive camera/Navi work still belongs to the world.
-    if (!PlayerTemporal_WorldOpportunity(this)) {
-        if (this->unk_6AD != 4) return false;
-        const s32 exchange = this->talkActor != NULL && this->exchangeItemId != EXCH_ITEM_NONE;
-        const s32 pour = this->itemAction >= PLAYER_IA_BOTTLE_FISH && this->itemAction <= PLAYER_IA_BOTTLE_BUG;
-        const s32 drink = this->itemAction >= PLAYER_IA_BOTTLE_POTION_RED && this->itemAction <= PLAYER_IA_BOTTLE_MILK_HALF;
-        if (!exchange && !pour && !drink) return false;
-    }
+    // Player_UseItem has already accepted a pending item request (4). Dispatch
+    // it on this Player step. Passive hints, camera and script requests still
+    // wait for their world opportunity. Handler13 retains its use conditions.
+    if (this->unk_6AD != 4 && !PlayerTemporal_WorldOpportunity(this)) return false;
     if (this->unk_6AD != 0) {
         Player_ActionHandler_13(this, play);
         return 1;

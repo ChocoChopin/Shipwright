@@ -1,5 +1,21 @@
 # Temporal semantics and mathematical contracts
 
+## First eligible item actions (2026-12-11)
+
+Player_UseItem sets unk_6AD to 4 after checking the item request. The
+other producer, forced ocarina, calls Handler13 directly. Handler0 now
+passes pending requests to Handler13 at the current Player opportunity
+without selecting by item type. Handler13 still checks ground, water and
+mount eligibility and owns action selection. Camera, Navi and script
+requests using other values retain their previous world opportunities.
+
+Only dispatch changes. The request lives in existing Player state and
+resets through the same action transitions. No second input queue, actor
+update, timer scaling or presentation delay is introduced. Measure the
+start on its first due render, then check authored effects separately.
+For example, Din’s Fire now enters on q7 with an unchanged world hold and
+magic cost. This supersedes the narrower item dispatch descriptions below.
+
 ## Bottle input, catch window and drinking audio (2026-12-11)
 
 Handler0 now lets a pending pour (fish, blue fire, bugs) or drink (potions
@@ -356,7 +372,7 @@ scope/lifetime changes, revocation and actor destruction clear the sidecar.
 Offers from ordinary later NPCs keep their existing ownership and priority.
 
 Handler0 permits a pending item exchange (`unk_6AD == 4`, nonempty talk actor and
-exchange item) on that same intermediate opportunity. Pour and drink requests now also dispatch on Player opportunities.
+exchange item) on that same intermediate opportunity. The same rule now applies to all pending item requests.
 Passive camera/Navi and unrelated cutscene items keep their world slot.
 This avoids losing the offer when the producer next sees item/cutscene mode.
 It does not poll the actor twice, queue extra inputs, or alter canonical20.

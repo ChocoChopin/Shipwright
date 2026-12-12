@@ -41,7 +41,9 @@
       "sequence": 1,
       "buttons": 2,
       "stick_x": 0,
-      "stick_y": 0
+      "stick_y": 0,
+      "check_response": true,
+      "response_action": "Player_Action_808507F4"
     },
     {
       "time_num": 13,
@@ -73,7 +75,9 @@
       "sequence": 5,
       "buttons": 2,
       "stick_x": 0,
-      "stick_y": 0
+      "stick_y": 0,
+      "check_response": true,
+      "response_action": "Player_Action_8085063C"
     },
     {
       "time_num": 1333,
@@ -140,5 +144,6 @@
   ],
   "setup_aim_item": 13,
   "test_spell_wait": "farore",
-  "check_farore_return": true
+  "check_farore_return": true,
+  "verify_next_frame_response": true
 }

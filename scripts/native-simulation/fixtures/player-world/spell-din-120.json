@@ -41,7 +41,9 @@
       "sequence": 1,
       "buttons": 2,
       "stick_x": 0,
-      "stick_y": 0
+      "stick_y": 0,
+      "check_response": true,
+      "response_action": "Player_Action_808507F4"
     },
     {
       "time_num": 13,
@@ -60,5 +62,6 @@
     }
   ],
   "setup_aim_item": 5,
-  "test_spell_wait": "din"
+  "test_spell_wait": "din",
+  "verify_next_frame_response": true
 }

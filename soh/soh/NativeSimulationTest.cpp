@@ -5862,17 +5862,13 @@ extern "C" void NativeSimTest_Presented(int rendered) {
                     std::memcmp(packet->matrices, previousPresentedPose.matrices, packet->matrixCount * sizeof(Mtx)) != 0);
                 const unsigned buttons = event.at("buttons").get<unsigned>();
                 bool response;
-                if ((buttons & BTN_CLEFT) && (bottleFish.enabled || milk.enabled)) {
-                    // An empty bottle draws before swinging. A filled one starts
-                    // pouring or drinking directly, even between world updates.
-                    if (bottleFish.enabled && !bottleFish.catchQ) {
-                        response = player->heldItemId == ITEM_BOTTLE && previousPresentedPlayer.heldItemId != ITEM_BOTTLE &&
-                                   player->upperActionFunc != previousPresentedPlayer.upperActionFunc;
-                    } else {
-                        response = player->actionFunc != previousPresentedPlayer.actionFunc &&
-                            !std::strcmp(NativeSimTest_PlayerActionName(player),
-                                         milk.enabled ? "Player_Action_8084EAC0" : "Player_Action_8084EFC0");
-                    }
+                if (event.contains("response_action")) {
+                    response = player->actionFunc != previousPresentedPlayer.actionFunc &&
+                               event.at("response_action") == NativeSimTest_PlayerActionName(player);
+                } else if ((buttons & BTN_CLEFT) && bottleFish.enabled && !bottleFish.catchQ) {
+                    // An empty bottle draws before swinging.
+                    response = player->heldItemId == ITEM_BOTTLE && previousPresentedPlayer.heldItemId != ITEM_BOTTLE &&
+                               player->upperActionFunc != previousPresentedPlayer.upperActionFunc;
                 } else if (buttons & BTN_B) {
                     response = player->actionFunc != previousPresentedPlayer.actionFunc;
                 } else {
@@ -5883,6 +5879,7 @@ extern "C" void NativeSimTest_Presented(int rendered) {
                 json receipt = {{"input_q",n/d},{"submission",renderAttempts},{"sequence",t.sequence},
                     {"consumed_this_step",t.consumingStep == t.step},{"response",response},
                     {"pose_changed",poseChanged},{"rendered",rendered != 0}};
+                if (event.contains("response_action")) receipt["action"] = NativeSimTest_PlayerActionName(player);
                 if (!response) receipt["state"] = {{"before_action",NativeSimTest_PlayerActionName(&previousPresentedPlayer)},
                     {"after_action",NativeSimTest_PlayerActionName(player)},
                     {"before_animation",Animation(previousPresentedPlayer.skelAnime)},
@@ -7109,6 +7106,12 @@ extern "C" void NativeSimTest_EndFrame() {
             gPlayState->sceneNum=scene;
             std::ofstream f(output/"arena-restart.json");
             f<<"{\"death_restart_handoff\":true,\"scene_escape_restart_handoff\":true}\n";
+        }
+        if (fixture.value("verify_next_frame_response", false)) {
+            size_t expected = 0;
+            for (const auto& event : fixture.at("input")) expected += event.value("check_response", false);
+            if (!expected || expected != nextFrameResponses.size())
+                Fail("missing first-due Player render for a marked input");
         }
         FinishPlayerStatusChecks();
         FinishActionWait();
