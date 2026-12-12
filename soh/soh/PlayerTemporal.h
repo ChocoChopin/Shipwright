@@ -97,6 +97,7 @@ typedef enum {
     PLAYER_PULSE_COMBO_POSE,
     PLAYER_PULSE_BLUR,
     PLAYER_PULSE_DUST,
+    PLAYER_PULSE_DRINK_VOICE,
     PLAYER_PULSE_COUNT
 } PlayerLegacyPulse;
 int PlayerTemporal_LegacyPulse(struct Player* player, PlayerLegacyPulse source);

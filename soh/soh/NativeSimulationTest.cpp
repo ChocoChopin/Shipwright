@@ -3806,12 +3806,92 @@ void PlaceAtKokiriCounter(PlayState* play) {
     Fail("fixture could not find a walkable spot at the Kokiri counter");
 }
 
+struct MilkCheck {
+    bool enabled = false, drinking = false;
+    int health = 0, item = ITEM_MILK_BOTTLE;
+    unsigned sips = 0, fills = 0, changes = 0, voices = 0, breaths = 0, heals = 0;
+    uint64_t firstQ = 0, secondQ = 0, lastVoiceQ = 0;
+    int voiceOffset = 0;
+} milk;
+
+void SetupMilk(PlayState* play) {
+    milk.enabled = fixture.value("check_milk", false);
+    if (!milk.enabled) return;
+    milk.voiceOffset = GET_PLAYER(play)->ageProperties->unk_92;
+    gSaveContext.healthCapacity = 14 * FULL_HEART_HEALTH;
+    milk.health = gSaveContext.health = 4 * FULL_HEART_HEALTH;
+    gSaveContext.inventory.items[SLOT_BOTTLE_1] = gSaveContext.equips.buttonItems[1] = ITEM_MILK_BOTTLE;
+    gSaveContext.equips.cButtonSlots[0] = SLOT_BOTTLE_1;
+}
+
+void ObserveMilkPlayer(const char* site, PlayState* play) {
+    if (!milk.enabled || !measuring) return;
+    const bool world = !std::strcmp(site, "actor.update.end");
+    if (!world && std::strcmp(site, "player_step.end")) return;
+    auto* player = GET_PLAYER(play);
+    const bool drinking = !std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_8084EAC0");
+    if (drinking && !milk.drinking) {
+        if (++milk.sips > 2) Fail("unexpected third milk action");
+        const uint64_t now = tick * 6 + (world ? 0 : PlayerTemporal_Observe().start % 6);
+        (milk.sips == 1 ? milk.firstQ : milk.secondQ) = now;
+        milk.lastVoiceQ = 0;
+    }
+    milk.drinking = drinking;
+    const int item = gSaveContext.inventory.items[SLOT_BOTTLE_1];
+    if (item != milk.item) {
+        ++milk.changes;
+        if (!drinking || milk.changes != milk.sips || item != (milk.changes == 1 ? ITEM_MILK_HALF : ITEM_BOTTLE) ||
+            gSaveContext.equips.buttonItems[1] != item || gSaveContext.healthAccumulator != 0 ||
+            gSaveContext.health != (4 + 5 * milk.sips) * FULL_HEART_HEALTH)
+            Fail("milk did not heal five hearts before changing the bottle");
+        milk.item = item;
+    }
+}
+
+void ObserveMilkBoundary() {
+    if (!milk.enabled || milk.health == gSaveContext.health) return;
+    if (gSaveContext.health != milk.health + 4 || !milk.drinking) Fail("milk healing changed outside its world tick");
+    milk.health = gSaveContext.health;
+    ++milk.heals;
+}
+
+void ObserveMilkSound(uint32_t value) {
+    if (value == NA_SE_VO_LI_DRINK - SFX_FLAG + milk.voiceOffset) {
+        const auto t = PlayerTemporal_Observe();
+        const uint64_t now = tick * 6 + (t.high ? t.start % 6 : 0);
+        if (!milk.drinking || (milk.lastVoiceQ && now != milk.lastVoiceQ + 6))
+            Fail("drink voice refresh did not follow the 50 ms interval");
+        if (!milk.lastVoiceQ) ++milk.fills;
+        milk.lastVoiceQ = now;
+        ++milk.voices;
+    } else if (value == NA_SE_VO_LI_BREATH_DRINK + milk.voiceOffset) {
+        if (++milk.breaths != milk.changes) Fail("milk breath did not follow one bottle change");
+    }
+}
+
+void FinishMilk(PlayState* play) {
+    if (!milk.enabled) return;
+    const bool high = fixture.at("player_hz") == 120;
+    const auto* action = NativeSimTest_PlayerActionName(GET_PLAYER(play));
+    const bool passed = milk.sips == 2 && milk.fills == 2 && milk.changes == 2 && milk.item == ITEM_BOTTLE &&
+        milk.heals == 40 && milk.health == gSaveContext.healthCapacity && milk.voices == 40 && milk.breaths == 2 &&
+        milk.firstQ == (high ? 61 : 66) && milk.secondQ == (high ? 903 : 906) &&
+        (!high || nextFrameResponses.size() == 2) && !Player_InCsMode(play) && !std::strcmp(action, "Player_Action_Idle");
+    const json report = {{"passed", passed}, {"first_q", milk.firstQ}, {"second_q", milk.secondQ},
+        {"sips", milk.sips}, {"fills", milk.fills}, {"changes", milk.changes}, {"item", milk.item},
+        {"healing_ticks", milk.heals}, {"health", milk.health}, {"voice_requests", milk.voices},
+        {"breaths", milk.breaths}, {"action", action}};
+    { std::ofstream file(output / "milk.json"); file << report.dump(2) << '\n'; }
+    if (!passed) Fail("milk consumption incomplete: " + report.dump());
+}
+
 struct BottleFishCheck {
     bool enabled = false;
     Actor* source = nullptr;
     Actor* dropped = nullptr;
     uint64_t swingQ = 0, catchQ = 0, messageTick = 0, readyTick = 0, pourQ = 0, releaseQ = 0;
     unsigned offers = 0, handoffs = 0, changes = 0, drops = 0, dropUpdates = 0;
+    uint64_t scoopQ = 0;
     float beforeFrame = 0, catchFrame = 0, releaseFrame = 0;
     int item = ITEM_BOTTLE;
 } bottleFish;
@@ -3854,8 +3934,11 @@ void ObserveBottleFishPlayer(const char* site, PlayState* play) {
         // frame from the outgoing water swing, which advances one frame per 50 ms.
         const auto time = PlayerTemporal_Observe();
         c.catchFrame = c.beforeFrame + (time.high ? (time.end - time.start) / 6.0f : 1.0f);
-        const int active = static_cast<int>(c.catchFrame - 5.0f);
-        if (active < 0 || active > 3 || !c.offers) Fail("fish caught outside the water swing offer window");
+        // This fish is already in range. Require the first authored frame,
+        // independently of how the gameplay code rounds fractional frames.
+        if (!c.offers || now != c.swingQ + 30 || c.scoopQ != now || std::abs(c.catchFrame - 5.0f) > 0.00001f)
+            Fail("fish or scoop sound missed the 250 ms opening: swing=" + std::to_string(c.swingQ) +
+                 " sound=" + std::to_string(c.scoopQ) + " catch=" + std::to_string(now));
         c.catchQ = now;
     } else if (c.changes == 2 && item == ITEM_BOTTLE && pour && c.readyTick && c.drops == 1) {
         c.releaseFrame = p->skelAnime.curFrame;
@@ -3878,13 +3961,15 @@ void FinishBottleFish(PlayState* play) {
     const auto& c = bottleFish;
     if (!c.enabled) return;
     const auto* action = NativeSimTest_PlayerActionName(GET_PLAYER(play));
+    const bool high = fixture.at("player_hz") == 120;
     const bool passed = c.swingQ && c.catchQ > c.swingQ && c.handoffs == 1 && !c.source &&
+        c.pourQ == (high ? 1621 : 1626) && (!high || nextFrameResponses.size() == 2) &&
         c.messageTick && c.readyTick > c.messageTick && c.pourQ >= c.readyTick * 6 && c.releaseQ > c.pourQ &&
         c.drops == 1 && c.dropUpdates && c.changes == 2 && c.item == ITEM_BOTTLE &&
         gSaveContext.equips.buttonItems[1] == ITEM_BOTTLE && !Player_InCsMode(play) &&
         Message_GetState(&play->msgCtx) == TEXT_STATE_NONE && !std::strcmp(action, "Player_Action_Idle");
     const json report = {{"passed", passed}, {"offers", c.offers}, {"swing_q", c.swingQ}, {"catch_q", c.catchQ},
-        {"catch_frame", c.catchFrame}, {"handoffs", c.handoffs}, {"source_removed", !c.source},
+        {"catch_frame", c.catchFrame}, {"scoop_q", c.scoopQ}, {"handoffs", c.handoffs}, {"source_removed", !c.source},
         {"message_tick", c.messageTick}, {"ready_tick", c.readyTick}, {"pour_q", c.pourQ},
         {"release_q", c.releaseQ}, {"release_frame", c.releaseFrame}, {"drops", c.drops},
         {"drop_updates", c.dropUpdates}, {"changes", c.changes}, {"item", c.item}, {"action", action},
@@ -5196,6 +5281,7 @@ void ApplySetup() {
     SetupActionClocks();
     SetupMotionEffects();
     SetupBottleFish(gPlayState);
+    SetupMilk(gPlayState);
     spellWaitChecks = {};
     spellWaitChecks.kind = fixture.value("test_spell_wait", std::string());
     spellWaitChecks.initialMagic = gSaveContext.magic;
@@ -5774,11 +5860,26 @@ extern "C" void NativeSimTest_Presented(int rendered) {
                 const auto t = PlayerTemporal_Observe();
                 const bool poseChanged = havePresentedPose && (packet->matrixCount != previousPresentedPose.matrixCount ||
                     std::memcmp(packet->matrices, previousPresentedPose.matrices, packet->matrixCount * sizeof(Mtx)) != 0);
-                const bool response = (event.at("buttons").get<unsigned>() & BTN_B) ?
-                    player->actionFunc != previousPresentedPlayer.actionFunc :
-                    (player->linearVelocity != previousPresentedPlayer.linearVelocity ||
-                     player->yaw != previousPresentedPlayer.yaw ||
-                     !Equal(player->actor.world.pos, previousPresentedPlayer.actor.world.pos));
+                const unsigned buttons = event.at("buttons").get<unsigned>();
+                bool response;
+                if ((buttons & BTN_CLEFT) && (bottleFish.enabled || milk.enabled)) {
+                    // An empty bottle draws before swinging. A filled one starts
+                    // pouring or drinking directly, even between world updates.
+                    if (bottleFish.enabled && !bottleFish.catchQ) {
+                        response = player->heldItemId == ITEM_BOTTLE && previousPresentedPlayer.heldItemId != ITEM_BOTTLE &&
+                                   player->upperActionFunc != previousPresentedPlayer.upperActionFunc;
+                    } else {
+                        response = player->actionFunc != previousPresentedPlayer.actionFunc &&
+                            !std::strcmp(NativeSimTest_PlayerActionName(player),
+                                         milk.enabled ? "Player_Action_8084EAC0" : "Player_Action_8084EFC0");
+                    }
+                } else if (buttons & BTN_B) {
+                    response = player->actionFunc != previousPresentedPlayer.actionFunc;
+                } else {
+                    response = player->linearVelocity != previousPresentedPlayer.linearVelocity ||
+                               player->yaw != previousPresentedPlayer.yaw ||
+                               !Equal(player->actor.world.pos, previousPresentedPlayer.actor.world.pos);
+                }
                 json receipt = {{"input_q",n/d},{"submission",renderAttempts},{"sequence",t.sequence},
                     {"consumed_this_step",t.consumingStep == t.step},{"response",response},
                     {"pose_changed",poseChanged},{"rendered",rendered != 0}};
@@ -5836,6 +5937,7 @@ extern "C" void NativeSimTest_PlayerSample(const char* site, PlayState* play) {
     ObserveActionClocks(site, play);
     ObserveAnjuPlayer(site, play);
     ObserveBottleFishPlayer(site, play);
+    ObserveMilkPlayer(site, play);
     ObserveDungeonProgressionPlayer(site, play);
     ObserveMotionEffects(site, play);
     ObserveHardLanding(site, play);
@@ -6009,6 +6111,7 @@ extern "C" void NativeSimTest_PlayerActorSample(const char* site, PlayState* pla
         ObserveActionClocks(site, play);
         ObserveAnjuPlayer(site, play);
         ObserveBottleFishPlayer(site, play);
+        ObserveMilkPlayer(site, play);
         ObserveDungeonProgressionPlayer(site, play);
         ObserveMotionEffects(site, play);
         ObserveHardLanding(site, play);
@@ -6117,7 +6220,12 @@ void NativeSimTest_TraceJson(const json& record) {
 extern "C" void NativeSimTest_Event(const char* kind, const char* site, uint32_t value) {
     if (!enabled || performanceOnly) return;
     if (measuring && motionEffectChecks.kind=="scoop" && !std::strcmp(kind,"audio-sfx-request") &&
-        value==NA_SE_IT_SCOOP_UP_WATER) ++motionEffectChecks.scoopSounds;
+        value==NA_SE_IT_SCOOP_UP_WATER) {
+        ++motionEffectChecks.scoopSounds;
+        const auto t = PlayerTemporal_Observe();
+        if (bottleFish.enabled) bottleFish.scoopQ = tick * 6 + (t.high ? t.start % 6 : 0);
+    }
+    if (measuring && milk.enabled && !std::strcmp(kind, "audio-sfx-request")) ObserveMilkSound(value);
     if (std::strcmp(kind, "rng-seed") == 0) {
         if (std::strcmp(site, "Rand_Seed") == 0) streams["gameplay"].state = value;
         else if (std::strcmp(site, "Rand_Seed_Variable") == 0) streams["variable"].state = value;
@@ -6857,6 +6965,7 @@ extern "C" void NativeSimTest_EndFrame() {
     ObserveDoorLockBoundary(gPlayState);
     ObserveAnjuBoundary(gPlayState);
     ObserveBottleFishBoundary(gPlayState);
+    ObserveMilkBoundary();
     ObserveDungeonProgressionBoundary(gPlayState);
     ObservePickupSwitchBoundary(gPlayState);
     ObserveLedgeTraversal(gPlayState);
@@ -7064,6 +7173,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishFaroreReturn();
         FinishAnjuTrade(gPlayState);
         FinishBottleFish(gPlayState);
+        FinishMilk(gPlayState);
         FinishShopPurchase(gPlayState);
         FinishLedgeTraversal(gPlayState);
         FinishHardLanding();

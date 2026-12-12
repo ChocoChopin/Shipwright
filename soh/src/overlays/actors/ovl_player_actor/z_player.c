@@ -6333,11 +6333,15 @@ s32 func_8083B8F4(Player* this, PlayState* play) {
 }
 
 s32 Player_ActionHandler_0(Player* this, PlayState* play) {
-    /* A pending exchange item must use the world offer available to this input
-     * sample, before its producer suppresses new offers during item use. Passive
-     * camera/Navi work and other cutscene-item dispatch keep their world slot. */
-    if (!PlayerTemporal_WorldOpportunity(this) &&
-        !((this->unk_6AD == 4) && (this->talkActor != NULL) && (this->exchangeItemId != EXCH_ITEM_NONE))) return false;
+    // A live exchange needs the current offer. A filled bottle can start on the
+    // input step too. Passive camera/Navi work still belongs to the world.
+    if (!PlayerTemporal_WorldOpportunity(this)) {
+        if (this->unk_6AD != 4) return false;
+        const s32 exchange = this->talkActor != NULL && this->exchangeItemId != EXCH_ITEM_NONE;
+        const s32 pour = this->itemAction >= PLAYER_IA_BOTTLE_FISH && this->itemAction <= PLAYER_IA_BOTTLE_BUG;
+        const s32 drink = this->itemAction >= PLAYER_IA_BOTTLE_POTION_RED && this->itemAction <= PLAYER_IA_BOTTLE_MILK_HALF;
+        if (!exchange && !pour && !drink) return false;
+    }
     if (this->unk_6AD != 0) {
         Player_ActionHandler_13(this, play);
         return 1;
@@ -14725,6 +14729,7 @@ void Player_Action_8084EAC0(Player* this, PlayState* play) {
             }
 
             Player_AnimPlayLoopAdjusted(play, this, &gPlayerAnim_link_bottle_drink_demo_wait);
+            PlayerTemporal_ResetPulse(this, PLAYER_PULSE_DRINK_VOICE, true);
             this->av2.actionVar2 = 1;
         } else {
             func_8083C0E8(this, play);
@@ -14736,7 +14741,11 @@ void Player_Action_8084EAC0(Player* this, PlayState* play) {
             this->av2.actionVar2 = 2;
             Player_UpdateBottleHeld(play, this, ITEM_BOTTLE, PLAYER_IA_BOTTLE);
         }
-        Player_PlayVoiceSfx(this, NA_SE_VO_LI_DRINK - SFX_FLAG);
+        // Refresh the sustained voice every 50 ms from its first request.
+        // Keep the animation and the check for completed healing at Player rate.
+        if (PlayerTemporal_LegacyPulse(this, PLAYER_PULSE_DRINK_VOICE)) {
+            Player_PlayVoiceSfx(this, NA_SE_VO_LI_DRINK - SFX_FLAG);
+        }
     } else if ((this->av2.actionVar2 == 2) && LinkAnimation_OnFrame(&this->skelAnime, 29.0f)) {
         Player_PlayVoiceSfx(this, NA_SE_VO_LI_BREATH_DRINK);
     }
@@ -14769,7 +14778,6 @@ void Player_Action_SwingBottle(Player* this, PlayState* play) {
     // After it is used as `inWater` here, it will be used for `startedTextbox` below.
     // The two usages will never overlap, so this won't cause any issues.
     BottleSwingInfo* swingEntry = &sBottleSwingInfo[this->av2.inWater];
-    const f32 previousFrame = this->skelAnime.curFrame;
 
     Player_DecelerateToZero(this);
 
@@ -14795,12 +14803,16 @@ void Player_Action_SwingBottle(Player* this, PlayState* play) {
     } else if (this->av1.bottleCatchType == BOTTLE_CATCH_NONE) {
         s32 activeFrame = this->skelAnime.curFrame - swingEntry->firstActiveFrame;
 
+        const s32 high = PlayerTemporal_HighStepQuanta(this) != 0;
+        if (high) {
+            // Use the same Q16 precision as LinkAnimation_OnFrame. Subtracting
+            // before truncation would count e.g. 4.25 as active on frame 5.
+            s32 frame = (s32)roundf(this->skelAnime.curFrame * 65536.0f) / 65536;
+            activeFrame = frame - swingEntry->firstActiveFrame;
+        }
         if (activeFrame >= 0 && activeFrame <= swingEntry->numActiveFrames) {
             if (this->av2.inWater && activeFrame == 0 &&
-                (!PlayerTemporal_HighStepQuanta(this) ||
-                 (s32)(previousFrame - swingEntry->firstActiveFrame) != 0)) {
-                // Play water scoop sound on the first active frame, if applicable
-                // Fractional frames enter the original integer bucket once; catch eligibility is unchanged.
+                (!high || LinkAnimation_OnFrame(&this->skelAnime, swingEntry->firstActiveFrame))) {
                 Player_PlaySfx(this, NA_SE_IT_SCOOP_UP_WATER);
             }
 

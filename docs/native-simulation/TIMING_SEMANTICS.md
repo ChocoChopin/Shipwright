@@ -1,5 +1,27 @@
 # Temporal semantics and mathematical contracts
 
+## Bottle input, catch window and drinking audio (2026-12-11)
+
+Handler0 now lets a pending pour (fish, blue fire, bugs) or drink (potions
+and milk) reach Handler13 on the input step. Existing use restrictions and
+the action list still apply. Empty bottles start changing the held item on
+the press. The swing follows the draw. World producers still own offers.
+
+On high-rate forward bottle swings, convert the nonnegative animation
+position to an integer frame at the same Q16 precision as marker crossings,
+then subtract firstActiveFrame. Negative fractions would otherwise truncate
+toward zero. Frames 5 through 8 are eligible in water, 2 through 5 on land.
+The water sound uses the frame 5 crossing. This keeps fractional contact
+opportunities inside the active window. Original20 uses the existing integer
+difference. Selection of the catch clip ends eligibility.
+
+Player_Action_8084EAC0 arms PLAYER_PULSE_DRINK_VOICE on entering its wait
+loop. Its first request is immediate on the first wait update and subsequent
+refreshes are six quanta apart. Each sip resets the pulse and the existing
+Player scope reset clears it. Original20 keeps every wait update. Healing
+remains a world HUD operation. Animation, readiness, the bottle change
+and the frame 29 breath keep their original Player owners.
+
 ## Showing a trade item and receiving a standing reward (2026-12-11)
 
 LinkAnimation_Once clamps to the last frame on one update and reports
@@ -232,11 +254,8 @@ Slope proportional yaw uses the established fractional angle model/remainder,
 reset by action/scope/external writes. Uphill adaptation follows in the section above.
 
 Bunny Hood's discrete spring and two RNG draws remain world20; the ear spring is
-not claimed120. Repeated slide-level SFX also retain world opportunities. Bottle
-scoop audio fires once on entering the original integer active-frame bucket;
-catch eligibility, inventory and animation markers are unchanged. There is no
-new persistent timer/event sidecar. Existing action/animation selection owns
-reset. Fresh controls and surrounding Player animation remain Player-rate.
+not claimed120. Repeated slide-level SFX also retain world opportunities. The bottle
+scoop now uses the corrected window described above. Fresh controls and surrounding Player animation remain Player-rate.
 The hidden warp-song/Farore return paths have draw=NULL, which suspends high
 updates; their raw waits are not automatically cadence bugs. Tests and limits
 are recorded in TESTING.md.
@@ -337,8 +356,8 @@ scope/lifetime changes, revocation and actor destruction clear the sidecar.
 Offers from ordinary later NPCs keep their existing ownership and priority.
 
 Handler0 permits a pending item exchange (`unk_6AD == 4`, nonempty talk actor and
-exchange item) on that same intermediate opportunity. Otherwise it retains its
-world-only dispatch, including passive camera/Navi and unrelated cutscene items.
+exchange item) on that same intermediate opportunity. Pour and drink requests now also dispatch on Player opportunities.
+Passive camera/Navi and unrelated cutscene items keep their world slot.
 This avoids losing the offer when the producer next sees item/cutscene mode.
 It does not poll the actor twice, queue extra inputs, or alter canonical20.
 

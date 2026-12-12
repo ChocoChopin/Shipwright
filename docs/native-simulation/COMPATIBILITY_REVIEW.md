@@ -41,7 +41,7 @@ live in [AGENTS.md](../../AGENTS.md).
 
 | ID | Reviewed area and source owner | Finding / remaining check |
 | --- | --- | --- |
-|01|Fresh controls and submission: `PlayerTemporal_AdvanceIntermediate`, OTRGlobals host deadlines|H/E movement, latest next-frame fixture passes. Same-step software submission is established; physical input-to-photon latency is not measured. Check action-specific consumers below.|
+|01|Fresh controls and submission: `PlayerTemporal_AdvanceIntermediate`, OTRGlobals host deadlines|H/E movement. E all eight marked movement, sword, bottle draw, pour and milk inputs reached changed poses on their first due Player120 render. Check other action starts independently from authored animation duration. Physical input-to-photon latency remains unmeasured.|
 |02|Canonical20, rate changes, pause/lifetime: PlayerTemporal `PlayBoundary`, `InvalidateScope`, `ActorDestroyed`|E historical canonical/pause checks; current bean111 hashes exact. Pause/transition/death invalidate high scope. Check pause/equipment/load while an attachment/action is active.|
 |03|Animation frames/morph/root motion: `z_skelanime.c` LinkAnimation adapter, animation queue|H/E ordinary movement, attacks and aim. Main/upper Player skeleton clocks are adapted; manual clocks are not automatically covered (39). Root motion is an authored delta, not another velocity to scale.|
 |04|Normal/control/aim camera: `z_camera.c` `PlayerCamera_AdvanceControl`, `Camera_Subj3`|H/E normal and settled aim. Unsupported camera modes use world dispatch and ordinary interpolation. Check special room cameras, low health, quakes, water distortion and moving geometry; do not force the narrow fast-camera closure onto them.|
@@ -90,7 +90,7 @@ live in [AGENTS.md](../../AGENTS.md).
 |32|Hookshot/longshot: `Player_Action_80850AEC`, `ArmsHook_Shoot`|E repaired per-step pull, pitch, rumble and the full one-shot landing correction. Hookshot and Longshot reach the authored Fire Temple torch. At 20 and 120 Hz the Hookshot catches the moving Ice Cavern Freezard, follows its anchor and applies the full correction once. Maximum range, moving DynaPoly surfaces and pulled-toward-Link targets remain checks.|
 |33|Boomerang: item launch/animation markers, EnBoom actor|E early and timed returns in Kokiri at 20 and 120 Hz. Single spawn on each route. The full flight begins returning on update 20 at both rates and catches Link moving on tick 67/66. Stun/collect, target loss and held presentation remain checks.|
 |34|Hammer/sticks/nuts: shared melee/item handlers, `8084E604`, burning-stick helper|E burning-stick lifetime. The authored Fire Temple rusty switch receives one hammer hit and latches on that world update at either rate. One Deku Nut costs one ammo and stuns the authored Deku Baba for 60 world updates without damage at either rate. Stick contact/break/torch, hammer impact on other objects and nut reactions on other enemies remain checks.|
-|35|Bottles/drinking/catching/releasing: `SwingBottle`, `8084EAC0/EED8/EFC0`|S catch is latched, release uses frame markers, meter healing is world-owned. E water scoop audio now fires once on integer-bucket entry;20/120 real-shoreline C-item checks pass. E a staged swimming fish transfers once, text closes, frame 76 releases one fish and both rates recover. **Open timing difference**: the first eligible water catch occurs at about frame 4 at 120 Hz vs 5 at 20 Hz. Verify the leading edge before changing it. Drinking, fairy, bugs, blue fire and empty-bottle message closure remain checks.|
+|35|Bottles/drinking/catching/releasing: `SwingBottle`, `8084EAC0/EED8/EFC0`|E water scoop sound and fish catch occur once at 250 ms from swing start. One release on frame 76. Empty draw, pour and both milk sips reach the first due Player120 submission. Milk heals five hearts per sip with 20 sustained voice requests each in this case. Both rates recover. Verify fairy, bugs, blue fire, potion/magic combinations and empty-bottle message closure separately.|
 |36|Pick up/carry/throw/heavy blocks: `80846050/46120/46260/46358/46408/464B0`, post-limb heldActor|E failed/heavy lift20/120 now preserve15/21 world recovery changes; canonical heavy251 hashes exact. E ordinary pickup alignment8/48 elapsed-step checks now pass. Held transforms still need current-pose presentation checks separate from actor world motion. Check pot/cucco/bomb and silver/gold lift handoffs.|
 |37|Bean/trade-item exchange: `ActionHandler_0`, early offer sidecar, `8084279C`|E new real bean20/120 fixture passes one-item consumption, switch and80 world ticks; q61 input acceptedq61. E Anju in Kakariko accepts the Pocket Cucco, offers a choice, grants Cojiro once and updates C-left. Declining keeps the Cucco. Presenting the Pocket Egg instead leaves it equipped. All three routes return to idle at both rates. Trade and reward clips now match the original durations. Player120 starts taking Cojiro ten quanta earlier and recovers two world ticks earlier. Timed deliveries and other NPCs remain open.|
 |38|Din/Nayru/Farore spells: `808507F4`|E real C-item casts of all three pass magic, spawn and hold checks at 20/120. Nayru protects for 1,200 world updates at either rate. Farore’s Return consumes the point without charging again. Fast Farore, Dispel/cancel, interruption and Nayru protection through a room change remain checks.|
@@ -147,10 +147,13 @@ live in [AGENTS.md](../../AGENTS.md).
     Keep the faster response. Check visual alignment and re-offer manually.
 15. Checked a swimming fish through capture and release (35). Both rates
     handed off the source once and spawned one new fish. Release matched.
-16. Next isolate the water scoop leading edge (35, 10). Compare the
-    fractional frame to firstActiveFrame before the signed integer cast.
-    Check the one-shot scoop sound alongside the catch. Then check bottle
-    drinking, including the cadence of repeated voice requests during healing.
+16. Repaired the early scoop, filled-bottle start and repeated drinking
+    voice (01, 10, 35). Checked the fish handoff and two milk servings at
+    20 and 120 Hz. Separate time-to-start checks from time-to-effect.
+17. Next check explicit C-item starts still waiting for Handler0’s world
+    slot, beginning with a spell (38). Measure the first due rendered pose
+    separately from world magic consumption and effect spawns. Keep the
+    passive camera/Navi and scripted paths on their established owners.
 
 For each repair: identify units and producer/consumer/reset, implement narrowly,
 run one20 reference and one120 case when timing is the issue, assert boundaries

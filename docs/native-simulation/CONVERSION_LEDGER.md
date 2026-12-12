@@ -1,5 +1,16 @@
 # Native simulation conversion ledger
 
+## First due bottle response and timing (2026-12-11)
+
+Rows 01, 10 and 35. Handler0 starts pours and drinks between world ticks.
+The water swing and sound now agree on frame 5. A per-sip voice pulse
+limits sustained requests to one per 50 ms without delaying input or
+the check for finished healing. The Player lifetime clears the pulse.
+Original20 keeps the legacy calculation and opportunities. The paired
+fish and milk fixtures verify the outcomes. First-due Player120 submission
+checks cover both presses in each, plus the existing four motion/sword
+inputs. See TESTING.md for the measured boundaries and limits.
+
 ## Shoreline fish capture and release (2026-12-11)
 
 Checklist 35 and 10. The world fish offers GI_MAX and observes Link as

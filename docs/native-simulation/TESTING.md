@@ -3330,3 +3330,47 @@ page needed A. In `build/fish-pages-1211` the second C-left arrived during
 text, before control returned on tick 261. The final fixture moved that
 press and extended the end to tick 430. Neither failure was a native crash.
 All 161 tooling tests passed. The fresh inventory in `build/inventory-fish-1211` mapped all 429 actor entries.
+
+### First due bottle input, water catch and milk (2026-12-11)
+
+Base `77a5ae8e1`, libultraship `8209f34b`, torch `2ab12fe9`. Incremental
+Release SHA-256 `434e33a930155709809beff250c3b774ce57f0b1ed5a52b059f0a0d0e8bc2565`.
+The baseline helper reused staged assets. Build log
+`build/native-simulation-evidence/bottle-response.log`. Ran
+`python -B scripts/native-simulation/run_corpus.py run` with a separate
+`--fixture` for `player-high-rate/next-frame-motion-120.json`,
+`player-world/bottle-fish-{120,20}.json` and
+`player-world/bottle-milk-{20,120}.json` under
+`scripts/native-simulation/fixtures`, output `build/bottle-response-1211`.
+Five passed once each, 1,153,846 bytes retained. No dropped renders in
+these cases. This does not explain earlier isolated dropped renders.
+
+| Event | Original20 q | Player120 q |
+| --- | --- | --- |
+| Start water swing after draw | 36 | 29 |
+| Scoop sound and capture | 66 | 59 |
+| Start pour on q1621 input | 1626 | 1621 |
+| Spawn released fish | 2082 | 2077 |
+| Start first milk serving on q61 | 66 | 61 |
+| Start second serving on q903 | 906 | 903 |
+
+Each q is 1/120 s from measurement start. The old Player120 scoop took
+24 q. Both now take 30 q. The original and high-rate releases both take
+456 q from the start of pouring. Each run saw one source handoff, one
+replacement fish with 83 updates and two inventory changes. Milk started
+at four hearts out of fourteen and changed from full to half to empty,
+with five hearts restored per serving. Both runs recorded 40 quarter-heart
+updates, 40 sustained voice requests at six-q intervals within each sip,
+two breaths and an idle finish.
+
+At 120 Hz the input sequence, consumption step, action response, changed
+packet matrices and rendered submission all passed together on the first
+due frame at q7/67/91/211 for motion and sword, q7/1621 for empty bottle
+draw and pour, and q61/903 for milk. The draw checks a new upper action
+and the empty bottle ID. The other bottle checks require the named action.
+The three runs submitted 300, 2580 and 1860 fresh poses respectively.
+This is software submission evidence. It cannot measure display latency,
+perceptual alignment or audible quality. The shared pour/drink dispatch
+also covers blue fire, bugs and potions. Their effects, dry-land swings
+and 60 Hz were not exercised. All 161 tooling tests passed. The inventory
+at `build/inventory-bottle-response` mapped all 429 actor entries.

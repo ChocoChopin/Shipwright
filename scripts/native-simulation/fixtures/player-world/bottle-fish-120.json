@@ -27,7 +27,8 @@
       "sequence": 1,
       "buttons": 2,
       "stick_x": 0,
-      "stick_y": 0
+      "stick_y": 0,
+      "check_response": true
     },
     {
       "time_num": 13,
@@ -43,7 +44,8 @@
       "sequence": 3,
       "buttons": 2,
       "stick_x": 0,
-      "stick_y": 0
+      "stick_y": 0,
+      "check_response": true
     },
     {
       "time_num": 1627,
@@ -67,5 +69,6 @@
   "initial_waterbox": 0,
   "settle_initial_player": true,
   "test_motion_effect": "scoop",
-  "check_bottle_fish": true
+  "check_bottle_fish": true,
+  "verify_next_frame_response": true
 }
