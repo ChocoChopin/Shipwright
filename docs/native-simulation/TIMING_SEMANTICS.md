@@ -1,5 +1,17 @@
 # Temporal semantics and mathematical contracts
 
+## Static sword recoil braking (2026-12-12)
+
+func_80842DF4 sets a speed impulse of -14 in legacy units. For
+Player_Action_808502D0 the same update then brakes by 5 per 50 ms.
+With step fraction s, the average of the first 1/s post-brake samples
+would be -14 + 5(1+s)/2 instead of -9. Add 5(1-s)/2 once at impact.
+This centers each full braking interval before clamping to zero.
+The final partial interval and root movement can still differ.
+No retained state. Original20, ordinary movement, jumps in flight,
+guard stabs and hard collider bounce keep their existing paths.
+The wall-slash pair checks rest and subsequent input separately.
+
 ## Guard attack identity (2026-12-12)
 
 func_808428D8 begins one high-rate attack on accepted crouch stab

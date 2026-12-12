@@ -102,6 +102,7 @@ EnTest* stalfosTestActor=nullptr;
 json stalfosFrames=json::array();
 json rollFrames=json::array();
 struct WallSlashCheck {
+    float restX = 0;
     unsigned worldCameraChanges = 0;
     int starts = 0;
     bool recoiling = false, recovered = false, moved = false;
@@ -6048,6 +6049,7 @@ extern "C" void NativeSimTest_PlayerSample(const char* site, PlayState* play) {
             }
             w.minimumSpeed = std::min(w.minimumSpeed, speed);
             if (w.recoiling && speed == 0) w.recovered = true;
+            if (w.recovered && !w.moved && speed == 0) w.restX = p->actor.world.pos.x;
             w.recoiling = speed < 0;
             if (w.starts && !w.moved) w.retreat = std::max(w.retreat, w.strikeX - p->actor.world.pos.x);
             if (w.recovered && speed > 0) w.moved = true;
@@ -7251,9 +7253,12 @@ extern "C" void NativeSimTest_EndFrame() {
             const auto& w = wallSlash;
             json result = {{"dynamic_world_camera_changes",w.worldCameraChanges},
                            {"starts", w.starts}, {"minimum_speed", w.minimumSpeed},
-                           {"retreat", w.retreat}, {"recovered", w.recovered}, {"moved", w.moved}};
+                           {"retreat", w.retreat}, {"rest_x", w.restX}, {"recovered", w.recovered}, {"moved", w.moved}};
             { std::ofstream file(output / "wall-slash.json"); file << result.dump(); }
-            if (w.starts != 1 || w.minimumSpeed > -8 || w.retreat < 10 || !w.moved)
+            // Compare the settled position before the stick input, independent
+            // of which substep sampled the first negative speed.
+            if (w.starts != 1 || w.minimumSpeed > -8 || w.retreat < 10 || !w.moved ||
+                !std::isfinite(w.restX) || std::abs(w.restX - 145.18f) > 2.0f)
                 Fail("wall slash did not recoil once and recover: " + result.dump());
         }
         FinishRangedContact();

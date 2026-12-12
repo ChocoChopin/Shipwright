@@ -1,5 +1,12 @@
 # Native simulation conversion ledger
 
+## Wall recoil displacement (2026-12-12)
+
+Row 21. Center high-rate slash braking samples on the original
+post-brake speed. The Deku Tree settled X difference fell from
+7.20 to 0.34 at Player120. The 60 check was within 0.35.
+No control timing change. See TESTING.md and TIMING_SEMANTICS.md.
+
 ## Static sword wall response (2026-12-12)
 
 Row 21. One recoil and return to movement at both rates. Retreat differs

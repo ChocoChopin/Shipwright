@@ -3618,3 +3618,21 @@ speed -9 / -13.167, maximum retreat from first negative sample 22.23 /
 Player120 showed 30 dynamic world camera changes. Swing q7 and movement
 q163 both changed the rendered pose immediately. No manual play or
 claim of exact displacement or earliest possible cancel.
+
+### Wall braking correction (2026-12-12)
+
+At 8dd0a59fa a 22-tick diagnostic ending before the second input
+(build/wall-end-1212) showed settled X 145.18 / 137.98 from 166,
+equal final Z 1200.28. Applied wall-end-cleanup-1212.json in
+build/native-simulation-evidence after comparison.
+
+Incremental baseline helper wall-brake-1212, same pins and assets,
+Release 4CBFBDABEAE387CCF8B787474FFB5734C65C6893CE9D793182D5FD9C0793F3E6.
+run_corpus.py run --output build/wall-brake-1212 with player-world
+wall-slash-20, wall-slash-120 and .tmp/wall-slash-60.json (120 input
+with Player60 and without equal-rate response markers) passed once
+each. Rest X before movement was 145.180 / 145.517 / 145.527.
+A two-unit tolerance detects the previous overshoot while allowing
+substep and root motion differences. One recoil each. At 120 the
+attack and movement changed rendered pose on q7 and q163. No manual
+test or claims about other wall angles or equipment.

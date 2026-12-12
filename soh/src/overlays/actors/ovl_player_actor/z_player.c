@@ -9370,6 +9370,15 @@ s32 func_80842DF4(PlayState* play, Player* this) {
 
                             func_80842CF0(play, this);
                             this->linearVelocity = -14.0f;
+                            if (this->actionFunc == Player_Action_808502D0) {
+                                // The slash brakes by 5 before movement. Center the
+                                // finer velocity samples on each legacy post-brake
+                                // sample, so splitting a tick adds no recoil travel.
+                                unsigned q = PlayerTemporal_HighStepQuanta(this);
+                                if (q != 0) {
+                                    this->linearVelocity += 0.5f * 5.0f * (1.0f - q / 6.0f);
+                                }
+                            }
                             Player_RequestRumble(this, 180, 20, 100, 0);
                         }
                     }
