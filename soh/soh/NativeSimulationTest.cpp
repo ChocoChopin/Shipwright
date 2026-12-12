@@ -3351,7 +3351,7 @@ void SetupGohmaContact(PlayState* play) {
     auto* player = GET_PLAYER(play);
     auto& actor = player->actor;
     const auto& eye = check.boss->collider.elements[0].dim.worldSphere.center;
-    Vec3f probe{float(eye.x), float(eye.y) + 45.0f, float(eye.z) + 39.0f};
+    Vec3f probe{float(eye.x), float(eye.y) + 45.0f, float(eye.z) + (fixture.value("gohma_jump", false) ? 78.0f : 39.0f)};
     CollisionPoly* floor = nullptr;
     s32 bgId = BGCHECK_SCENE;
     const float y = BgCheck_EntityRaycastFloor5(play, &play->colCtx, &floor, &bgId, &actor, &probe);
@@ -3380,7 +3380,8 @@ void FinishGohmaContact() {
     const auto& check = gohmaContact;
     if (!check.boss) return;
     const int damage = check.initialHealth - check.finalHealth;
-    const bool passed = damage == 1 && check.damageUpdates == 1 && check.firstDamageTick;
+    const int expectedDamage = fixture.value("gohma_jump", false) ? 2 : 1;
+    const bool passed = damage == expectedDamage && check.damageUpdates == 1 && check.firstDamageTick;
     const json report = {{"passed", passed}, {"damage", damage}, {"damage_updates", check.damageUpdates},
                          {"first_damage_tick", check.firstDamageTick}};
     { std::ofstream file(output / "gohma-eye-contact.json"); file << report.dump(2) << '\n'; }

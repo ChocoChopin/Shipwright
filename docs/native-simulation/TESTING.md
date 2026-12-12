@@ -3519,3 +3519,34 @@ backflip and jump attack. Each following B sample (q98, 308, 562)
 entered Player_Action_808502D0 with the normal slash animation and
 a changed rendered pose on that submission. No hostile target or
 physical latency measurement. No timing change or manual play.
+
+### Open Gohma jump contact (2026-12-12)
+
+Local test changes over d818f76e8, baseline incremental gohma-jump-1212,
+Release A7BDB27CD987C6282139063C04C6DFCC7EF1C6A1B7D45A34F6F1FE9EDE9036FB.
+Restored two unrelated diagnostic apostrophes in source during build.
+run_corpus.py run with player-world/gohma-jump-20 and gohma-jump-120
+in build/gohma-jump-1212. At 78 units, Original20 jumped q24, hit
+clip q72, damage 2 once on tick 14. Player120 jumped q19, hit clip
+q64, moved q259, zero damage. Control .tmp/gohma-aligned-120.json
+in build/gohma-aligned-1212 changed press to q24, still zero. Both
+failed the damage assertion (exit 2). Keep evidence and resolve before
+pushing the fixtures. No native crash. No gameplay changes.
+
+### Gohma landing resolution (2026-12-12)
+
+Diagnostic build/gohma-window-1212 used the same pair shortened to
+16 ticks with --trace. Retain as the representative comparison for
+the failed collision. The high-rate q64 active landing sweep was
+followed by negative priming. At q72 the bridge delivered a body
+contact away from the eye. Begin had cleared the active window on
+the finish transition. Reapply the retained state there.
+
+Incremental baseline helper landing-window-1212, unchanged pins and
+assets. Release 44AD8FE30CE1BDB23C2719D337C7074FF40DFCBF935F6A13A507C81E6A24D30E.
+run_corpus.py run --output build/landing-window-1212 with player-world
+fixtures gohma-jump-120 and dungeon-gohma-eye-120 passed once each.
+Jump damage 2 once at tick 12 versus original tick 14. Launch and
+movement rendered on q19 and q259. Ordinary swing damage 1 once at
+tick 5. No claim of equal impact timing, hostile lock acquisition,
+full boss progression or manual play. Prior failures retained.

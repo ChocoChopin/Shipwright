@@ -4533,6 +4533,12 @@ void func_80837948(PlayState* play, Player* this, s32 arg2) {
     func_80837918(this, 0, dmgFlags);
     func_80837918(this, 1, dmgFlags);
     PlayerTemporal_AttackStarted(this);
+    // Landing retains the airborne melee state and endpoint history. Begin
+    // cleared the bridge window after this step's melee update.
+    if ((arg2 == PLAYER_MWA_FLIPSLASH_FINISH || arg2 == PLAYER_MWA_JUMPSLASH_FINISH) &&
+        PlayerTemporal_HighStepQuanta(this)) {
+        PlayerTemporal_MeleeWindow(this, this->meleeWeaponState);
+    }
 }
 
 /**

@@ -1,5 +1,12 @@
 # Native simulation conversion ledger
 
+## Landing contact (2026-12-12)
+
+Row 21. Reapplied retained melee state to the high-rate landing window.
+Gohma jump now deals two damage once, ordinary slash one. Earlier
+damage in the jump case is recorded in TESTING.md. Flip finish shares
+the branch but has no independent encounter test.
+
 ## Landing attack response (2026-12-12)
 
 Rows 12 and 21, verification only. z-landing-attack-120 entered the

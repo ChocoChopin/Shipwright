@@ -1,5 +1,14 @@
 # Temporal semantics and mathematical contracts
 
+## Landing melee window (2026-12-12)
+
+func_80837948 keeps the airborne melee state on flip and jump finishes.
+On high Player steps, after Begin resets the attack window, apply that
+same signed state to the new window before late pose. Only positive
+values activate it. No new sample, duration, history write or world
+collision opportunity is added. Subsequent melee updates and reset
+sites still own closure. Original20 bypasses this handoff. See gohma-jump.
+
 ## Z guard entry is a Player event (2026-12-11)
 
 At high rate, func_80834758 selects the defensive upper pose and sets
