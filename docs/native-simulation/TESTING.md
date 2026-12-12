@@ -3475,3 +3475,32 @@ per listed case, and the indicated `--output`. One run per case per change.
   shield-transition-20 retained zero added blended poses. No human test.
   Registration measures readiness. The Stalfos test covers a separate
   attack and does not assert simultaneous impact on the R press.
+
+### Guard at the start of landing recovery (2026-12-11)
+
+Same executable as shield-guard-1211, same single-case run commands as
+above. No gameplay edits. All runs used the Z evasion inputs with three
+additional R presses. The transition log shows the recovery clip began
+at q97, q307 and q561 at Player120. The next sample in each case was
+the guard request. An active collider is the criterion here. These
+trials had no opponent and did not measure impact or display latency.
+
+| Case and output folder under build | R down | R up | Shielding world boundaries |
+| --- | --- | --- | --- |
+| Original20 short, z-landing-guard-1211 | 98, 308, 562 | 110, 320, 574 | 0 |
+| Player120 short, z-landing-short-1211 | 98, 308, 562 | 110, 320, 574 | 6 |
+| Original20 longer, z-landing-control-1211 | 98, 308, 562 | 116, 326, 580 | 3 |
+
+The initial z-landing-guard-20 assertion failed on the absence of
+shielding (exit 2, retained). The stance transitions were at q108,
+q318 and q570. Each release was sampled before the next held guard
+could protect Link. The committed z-landing-guard-20 control keeps
+the same presses and assertions and extends each hold from 100 to
+150 ms to check that explanation. To replay the initial result, use
+the short release times from the table with that control.
+
+z-landing-guard-120 uses the original 100 ms holds. AC and AT counts
+changed to 1/1 on press and 0/0 on release. All six changes occurred
+on the input submission with a changed rendered pose, with 30 blended
+poses overall. Do not delay defense to match Original20. A follow-up
+attack may have different eligibility and remains a separate check.

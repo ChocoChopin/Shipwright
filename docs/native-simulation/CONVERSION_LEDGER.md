@@ -1,5 +1,14 @@
 # Native simulation conversion ledger
 
+## Guard during landing recovery (2026-12-11)
+
+Rows 12 and 23, verification only. A 12-quantum R hold started on
+the first Player120 step after each recovery began. All six edges
+passed the live shield and submission checks. At the same absolute
+press times, Original20 changed stance but missed protection with the
+short holds. Extending each hold by six quanta produced three guarded
+world boundaries. Retain the high-rate advantage. See TESTING.md.
+
 ## First eligible shield contact (2026-12-11)
 
 Rows 01 and 23. The Z guard initializer now publishes shielding and

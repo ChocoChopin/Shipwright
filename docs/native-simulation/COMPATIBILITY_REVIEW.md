@@ -57,7 +57,7 @@ live in [AGENTS.md](../../AGENTS.md).
 | ID | Reviewed area and source owner | Finding / remaining check |
 | --- | --- | --- |
 |11|Idle/walk/run/turn/target movement: Player movement helpers, `PlayerTemporal_AdvanceMotion`|H/E accepted responsive control. E locked-on strafe acceleration, reversal braking and pose blend now match elapsed time. Check other action-specific movement separately.|
-|12|Roll, sidehop, backflip, jump attack: action/landing branches and animation markers|E shared air braking/steering now uses duration adapters; real fall/landing20/120 checks pass (15/91 samples). E sidehop, backflip and jump attack enter on the first due render with original launch speeds. Waiting animation returns 7/7/9 quanta sooner relative to launch. Check follow-up input eligibility, braking and hostile lock-on.|
+|12|Roll, sidehop, backflip, jump attack: action/landing branches and animation markers|E shared air braking/steering now uses duration adapters; real fall/landing20/120 checks pass (15/91 samples). E sidehop, backflip and jump attack enter on the first due render with original launch speeds. Waiting animation returns 7/7/9 quanta sooner relative to launch. E Z guard works one Player step into each recovery. Check attack follow-ups, braking and hostile lock-on.|
 |13|Falls, autojump, land, fall damage: scene collision and hit-response setup|E Kakariko ledge release and running autojump into a landing roll, Zora’s River fall-to-swim, and both hard-landing damage bands at 20 and 120 Hz. The running jump rises 36.75 units from takeoff at both rates. Finer steps lose 6.35 fewer units of height on leaving the ledge. The 900-unit hard landing first decrements stun one world tick earlier at 120 Hz. Targeting variants, other ledges and water approaches remain checks.|
 |14|Static walls, corners and slopes: `Player_ProcessSceneCollision`, `PlayerContact_ResolveBlockingBody`|H/E wall/body examples. The shared grounded Player wall probe preserves the canonical vertical envelope for short obstacles. Check acute corners, low ceilings and diagonal approaches. Continuous constraint correction must not reapply reciprocal world impulses.|
 |15|Vines/ladders: `Player_Action_8084BF1C`, `Player_Action_DismountLadder`|H earlier vine timing correction. E Kokiri’s authored ladder climbs and dismounts onto the upper floor at 20 and 120 Hz. The Player120 reverse replay also dismounts onto the lower floor. Sideways vine movement, interruption and visual alignment remain checks.|
@@ -158,7 +158,12 @@ live in [AGENTS.md](../../AGENTS.md).
 19. Measured free and Z shield press and release between world ticks
     (23). Fixed the missing Z guard on the accepted R step. Stalfos
     recoil still exits after immediate release.
-20. Next check the first follow-up input at landing (12).
+20. Verified a 100 ms guard tap on the first step after each landing
+    recovery began (12, 23). All six Player120 edges changed registration
+    on their due render. Original20 needs a longer hold at these phases.
+21. Next check attack follow-ups in recovery and hostile-target contact
+    on jump attack (12, 21). Keep action eligibility separate from the
+    time at which the waiting animation returns.
 
 For each repair: identify units and producer/consumer/reset, implement narrowly,
 run one20 reference and one120 case when timing is the issue, assert boundaries

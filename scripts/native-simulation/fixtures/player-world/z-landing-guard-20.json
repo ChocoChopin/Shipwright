@@ -1,0 +1,179 @@
+{
+  "schema": 1,
+  "id": "z-landing-guard-20",
+  "category": "player-world",
+  "description": "Original20 control for post-landing Z guard. Keep the same press times as Player120 and hold for one extra world tick so the held guard can activate.",
+  "rate_hz": 20,
+  "player_hz": 20,
+  "require_player_hz": true,
+  "ticks": 130,
+  "seed": 1314083889,
+  "entrance": 238,
+  "age": 1,
+  "setup_ticks": 100,
+  "initial_player_setup_frame": 80,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "initial_player": {
+    "pos": [
+      -250,
+      -80,
+      950
+    ],
+    "yaw": 0
+  },
+  "setup_draw_sword": true,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 6,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 8192,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 61,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 40960,
+      "stick_x": 75,
+      "stick_y": 0
+    },
+    {
+      "time_num": 67,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 8192,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 98,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 8208,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 116,
+      "time_den": 120,
+      "sequence": 5,
+      "buttons": 8192,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 243,
+      "time_den": 120,
+      "sequence": 6,
+      "buttons": 40960,
+      "stick_x": 0,
+      "stick_y": -75
+    },
+    {
+      "time_num": 249,
+      "time_den": 120,
+      "sequence": 7,
+      "buttons": 8192,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 308,
+      "time_den": 120,
+      "sequence": 8,
+      "buttons": 8208,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 326,
+      "time_den": 120,
+      "sequence": 9,
+      "buttons": 8192,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 461,
+      "time_den": 120,
+      "sequence": 10,
+      "buttons": 40960,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 467,
+      "time_den": 120,
+      "sequence": 11,
+      "buttons": 8192,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 562,
+      "time_den": 120,
+      "sequence": 12,
+      "buttons": 8208,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 580,
+      "time_den": 120,
+      "sequence": 13,
+      "buttons": 8192,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 672,
+      "time_den": 120,
+      "sequence": 14,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.gameplay_frames",
+      "amount": 130
+    },
+    {
+      "kind": "ever_bits",
+      "field": "player.state_flags.1",
+      "mask": 524288
+    },
+    {
+      "kind": "ever_nonzero",
+      "field": "player.melee_state"
+    },
+    {
+      "kind": "counter_advance",
+      "field": "global.health",
+      "amount": 0
+    },
+    {
+      "kind": "ever_bits",
+      "field": "player.state_flags.0",
+      "mask": 4194304
+    }
+  ],
+  "observe_action_transitions": true,
+  "shield_transition_check": true
+}
