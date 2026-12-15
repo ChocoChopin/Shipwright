@@ -50,33 +50,32 @@ zero. Existing bounded passes remain valid for their recorded builds and cases.
 
 ## Work order
 
-Phase numbers keep the original plan stable. Work in the displayed order.
-Move any ordinary progression blocker or newly lost control response to the front.
+**The release goal is a playable game with responsive Link controls.**
+Phase numbers are stable catalog IDs. The route is the work queue.
+Existing evidence counts. Do not rerun a matrix to fill columns.
 
-1. **Shared interactions (X01–X10).** Instrument first eligible steps, especially
-   collision, damage, shield and A-button handoffs. A common fix comes before
-   per-actor work. Preserve Original20, normal duration and one logical effect.
-2. **Enemies.** Start with Stalfos, Lizalfos, Dinolfos and Wolfos, then common
-   contact enemies, defensive and projectile enemies, heavy fighters, grabs,
-   flying and burrowing enemies, aquatic enemies, multipart encounters and Dark
-   Link. Test ordinary melee, vulnerability, interruption and recovery where
-   reachable. Keep decision frequency separate from movement and contact.
-3. **Surfaces and mechanisms.** Cover S01–S33 alongside every relevant dynamic
-   registration. Prioritize support drift, blocking, crushing, landing, water,
-   hazard response and release. Repeat across rooms only for different behavior.
-4. **Items and projectiles.** Follow equip, draw, attachment, release, flight,
-   contact and cleanup. Test ammunition and magic debit once per action.
-5. **World interactions.** Prioritize doors, chests, pickups, offers, save/load,
-   mounts, minigames and scripts. Check a short press and a held press separately.
-6. **Rendering.** Use motion checks for camera, shadows, attached models, HUD,
-   effect continuity and warm pacing. Keep vanilla fixes separable.
-7. **Bosses.** Run B01–B10 in normal progression. Prioritize reachable entry,
-   signature mechanic, damage window and exit. A single phase never clears a fight.
-   The staged child eye hit counts toward Gohma. Adult Gohma tests only exercise
-   shared combat logic. Exclude impossible age, item and phase combinations.
-8. **Playthrough.** Follow R01–R10 using a normal save. The
-   [22 debug starts](PLAYTEST_ITINERARY.md) isolate regressions. They cannot prove
-   normal progression or save continuity.
+1. **Play through R01–R10 now**, starting with Kokiri Forest and the Deku
+   Tree. Track the furthest confirmed progression point, blockers, workarounds
+   and unplayed sections. Use direct boots for isolated checks. Preserve normal
+   save progression as a separate result. Report any need to switch to 20 Hz.
+2. **Protect Player120 throughout.** Check movement, aiming, targeting,
+   guard, item starts and short A presses on the first eligible Player step.
+   Preserve original animation durations and intentional action locks.
+3. **Fix gameplay defects in route order.** Prioritize softlocks, missing or
+   duplicate hits, wrong damage, collision, traversal, doors, pickups, puzzles,
+   dialogue, minigames, transitions, save/load and broken camera or frame pacing.
+   Fix shared causes where demonstrated, then move forward. A boss must be
+   beatable with intended mechanics. Use reachable age and equipment.
+4. **Optional final polish only.** Keep ordinary enemies, bosses and object
+   responses at world20 if gameplay works. The measured 0–5q sign wait is
+   acceptable. Keep Stalfos as a successful isolated experiment. Defer broader
+   simulation conversion, individual response sweeps and cosmetic refinement
+   until a full playthrough shows they would be worth doing.
+
+Progress reports lead with route coverage, playability blockers and Link
+responsiveness. The dimension totals above describe engineering coverage.
+A W response can be correct for playability. Universal 120 Hz response and
+full actor signoff are not release requirements.
 
 ## Updating a row
 
@@ -86,8 +85,8 @@ Use one code per column.
 - **-** No evidence credited yet. This includes work awaiting classification.
 - **P** Partial coverage or implementation. Read evidence for its exact scope.
   In tests this includes bounded observations, human reports and historical runs.
-- **W** World-owned 20 Hz behavior observed or established in source. Review
-  whether this delay is appropriate. This code does not pass a responsiveness gate.
+- **W** World-owned 20 Hz behavior. Accept it for ordinary world reactions
+  unless it causes a gameplay defect or delays Link’s control.
 - **V** Verified for the stated reachable scope with evidence. In response,
   require a measured first-eligible-step reaction. In timing, verify original
   duration, recovery, invulnerability and intended world ownership as applicable.

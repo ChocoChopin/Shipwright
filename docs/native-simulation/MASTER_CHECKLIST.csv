@@ -11,8 +11,8 @@ C25,1,Review,Small/large knockback and invulnerability,COMPATIBILITY_REVIEW.md,,
 C26,1,Review,Fire and electric visual status,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 26 status-cadence-120,Enter water while burning
 C27,1,Review,Frozen and electrified actions,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 27 freeze-analog-120,Check actual enemy freeze
 X01,1,Shared,Input to visible response,COMPATIBILITY_REVIEW.md,,-,-,-,P,P,P,C01 and sign-phase-1215 first submission 6/6,Check movement and guard across input phases
-X02,1,Shared,Player to world collision,COMPATIBILITY_REVIEW.md,,-,-,P,W,P,P,C14 C21 C24 and sign-phase-1215 0-5q to cut,Measure generic enemy contact before changing shared delivery
-X03,1,Shared,Damage and interruption,COMPATIBILITY_REVIEW.md,,-,-,-,-,-,P,C24 C25,Separate immediate reaction from authored cooldown and damage cadence
+X02,1,Shared,Player to world collision,COMPATIBILITY_REVIEW.md,,-,-,P,W,P,P,C14 C21 C24 and sign-phase-1215 0-5q to cut,Keep world20 unless hits are lost or duplicated
+X03,1,Shared,Damage and interruption,COMPATIBILITY_REVIEW.md,,-,-,-,-,-,P,C24 C25,Check missing damage or incorrect recovery during normal play
 X04,1,Shared,Defense and reflection,COMPATIBILITY_REVIEW.md,,-,-,-,-,-,P,C23,Measure block and parry response at each offset with one reflection
 X05,1,Shared,Moving supports,COMPATIBILITY_REVIEW.md,,-,-,-,-,-,P,S23-S30,"Check continuous support, release and crush across world boundaries"
 X06,1,Shared,Interaction edges,COMPATIBILITY_REVIEW.md,,-,-,-,-,-,P,C41 C42,Exercise brief A edges across every offset and prevent repeat use
@@ -312,7 +312,7 @@ S07,4,Surface,Deep sand and quicksand,SURFACE_CHECKLIST.md,,-,-,P,-,-,P,Wastelan
 S08,4,Surface,Iron Boots and Hover Boots on sand,SURFACE_CHECKLIST.md,,-,-,P,-,-,P,Iron Boots follow the original deeper sink recurrence. Hover Boots retain zero depth,Steering in deep sand with either boot
 S09,4,Surface,Dry conveyor,SURFACE_CHECKLIST.md,,-,-,P,-,-,P,Jabu-Jabu push-speed convergence,"Step on and off, oppose the motion, a second strength"
 S10,4,Surface,Shallow water and shore,SURFACE_CHECKLIST.md,,-,-,P,-,-,P,"Bottle scoop, world-owned ripple accumulation",Dry ground to wading to swimming and back
-S11,4,Surface,Water current,SURFACE_CHECKLIST.md,,-,-,P,-,-,P,Zora’s River replay,"Exit current and verify decay, oppose flow and hold heading"
+S11,4,Surface,Water current,SURFACE_CHECKLIST.md,,-,-,P,-,-,P,Zoraâ€™s River replay,"Exit current and verify decay, oppose flow and hold heading"
 S12,4,Surface,Water landing and waterfall,SURFACE_CHECKLIST.md,,-,-,P,-,-,P,Authored fall into water and healthy downstream exit,"Shallow landing, high dive, water-to-land ledge grab"
 S13,4,Surface,"Swim, dive, rise and underwater floor",SURFACE_CHECKLIST.md,,-,-,P,-,-,P,"Swim entry, reverse and surface. Iron Boots sank and walked on Lake Hylia's bottom without current push","Dive limits, shallow headroom, surfacing after a boot change"
 S14,4,Surface,Hot floor and lava,SURFACE_CHECKLIST.md,,-,-,P,-,-,P,Normal-tunic damage and the Goron Tunic's authored 60-update delay,Fatal-floor and fatal flame presentation
@@ -461,7 +461,7 @@ ACTOR_EN_JS,6,NPC,Magic Carpet Man,soh/src/overlays/actors/ovl_En_Js/z_en_js.c,0
 ACTOR_EN_KAKASI,6,NPC,Pierre the Scarecrow,soh/src/overlays/actors/ovl_En_Kakasi/z_en_kakasi.c,0x017B overlap,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
 ACTOR_EN_KAKASI2,6,PROP,Pierre the Scarecrow Spawn,soh/src/overlays/actors/ovl_En_Kakasi2/z_en_kakasi2.c,0x01C9 receive overlap params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
 ACTOR_EN_KAKASI3,6,NPC,Bonooru the Scarecrow,soh/src/overlays/actors/ovl_En_Kakasi3/z_en_kakasi3.c,0x01CA overlap,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
-ACTOR_EN_KANBAN,6,PROP,Square Signpost,soh/src/overlays/actors/ovl_En_Kanban/z_en_kanban.c;soh/src/overlays/actors/ovl_En_Kanban/z_en_kanban_gfx.c,0x0141 receive overlap params,-,-,P,W,P,P,player-sign and player-z-sign and sign-phase-1215,Reduce 0-5q wait while preserving one cut and world cooldown
+ACTOR_EN_KANBAN,6,PROP,Square Signpost,soh/src/overlays/actors/ovl_En_Kanban/z_en_kanban.c;soh/src/overlays/actors/ovl_En_Kanban/z_en_kanban_gfx.c,0x0141 receive overlap params,-,-,P,W,P,P,player-sign and player-z-sign and sign-phase-1215,Accepted world20 wait. Monitor missed or duplicate cuts
 ACTOR_EN_KO,6,NPC,Kokiri Children,soh/src/overlays/actors/ovl_En_Ko/z_en_ko.c,0x0163 overlap params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
 ACTOR_EN_KUSA,6,PROP,Bush/Grass,soh/src/overlays/actors/ovl_En_Kusa/z_en_kusa.c,0x0125 receive overlap params,-,-,P,-,-,P,grass-120,Split distinct reachable variants. Classify reachable interaction and verify handoff
 ACTOR_EN_KZ,6,NPC,King Zora,soh/src/overlays/actors/ovl_En_Kz/z_en_kz.c,0x0164 overlap params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
