@@ -3651,3 +3651,27 @@ and gohma-jump-120 passed once each. Original heavy dealt four once on
 tick 6 with three frozen frames. Jump dealt two once on tick 12.
 The fix protects swing identity. It does not equalize repeated feedback.
 No new human playtest or broad campaign.
+
+## Repeat contact and cross-system checks (2026-12-15)
+
+Incremental baseline run_logged repeat-eye-1215, Release on 06b35a3cf
+plus the repeat-eye verifier, unchanged pins and assets. SHA256
+66B95951CB2891A532602C77AAE50540224267B798B0B306E350357AD529E6FC.
+run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough
+--output build/checklist-1215, one --fixture per name below, one run each.
+
+- player-high-rate c-up-look-120 and controls-120 passed. Low-health look
+  edge and response q127. Locked controls covered 600 steps and 490
+  held-target checks.
+- player-world bunny-timing-120, freeze-analog-120, door-lock-120,
+  dungeon-chest-120, kokiri-bomb-throw-120, ocarina-minuet-arrival-120,
+  stalfos-strafe-120 passed. The door spent one key and both sides
+  unlocked at q72. Chest set treasure, awarded 20 rupees and released
+  controls. The outdoor encounter is not a visual flicker test.
+- player-world gohma-repeat-20 and gohma-repeat-120 passed. Two B
+  presses at q7 and q181 separated by recovery. The verifier splits at
+  the second press (zero-based world tick 30) and checks each health
+  loss independently. Damage ticks 6/35 and 5/34 respectively, four
+  per hit, six and two total impact pauses. Both high-rate presses
+  submitted changed poses immediately. Staged eye, no actor reset
+  between swings. No claim about normal story progression.

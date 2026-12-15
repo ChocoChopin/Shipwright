@@ -175,8 +175,9 @@ live in [AGENTS.md](../../AGENTS.md).
     the Player120 impact pause and first resumed tick. Both rates deal
     four damage once. Keep one high-rate pause versus three original
     pauses as an explicit feel difference pending human comparison.
-26. Next check a second deliberate heavy swing after recovery against
-    the same target. Verify that a fresh swing can hit again (21, 24).
+26. Two deliberate heavy swings against the same eye passed (21, 24).
+    After recovery, the second press deals four more damage exactly once
+    at each rate. Both high-rate presses change the first due pose.
 
 For each repair: identify units and producer/consumer/reset, implement narrowly,
 run one20 reference and one120 case when timing is the issue, assert boundaries

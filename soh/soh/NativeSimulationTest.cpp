@@ -198,6 +198,7 @@ struct GohmaContactCheck {
     int initialHealth = 0;
     int finalHealth = 0;
     unsigned firstDamageTick = 0;
+    unsigned lastDamageTick = 0;
     unsigned damageUpdates = 0;
 } gohmaContact;
 struct BoomerangCheck {
@@ -3385,6 +3386,10 @@ void ObserveGohmaContact(const char* site, Actor* actor) {
     const int health = actor->colChkInfo.health;
     if (health < check.finalHealth) {
         if (!check.firstDamageTick) check.firstDamageTick = static_cast<unsigned>(tick + 1);
+        check.lastDamageTick = static_cast<unsigned>(tick + 1);
+        if (fixture.value("gohma_repeat", false) &&
+            (check.finalHealth - health != 4 || (check.damageUpdates == 0) != (tick < 30)))
+            Fail("expected four damage once on each side of the second B press");
         ++check.damageUpdates;
     }
     check.finalHealth = health;
@@ -3396,12 +3401,13 @@ void FinishGohmaContact() {
     const int damage = check.initialHealth - check.finalHealth;
     const int expectedDamage = fixture.value("gohma_bgs", false) ? 4 : (fixture.value("gohma_jump", false) ? 2 : 1);
     const bool heavy120 = fixture.value("gohma_bgs", false) && fixture.value("player_hz", 20) == 120;
-    const bool passed = damage == expectedDamage && check.damageUpdates == 1 && check.firstDamageTick &&
-                        (!heavy120 || check.frozenFrames == 1);
+    const unsigned swings = fixture.value("gohma_repeat", false) ? 2 : 1;
+    const bool passed = damage == expectedDamage * int(swings) && check.damageUpdates == swings && check.firstDamageTick &&
+                        (!heavy120 || check.frozenFrames == swings);
     const json report = {{"passed", passed}, {"hit_stop_frames",check.frozenFrames}, {"damage", damage}, {"damage_updates", check.damageUpdates},
-                         {"first_damage_tick", check.firstDamageTick}};
+                         {"first_damage_tick", check.firstDamageTick}, {"last_damage_tick", check.lastDamageTick}};
     { std::ofstream file(output / "gohma-eye-contact.json"); file << report.dump(2) << '\n'; }
-    if (!passed) Fail("expected one Gohma eye hit for " + std::to_string(expectedDamage) + " damage: " + report.dump());
+    if (!passed) Fail("unexpected Gohma eye sequence, expected damage per hit " + std::to_string(expectedDamage) + " damage: " + report.dump());
 }
 
 struct RangedContactCheck {
@@ -6986,7 +6992,7 @@ extern "C" void NativeSimTest_BeginFrame() {
         gohmaContact.hitStop = gPlayState->actorCtx.freezeFlashTimer == 1;
         if (gohmaContact.hitStop) {
             // Original20 can touch the boss again during the same swing.
-            if (!gohmaContact.firstDamageTick || tick > gohmaContact.firstDamageTick + 4)
+            if (!gohmaContact.firstDamageTick || tick > gohmaContact.lastDamageTick + 4)
                 Fail("unexpected heavy sword hit stop");
             ++gohmaContact.frozenFrames;
             if (fixture.value("player_hz", 20) == 120) {
