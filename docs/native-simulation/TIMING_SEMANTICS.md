@@ -1086,3 +1086,13 @@ scheduler keeps Player on that cadence while a scene script controls Link.
 It checks both at Player admission and before intermediate updates because
 the script dispatcher runs after the world Player update. The usual
 presentation interpolation supplies the frames between world updates.
+
+## Heavy swing across impact pause (2026-12-15)
+
+A one-world-frame impact freeze (50 ms) skips collision and actor work.
+PlayerTemporal_PlayBoundary retains an active high-rate swing across that
+gap, including its target records. The next active tick resumes the same
+attack epoch. Pause, death, transitions and other interruptions still
+invalidate it, even when suspension already began. Original20 is unchanged.
+The contact bridge keys prior hits by swing and opportunity. Replaying
+contacts to manufacture extra feedback would risk extra damage.

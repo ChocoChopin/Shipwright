@@ -3636,3 +3636,18 @@ A two-unit tolerance detects the previous overshoot while allowing
 substep and root motion differences. One recoil each. At 120 the
 attack and movement changed rendered pose on q7 and q163. No manual
 test or claims about other wall angles or equipment.
+
+## Heavy swing across impact pause (2026-12-15)
+
+Release swing-stop-1212 on 7983c5be3 plus the two source edits, SHA256
+0F2AEC67FACB31CB0598072B66441269C99B33F17C6D0905E794C7C90C510DE8.
+Reused matching build/swing-stop-1212 run_corpus receipts for
+gohma-heavy-120 and stalfos-counter-120. Same active swing through pause
+and resume, four damage once on tick 5, one frozen frame. Both q7 and
+q181 inputs changed the submitted pose on the same step.
+run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough
+--output build/swing-check-1215 with player-world fixtures gohma-heavy-20
+and gohma-jump-120 passed once each. Original heavy dealt four once on
+tick 6 with three frozen frames. Jump dealt two once on tick 12.
+The fix protects swing identity. It does not equalize repeated feedback.
+No new human playtest or broad campaign.

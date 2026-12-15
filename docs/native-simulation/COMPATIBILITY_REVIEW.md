@@ -171,8 +171,12 @@ live in [AGENTS.md](../../AGENTS.md).
     feedback separately without delaying inputs or adding damage.
 24. Corrected excess sword wall recoil (21). Verified settled X at
     20/60/120 and both first-due Player120 responses.
-25. Next review repeated heavy hit feedback versus one damage event
-    (21), including the three versus one freeze frames observed above.
+25. Heavy hit feedback (21). Verified the same active swing survives
+    the Player120 impact pause and first resumed tick. Both rates deal
+    four damage once. Keep one high-rate pause versus three original
+    pauses as an explicit feel difference pending human comparison.
+26. Next check a second deliberate heavy swing after recovery against
+    the same target. Verify that a fresh swing can hit again (21, 24).
 
 For each repair: identify units and producer/consumer/reset, implement narrowly,
 run one20 reference and one120 case when timing is the issue, assert boundaries

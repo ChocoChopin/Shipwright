@@ -1086,3 +1086,10 @@ landing to its next world-owned consumer. Scope covers the grounded wall pass,
 enemy AT/OC precedence, and the floor web and drum readers of landing distance.
 Player input and locomotion stay at Player rate. World actors, damage dispatch,
 and reciprocal OC remain world20. See TESTING.md for the exact checks.
+
+## Heavy swing across impact pause (2026-12-15)
+
+Row 21. PlayerTemporal owns high-rate attack lifetime across a single
+freezeFlashTimer tick. NativeSimulationTest checks the active epoch before,
+during and immediately after the freeze in gohma-heavy-120. No input delay
+or additional collision pass. See TESTING for remaining feedback difference.

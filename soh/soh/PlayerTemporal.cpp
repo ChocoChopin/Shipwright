@@ -313,11 +313,17 @@ extern "C" void PlayerTemporal_PlayBoundary(PlayState* play) {
     if (!boundPlayer || GET_PLAYER(play) != boundPlayer) return;
     // These states can skip the draw callback entirely. Invalidate only sidecar
     // ownership on entry; legacy joint/weapon history keeps its original resets.
-    const bool blocked = play->pauseCtx.state || play->pauseCtx.debugState || play->frameAdvCtx.enabled ||
-        play->actorCtx.freezeFlashTimer || play->haltAllActors || play->transitionTrigger || play->transitionMode ||
+    const bool interrupted = play->pauseCtx.state || play->pauseCtx.debugState || play->frameAdvCtx.enabled ||
+        play->haltAllActors || play->transitionTrigger || play->transitionMode ||
         play->gameOverCtx.state != GAMEOVER_INACTIVE || !boundPlayer->actor.draw ||
         boundPlayer->actor.freezeTimer || (boundPlayer->stateFlags1 & PLAYER_STATE1_DEAD);
-    if (blocked && !suspended) {
+    // A single impact frame skips both collision and actor updates. Keep
+    // the swing and its already-hit targets together until play resumes.
+    // A subsequent real interruption must still invalidate this scope.
+    const bool holdSwing = !interrupted && play->actorCtx.freezeFlashTimer == 1 &&
+                           admittedHz > 20 && life.attack.attacking;
+    const bool blocked = interrupted || play->actorCtx.freezeFlashTimer;
+    if (blocked && !holdSwing && (!suspended || life.attack.attacking)) {
         InvalidateScope(); poseAdmitted = false; admissionKnown = true;
         highRejection = "paused, transitioning, frozen or Player unavailable";
     }

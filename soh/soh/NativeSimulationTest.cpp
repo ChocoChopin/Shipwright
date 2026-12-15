@@ -191,6 +191,7 @@ struct CombatItemCheck {
     unsigned stunWorldUpdates = 0;
 } combatItem;
 struct GohmaContactCheck {
+    uint64_t heldEpoch = 0;
     bool hitStop = false;
     unsigned frozenFrames = 0;
     BossGoma* boss = nullptr;
@@ -6988,6 +6989,12 @@ extern "C" void NativeSimTest_BeginFrame() {
             if (!gohmaContact.firstDamageTick || tick > gohmaContact.firstDamageTick + 4)
                 Fail("unexpected heavy sword hit stop");
             ++gohmaContact.frozenFrames;
+            if (fixture.value("player_hz", 20) == 120) {
+                const auto before = PlayerTemporal_Inspect();
+                gohmaContact.heldEpoch = before.at("attack_epoch").get<uint64_t>();
+                if (!before.at("attack_active").get<bool>() || !gohmaContact.heldEpoch)
+                    Fail("heavy swing inactive before impact pause");
+            }
             // The frozen world still draws, but commits no Player step.
             havePreviousStep = false;
         }
@@ -7095,6 +7102,12 @@ extern "C" void NativeSimTest_EndFrame() {
     if (gohmaContact.hitStop && (highSteps != previousWorldHighSteps || gPlayState->actorCtx.freezeFlashTimer ||
                                 worldOpportunities.count("actors")))
         Fail("heavy sword hit stop advanced gameplay or failed to expire");
+    if (gohmaContact.heldEpoch) {
+        const auto after = PlayerTemporal_Inspect();
+        if (!after.at("attack_active").get<bool>() || after.at("attack_epoch") != gohmaContact.heldEpoch)
+            Fail("heavy swing identity lost during impact pause or first resumed tick");
+        if (!gohmaContact.hitStop) gohmaContact.heldEpoch = 0;
+    }
     if (highSteps != previousWorldHighSteps) ++highWorldTransactions;
     previousWorldHighSteps = highSteps;
     if (fixture.value("require_player_hz",false) ||
