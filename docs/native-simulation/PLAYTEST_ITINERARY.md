@@ -39,6 +39,9 @@ the enemy's original cadence. Rendering remains120 for a useful A/B.
 |spells|Fire Temple entry room; Din/Nayru/Farore on C buttons|Config prepared; all three casts, Nayru expiry and Farore’s Return pass engine checks. Try real damage while protected, Dispel/cancel and the visual return handoff.|
 |ice|Ice Cavern authored entrance; adult; empty bottle/bow/longshot|Config prepared; not separately booted|
 |slopes|DMT authored entrance; child; bombs/Bunny Hood/ocarina|Config prepared; uphill force checked; extended artificial slope correctly enters a real void transition; no whole-terrain equivalence claim|
+|quicksand|Haunted Wasteland, adult|Listed. Walk across the current, stop, sink and check respawn.|
+|windmill|Kakariko Windmill gear, adult|Listed. Stand still, then step off. Watch for drift while rotating.|
+|collapsing-platform|Deku Tree room 2, child|Listed. Ride the tilt through collapse and check landing and control recovery.|
 |horse|Hyrule Field; adult; existing already-mounted setup enabled|Passed boot to Field, exit0; no new human ride acceptance|
 |fishing|Fishing Pond authored entrance; adult with rupees; obtain rod from owner|Passed boot to pond, exit0; actual minigame not played|
 |gallery|Gallery authored entrance; child with slingshot and rupees|Config prepared; not separately booted|
@@ -46,7 +49,7 @@ the enemy's original cadence. Rendering remains120 for a useful A/B.
 |stalfos|Open Hyrule Field; adult sword/shield; one ground-following type2 enemy, automatic replacement and health refill|Engine death/respawn at20/120 passed; outdoor human feel pending|
 
 The authored-entrance option uses the scene's real spawn/room rather than guessed
-coordinates. The menu now has 19 configurations. Four config tests check
+coordinates. The menu now has 22 configurations. Four config tests check
 rate-only comparison, preferences, spawn selection and mounted-start isolation.
 Three12-second ordinary startup checks pass on SHA256
 `54f23ace408c9ad9e72a74a8a4e8d28bb019f24689a92fbab2a3f2ffd783a845`.

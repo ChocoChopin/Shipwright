@@ -3675,3 +3675,19 @@ run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough
   per hit, six and two total impact pauses. Both high-rate presses
   submitted changed poses immediately. Staged eye, no actor reset
   between swings. No claim about normal story progression.
+
+Same binary and command with --output build/checklist-1215-actions,
+one player-world fixture each. All seven passed. roll-recovery-120
+recorded ten Roll boundaries followed by twenty in Player_Action_80842180
+(observation only for visual blending). targeted-strafe-reversal-120
+checked 87 samples. knockback-wait-120 recorded one damage event.
+status-cadence-120 passed, kokiri-like-like-grab-120 returned movement
+on message closure at tick 186, kokiri-fairy-revival-120 resumed at
+120 Hz and moved at tick 301, and carry-clock-120 finished with 15
+world changes after the controlled handoff. The two groups retained
+462,349 bytes of direct output files. No new human playtest.
+
+python -B -m unittest discover -s scripts/native-simulation -p test_play_scenarios.py
+passed four launcher tests. play_scenario.py --list reports 22 setups.
+See CHECKLIST_EVIDENCE.md for earlier results matched by internal ID and
+SHA256 of fixture bytes in local build/*/corpus_result.json receipts.

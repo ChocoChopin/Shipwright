@@ -27,6 +27,14 @@ Unless otherwise named, Player symbols are in
 instead of brittle line numbers. Existing evidence is linked from
 [TESTING.md](TESTING.md) and [WORLD_INTERACTIONS.md](WORLD_INTERACTIONS.md).
 
+## December 15 review
+
+[Evidence for all 48 rows](CHECKLIST_EVIDENCE.md) separates current runs,
+matching prior receipts and human observations. Use the final column for
+untested variants. Motion, latency and perceived differences still need
+hands-on checks. Save/load with active attachments and special camera modes
+need independent coverage. No new gameplay change in this review.
+
 ## Resume the checklist
 
 Start from the latest validated commit on `mod/native-simulation-rates` and
@@ -189,7 +197,7 @@ No full-game completion is claimed.
 [PLAYTEST_ITINERARY.md](PLAYTEST_ITINERARY.md) turns remaining experience checks
 into short sessions; it does not ask the user to rediscover these known code gaps.
 
-Fourteen named direct-boot gameplay scenarios provide age, equipment, position
+Twenty-two named direct-boot gameplay scenarios provide age, equipment, position
 and expected results. The single high-rate Stalfos experiment uses a repeating
 outdoor duel for hands-on checks and the Forest Temple for focused engine checks.
 The user confirmed the attached-limb flashing fix. See STALFOS120.md and
