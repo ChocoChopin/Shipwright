@@ -3707,3 +3707,33 @@ active tick at Player120. Both resumed at 82, detached at 102, hit and
 latched at 104 with one arrow spent. Existing uninterrupted switch cases
 still require all updates. No equipment edit, save reload or visual claim.
 The two fixtures exercise ordinary pause via input, without injecting state.
+
+## Sign input and contact phase sweep (2026-12-15)
+
+X01/X02. Release from 805f2b498 plus NativeSimulationTest measurement,
+baseline helper sign-phase-1215. SHA256
+D7DF6E6F898E825991BF2327E30F70F6F28D726B3E132FF053922E8BBC0DD756.
+Run python -B scripts/native-simulation/sign_latency.py --output build/sign-phase-1215
+with a fresh output path. Six different offsets of the same Kokiri sign fixture,
+one each, 120 Hz Player and presentation, 20 Hz world. Total output 1.26 MiB.
+
+|Input and first changed submission q|Overlap interval end q|Cut world start q|Extra wait q|
+|---|---|---|---|
+|6|21|24|3|
+|7|22|24|2|
+|8|23|24|1|
+|9|24|24|0|
+|10|25|30|5|
+|11|26|30|4|
+
+The replay indexes submissions by interval start. The native verifier checks
+input sequence, consumption on that step, action change, changed pose matrices
+and rendering. Contact time is the end of the first reserved sweep against
+the sign proxy. The first change to sign partFlags timestamps the world
+response. Subtracting absolute clocks removes setup time. A zero wait means
+adjacent intervals share a boundary. The 15q input-to-overlap interval includes
+the swing. The extra 0–5q (mean 20.83 ms) comes from delivery via
+PlayerContact::Consume at the next world boundary. One reservation, commit
+and cut per case. The verifier checks the existing boundary contract.
+Immediate contact response remains open. No physical display timing,
+human play, other actors or production timing change claimed.

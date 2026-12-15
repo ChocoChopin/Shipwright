@@ -410,6 +410,7 @@ Actor* currentActor = nullptr;
 Actor* distantTarget = nullptr;
 Actor* bridgeTarget = nullptr;
 uint64_t bridgeTargetUpdates = 0, bridgeCuts = 0;
+uint64_t bridgeCutWorldQ = 0, bridgeCutReplayQ = 0;
 uint16_t bridgeParts = 0xffff;
 int16_t bridgeCooldown = 0;
 bool bridgeInvalidated = false;
@@ -6200,6 +6201,11 @@ extern "C" void NativeSimTest_PlayerActorSample(const char* site, PlayState* pla
         ++bridgeTargetUpdates;
         if (sign->partFlags != bridgeParts) {
             ++bridgeCuts;
+            if (fixture.value("measure_sign_latency", false)) {
+                // World collision and the sign update run at the interval's start.
+                bridgeCutWorldQ = PlayerTemporal_Inspect().at("time_q").get<uint64_t>();
+                bridgeCutReplayQ = tick * 6;
+            }
             if (sign->invincibilityTimer != 6) Fail("sign cut did not set six world-tick cooldown");
         } else if (bridgeCooldown > 0 && sign->invincibilityTimer != bridgeCooldown - 1) {
             Fail("sign cooldown did not advance once at world opportunity");
@@ -7445,6 +7451,15 @@ extern "C" void NativeSimTest_EndFrame() {
             if (fixture.value("bridge_require_duplicates",false) && bridge.at("duplicates") == 0)
                 Fail("sustained contact did not exercise deduplication");
             bridge["target_updates"] = bridgeTargetUpdates; bridge["cuts"] = bridgeCuts;
+            if (fixture.value("measure_sign_latency", false)) {
+                const auto contactEnd = bridge.at("events").at(0).at("time_q").get<uint64_t>();
+                if (bridgeCutWorldQ < contactEnd || bridgeCutWorldQ - contactEnd >= 6)
+                    Fail("sign did not respond at the first world boundary following overlap");
+                const auto wait = bridgeCutWorldQ - contactEnd;
+                bridge["contact_end_q"] = bridgeCutReplayQ - wait;
+                bridge["cut_q"] = bridgeCutReplayQ;
+                bridge["wait_q"] = wait;
+            }
             bridge["cut_type"] = bridgeTarget ? reinterpret_cast<EnKanban*>(bridgeTarget)->cutType : -1;
             bridge["status"] = "pass";
             std::ofstream file(output/"contact-bridge.json"); file << bridge.dump(2) << '\n';
