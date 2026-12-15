@@ -50,7 +50,7 @@ live in [AGENTS.md](../../AGENTS.md).
 | ID | Reviewed area and source owner | Finding / remaining check |
 | --- | --- | --- |
 |01|Fresh controls and submission: `PlayerTemporal_AdvanceIntermediate`, OTRGlobals host deadlines|H/E movement. E movement, sword, bottle draw, pour, milk, spell and ocarina inputs reached changed poses on the first due Player120 render. Pending item actions no longer wait for Handler0’s world slot. Check other action starts independently from authored animation duration. Physical input-to-photon latency remains unmeasured.|
-|02|Canonical20, rate changes, pause/lifetime: PlayerTemporal `PlayBoundary`, `InvalidateScope`, `ActorDestroyed`|E historical canonical/pause checks; current bean111 hashes exact. Pause/transition/death invalidate high scope. Check pause/equipment/load while an attachment/action is active.|
+|02|Canonical20, rate changes, pause/lifetime: PlayerTemporal `PlayBoundary`, `InvalidateScope`, `ActorDestroyed`|E historical canonical/pause checks; current bean111 hashes exact. Pause/transition/death invalidate high scope. E menu pause with an attached arrow, resume and one successful shot at both rates. Swapping equipment and loading a save mid-action remain separate checks.|
 |03|Animation frames/morph/root motion: `z_skelanime.c` LinkAnimation adapter, animation queue|H/E ordinary movement, attacks and aim. Main/upper Player skeleton clocks are adapted; manual clocks are not automatically covered (39). Root motion is an authored delta, not another velocity to scale.|
 |04|Normal/control/aim camera: `z_camera.c` `PlayerCamera_AdvanceControl`, `Camera_Subj3`|H/E normal and settled aim. Unsupported camera modes use world dispatch and ordinary interpolation. Check special room cameras, low health, quakes, water distortion and moving geometry; do not force the narrow fast-camera closure onto them.|
 |05|Hands, bow and attached arrow: `z_player_lib.c` post-limb work, `first_person_view`, `EnArrow_Draw`|H accepted after earlier shake/lag repairs. Check hookshot, bottle and carried models separately; bow acceptance does not prove those attachments.|
@@ -186,6 +186,9 @@ live in [AGENTS.md](../../AGENTS.md).
 26. Two deliberate heavy swings against the same eye passed (21, 24).
     After recovery, the second press deals four more damage exactly once
     at each rate. Both high-rate presses change the first due pose.
+
+27. Verified inventory pause during aim (02, 05, 31, 45). Player120 resumed
+    six steps per active tick. Both rates hit the switch once on tick 104.
 
 For each repair: identify units and producer/consumer/reset, implement narrowly,
 run one20 reference and one120 case when timing is the issue, assert boundaries

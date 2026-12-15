@@ -163,6 +163,9 @@ struct PickupSwitchCheck {
 constexpr int ArrowSwitchFlag = 29;
 struct ArrowSwitchCheck {
     Actor* eye = nullptr;
+    unsigned pausedTicks = 0;
+    unsigned resumedTick = 0;
+    unsigned menuTicks = 0;
     int initialAmmo = 0;
     int arrowType = ARROW_NORMAL;
     int initialMagic = 0;
@@ -3251,10 +3254,13 @@ void FinishArrowSwitch(PlayState* play) {
     const bool latched = Flags_GetSwitch(play, ArrowSwitchFlag);
     const bool passed = check.detachedTick && check.haveMovement && check.hitTick > check.detachedTick &&
         check.setTick == check.hitTick && check.hits == 1 && latched && eyeTexture == 3 && ammoUsed == 1 &&
-        magicUsed == check.magicCost && check.worldUpdates == tick;
+        magicUsed == check.magicCost && check.worldUpdates + check.pausedTicks == tick &&
+        (!fixture.value("pause_aim", false) ||
+         (check.menuTicks && check.resumedTick && check.resumedTick < check.detachedTick));
     json report = {{"passed", passed}, {"detached_tick", check.detachedTick}, {"hit_tick", check.hitTick},
         {"set_tick", check.setTick}, {"arrow_hits", check.hits}, {"ammo_used", ammoUsed}, {"eye_texture", eyeTexture},
         {"latched", latched}, {"world_updates", check.worldUpdates}, {"projectile", check.arrowType},
+        {"paused_ticks", check.pausedTicks}, {"menu_ticks", check.menuTicks}, {"resumed_tick", check.resumedTick},
         {"magic_used", magicUsed}};
     if (!passed) {
         report["flight_start"] = Vec(check.flightStart);
@@ -7047,7 +7053,9 @@ extern "C" void NativeSimTest_EndFrame() {
     const bool gameOverMenuClock = gameOverCheck.enabled && !gameOverCheck.arrival &&
         gPlayState->gameOverCtx.state >= GAMEOVER_DEATH_MENU && gPlayState->gameOverCtx.state < GAMEOVER_REVIVE_START &&
         gPlayState->pauseCtx.state >= 8 && gPlayState->pauseCtx.state <= 0x11 && R_UPDATE_RATE == 2;
-    if ((!gameOverMenuClock && R_UPDATE_RATE != 3) || updateCalls != 1 || drawCalls != 1)
+    const bool pauseAim = fixture.value("pause_aim", false);
+    const bool aimMenuClock = pauseAim && gPlayState->pauseCtx.state && R_UPDATE_RATE == 2;
+    if ((!gameOverMenuClock && !aimMenuClock && R_UPDATE_RATE != 3) || updateCalls != 1 || drawCalls != 1)
         Fail("fixture left canonical cadence or did not execute exactly one update and CPU draw");
     ObserveDoorLockBoundary(gPlayState);
     ObserveAnjuBoundary(gPlayState);
@@ -7113,6 +7121,27 @@ extern "C" void NativeSimTest_EndFrame() {
         if (!after.at("attack_active").get<bool>() || after.at("attack_epoch") != gohmaContact.heldEpoch)
             Fail("heavy swing identity lost during impact pause or first resumed tick");
         if (!gohmaContact.hitStop) gohmaContact.heldEpoch = 0;
+    }
+    if (pauseAim) {
+        auto& check = arrowSwitch;
+        const bool paused = check.worldUpdates == tick - check.pausedTicks;
+        if (paused) {
+            if ((!gPlayState->pauseCtx.state && !check.pausedTicks) || check.resumedTick ||
+                highSteps != previousWorldHighSteps || check.detachedTick || AMMO(ITEM_BOW) != check.initialAmmo)
+                Fail("unexpected interruption or shot while aiming in menu");
+            ++check.pausedTicks;
+            if (gPlayState->pauseCtx.state == 6) ++check.menuTicks;
+            havePreviousStep = false;
+        } else if (check.pausedTicks && !check.resumedTick) {
+            check.resumedTick = static_cast<unsigned>(tick + 1);
+        }
+        if (paused || check.resumedTick == tick + 1) {
+            const auto* held = GET_PLAYER(gPlayState)->heldActor;
+            if (!held || held->id != ACTOR_EN_ARROW || held->parent != &GET_PLAYER(gPlayState)->actor)
+                Fail("drawn arrow missing across pause");
+        }
+        if (!paused && fixture.value("player_hz", 20) == 120 && highSteps != previousWorldHighSteps + 6)
+            Fail("aim did not run six Player steps on active world tick");
     }
     if (highSteps != previousWorldHighSteps) ++highWorldTransactions;
     previousWorldHighSteps = highSteps;

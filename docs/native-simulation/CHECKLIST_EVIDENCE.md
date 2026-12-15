@@ -3,7 +3,7 @@
 One representative per [review row](COMPATIBILITY_REVIEW.md), audited December 15.
 Fixture names are filenames without .json under scripts/native-simulation/fixtures
 (player-world or player-high-rate). Each folder in the evidence column is under
-build and contains corpus_result.json. Current means the checklist build.
+build and contains corpus_result.json. Current means either December 15 checklist build documented in TESTING.md.
 Prior means an earlier executable with the same fixture ID and SHA256. The
 historical rows are useful for choosing reruns and do not certify this binary.
 Human refers to previous observations, with limits in the review.
@@ -17,10 +17,10 @@ and target movement does not verify the reticle. See the
 |Row|Fixture|Example|Evidence|Additional check|
 |---|---|---|---|---|
 |01|next-frame-motion-120|Input submission|Prior `heavy-clock-motion-1212`|Physical latency needs external measurement|
-|02|gohma-repeat-120|Impact pause lifetime|Current `checklist-1215`|Pause mid-action and swap equipment|
+|02|pause-aim-120|Menu pause and resume with drawn arrow|Current `pause-1215`|Swap equipment during the pause|
 |03|roll-recovery-120|Roll action exit|Current `checklist-1215-actions`|Watch root and upper-body blending|
 |04|c-up-look-120|Low-health look|Current `checklist-1215`|Check quake and water camera motion|
-|05|dungeon-arrow-switch-120|Arrow contact|Prior `combat-items-20261209-extended`|Inspect hand and projectile alignment|
+|05|pause-aim-120|Arrow attachment and contact|Current `pause-1215`|Inspect hand and projectile alignment|
 |06|—|Mounted ride previously played|Human|Jump fences and switch to archery|
 |07|—|Vanilla comparison|Human|Rotate on sloping roads and watch shadow edges|
 |08|targeted-strafe-reversal-120|Target movement|Current `checklist-1215-actions`|Watch reticle and bars through reversal|

@@ -3691,3 +3691,19 @@ python -B -m unittest discover -s scripts/native-simulation -p test_play_scenari
 passed four launcher tests. play_scenario.py --list reports 22 setups.
 See CHECKLIST_EVIDENCE.md for earlier results matched by internal ID and
 SHA256 of fixture bytes in local build/*/corpus_result.json receipts.
+
+## Inventory pause with attached projectile (2026-12-15)
+
+Release baseline helper pause-1215 at 8dc9e47cf plus the test-only
+NativeSimulationTest change. SHA256
+325F9A1F5E1C040B99E72B0941F436308E5DF8E9E36C07CE3C3B799580EDF46E.
+run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough
+--output build/pause-1215 with player-world pause-aim-20 and pause-aim-120
+once each. Both passed. Start opens and closes the inventory while C is
+held. Of 160 ticks, 61 skipped the switch update and 29 were in menu
+state 6. Checked parented arrow and unchanged ammunition throughout the
+pause, attachment on resumption, no high steps while paused, and six per
+active tick at Player120. Both resumed at 82, detached at 102, hit and
+latched at 104 with one arrow spent. Existing uninterrupted switch cases
+still require all updates. No equipment edit, save reload or visual claim.
+The two fixtures exercise ordinary pause via input, without injecting state.
