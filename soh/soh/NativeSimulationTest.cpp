@@ -46,6 +46,7 @@ extern EffectSsInfo sEffectSsInfo;
 #include "message_data_textbox_types.h"
 #include "overlays/actors/ovl_En_Kanban/z_en_kanban.h"
 #include "overlays/actors/ovl_En_Bom/z_en_bom.h"
+#include "overlays/actors/ovl_En_Bombf/z_en_bombf.h"
 #include "overlays/actors/ovl_En_Bom_Chu/z_en_bom_chu.h"
 #include "overlays/actors/ovl_En_Rd/z_en_rd.h"
 #include "overlays/actors/ovl_En_Rr/z_en_rr.h"
@@ -4508,6 +4509,65 @@ struct BombReleaseCheck {
     float launchSpeed = 0.0f, blastDistance = 0.0f;
 } bombRelease;
 
+struct FlowerRoute {
+    Actor* plant = nullptr;
+    uint64_t offer = 0, lift = 0, release = 0, held = 0, freeTicks = 0;
+    int fuse = -1;
+} flowerRoute;
+
+void PlaceAtFlower(PlayState* play) {
+    auto* p = GET_PLAYER(play);
+    Inventory_ChangeUpgrade(UPG_STRENGTH, 1);
+    for (auto* a = play->actorCtx.actorLists[ACTORCAT_PROP].head; a; a = a->next) {
+        if (a->id != ACTOR_EN_BOMBF || !a->update || a->params != BOMBFLOWER_FLOWER) continue;
+        for (int i = 0; i < 8; ++i) {
+            const s16 yaw = i * 0x2000;
+            Vec3f pos = {a->world.pos.x - 29 * Math_SinS(yaw), a->world.pos.y + 35,
+                         a->world.pos.z - 29 * Math_CosS(yaw)};
+            CollisionPoly* floor = nullptr;
+            s32 bgId = BGCHECK_SCENE;
+            pos.y = BgCheck_EntityRaycastFloor5(play, &play->colCtx, &floor, &bgId, &p->actor, &pos);
+            if (!floor || bgId != BGCHECK_SCENE || std::abs(pos.y - a->world.pos.y) > 5) continue;
+            flowerRoute.plant = a;
+            p->actor.world.pos = p->actor.prevPos = p->actor.home.pos = pos;
+            p->yaw = p->actor.world.rot.y = p->actor.shape.rot.y = yaw;
+            Camera_InitPlayerSettings(GET_ACTIVE_CAM(play), p);
+            return;
+        }
+    }
+    Fail("no accessible Bomb Flower at entrance");
+}
+
+void ObserveFlower(PlayState* play) {
+    auto& c = flowerRoute;
+    if (!c.plant) return;
+    auto* p = GET_PLAYER(play);
+    if (p->interactRangeActor == c.plant) ++c.offer;
+    for (auto* a = play->actorCtx.actorLists[ACTORCAT_EXPLOSIVE].head; a; a = a->next) {
+        if (a->id != ACTOR_EN_BOMBF || !a->update || a->params != BOMBFLOWER_BODY) continue;
+        if (a->parent == &p->actor && p->heldActor == a) {
+            if (!c.lift) c.lift = tick + 1;
+            ++c.held;
+        } else if (c.lift && !a->parent && !p->heldActor) {
+            if (!c.release) c.release = tick + 1;
+            ++c.freeTicks;
+        } else continue;
+        const int fuse = reinterpret_cast<EnBombf*>(a)->timer;
+        if (c.fuse >= 0 && c.fuse - fuse != 1) Fail("Bomb Flower fuse drift");
+        c.fuse = fuse;
+    }
+}
+
+void FinishFlower() {
+    const auto& c = flowerRoute;
+    if (!c.plant) return;
+    const bool pass = c.offer && c.lift && c.lift < 35 && c.held > 5 && c.release > 35 && c.freeTicks > 5;
+    json report = {{"passed", pass}, {"offers", c.offer}, {"lift", c.lift}, {"held", c.held},
+                   {"release", c.release}, {"free", c.freeTicks}, {"fuse", c.fuse}};
+    std::ofstream(output / "flower.json") << report.dump(2);
+    if (!pass) Fail("Bomb Flower handoff incomplete: " + report.dump());
+}
+
 void SetupBombRelease() {
     bombRelease.drop = fixture.value("check_bomb_drop", false);
     bombRelease.enabled = bombRelease.drop || fixture.value("check_bomb_throw", false);
@@ -5174,6 +5234,10 @@ void ApplyInitialPlayer() {
     }
     if (fixture.value("check_ledge_traversal", false)) {
         PlaceAtStaticLedge(gPlayState);
+        return;
+    }
+    if (fixture.value("check_flower", false)) {
+        PlaceAtFlower(gPlayState);
         return;
     }
     if (fixture.value("check_shop_purchase", false)) {
@@ -6396,7 +6460,7 @@ extern "C" void NativeSimTest_SceneInit() {
         } else if (faroreReturn.enabled) {
             if (!faroreReturn.departureTick || faroreReturn.arrivalTick ||
                 gSaveContext.respawnFlag != 3 || gSaveContext.entranceIndex != faroreReturn.entrance)
-                Fail("scene transition outside the fixture’s observed Farore return");
+                Fail("scene transition outside the fixtureâ€™s observed Farore return");
             faroreReturn.arrivalTick = tick + 1;
         } else {
             Fail("scene transitions are outside the schema-1 canonical fixture envelope");
@@ -7074,6 +7138,7 @@ extern "C" void NativeSimTest_EndFrame() {
     ObserveMinuetLesson(gPlayState);
     ObserveFairyRevival(gPlayState);
     ObserveGameOver(gPlayState);
+    ObserveFlower(gPlayState);
     ObserveBombRelease(gPlayState);
     ObserveBombchu(gPlayState);
     ObserveRedeadGrab(gPlayState);
@@ -7328,6 +7393,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishHardLanding();
         FinishFairyRevival();
         FinishGameOver();
+        FinishFlower();
         FinishBombRelease();
         FinishBombchu();
         FinishRedeadGrab();

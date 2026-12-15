@@ -1,0 +1,54 @@
+# Player120 progression
+
+**Reported frontier** - the player bought supplies and got through the Deku Tree.
+Continue toward the castle in [ordinary play](PLAYTHROUGH.md). Keep personal saves
+separate. Do not import debug equipment, jump scenes or use a fixture save.
+
+For each leg, record the build, last reachable milestone, whether movement
+and short presses worked, and any switch to Original20. Check that the next
+area is playable. If a workaround is needed, retain the blocker until the
+same action succeeds at Player120. Test reload at natural breaks. The order
+below is a route, not a requirement to prevent other valid dungeon orders.
+
+|Leg|Normal progression checkpoints|Normal status|
+|---|---|---|
+|R01|Leave home, get Kokiri Sword, buy and equip Deku Shield, pass Mido, clear Deku Tree, receive Emerald and Fairy Ocarina, reach field|User reached dungeon completion. Bridge exit and reload unconfirmed|
+|R02|Castle courtyard and letter, Saria's Song, Goron City, Bomb Bag, King Dodongo, Ruby and mountain exit|Pending|
+|R03|Bottle and letter, King Zora, fish entry, carry Ruto, boomerang, Barinade, Sapphire, Ocarina of Time and adult transition|Pending|
+|R04|Adult equipment, graveyard race and Hookshot, meadow access, twisted rooms, Poe puzzle, Phantom Ganon and return|Pending|
+|R05|Goron Tunic, crater crossing, prisoners, Hammer, Volvagia and return|Pending|
+|R06|Blue Fire, Iron Boots, underwater access, water levels, Dark Link, Longshot, Morpha and return|Pending|
+|R07|Windmill song and child well, Lens, Shadow entry, boat, Bongo Bongo and return|Pending|
+|R08|Fortress prisoners and card, desert crossing, child and adult Spirit sections, gauntlets, Mirror Shield, Twinrova and return|Pending|
+|R09|Light Arrows, bridge, trials, tower, Ganondorf, escape, Ganon and ending|Pending|
+|R10|At appropriate ages check Epona, archery, trade, fishing, shops, masks, upgrades and optional items|Pending|
+
+## Isolated evidence
+
+These are direct starts or replay checks. Never advance the normal frontier
+from them. Fixture names refer to scripts/native-simulation/fixtures/player-world.
+
+### R01
+
+- User confirmed shopping worked during progression. Do not repeat shop checks without a defect.
+- Kokiri tunnel traversal and reverse exit have prior checks. Neither proves
+  sword acquisition. Mido's body collision check does not prove passage.
+- The gate in ovl_En_Md/z_en_md.c reads **equipped** sword and shield.
+  If passage fails on reload, check EVENTCHKINF_SHOWED_MIDO_SWORD_SHIELD.
+- Inside the tree, connect the climb, slingshot, web drop, torch puzzle,
+  moving platform, ordered Scrub encounter and boss door. Existing isolated
+  checks cover parts of this sequence (S19, S25, S27, S29 and C24).
+- The child eye replay starts with Gohma vulnerable. Check natural stun,
+  defeat and warp only if a problem recurs. Confirm the bridge exit next.
+  The adult combat probes do not count toward R01.
+
+### R02
+
+- trail-flower-20 and trail-flower-120 passed the isolated pickup and release
+  with a staged bracelet. The lift and release occur two world ticks earlier
+  at 120. Both hold for 32 world ticks. Check running throw and opening the
+  cavern on the route. No normal-save R02 progress inferred.
+- Prioritize castle stealth and the letter exchange at the Kakariko guard,
+  then the song and bracelet handoff, cavern entrance, stairs, bomb puzzles,
+  dungeon completion and return. Do not treat isolated Bomb Bag or switch
+  replays as a completed route.

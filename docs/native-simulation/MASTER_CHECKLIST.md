@@ -14,11 +14,11 @@ and [test log](TESTING.md) retain the detailed evidence.
 |2. Enemies|94|9|9|0|
 |4. Terrain and mechanisms|199|54|54|0|
 |5. Items and projectiles|32|26|26|0|
-|6. World interactions|195|28|28|0|
+|6. World interactions|195|29|29|0|
 |7. Rendering|9|9|9|0|
 |3. Boss encounters|29|2|2|0|
-|8. Playthrough|10|0|0|0|
-|Actor IDs|430|40|40|0|
+|8. Playthrough|10|1|1|0|
+|Actor IDs|430|41|41|0|
 |Compatibility areas|48|48|48|0|
 |Surface behaviors|33|33|33|0|
 |Actors registering dynamic collision|124|10|10|0|
@@ -29,10 +29,10 @@ and [test log](TESTING.md) retain the detailed evidence.
 |---|---:|---:|---:|---:|---:|
 |Movement|11|0|0|0|419|
 |Animation|3|0|0|0|427|
-|Contact|27|0|0|0|403|
+|Contact|28|0|0|0|402|
 |Response|2|3|0|0|425|
-|Timing|27|0|0|0|403|
-|Tests|40|0|0|0|390|
+|Timing|28|0|0|0|402|
+|Tests|41|0|0|0|389|
 <!-- counts -->
 
 The first eight lines partition the ledger. The lines below them are overlapping
@@ -54,8 +54,7 @@ zero. Existing bounded passes remain valid for their recorded builds and cases.
 Phase numbers are stable catalog IDs. The route is the work queue.
 Existing evidence counts. Do not rerun a matrix to fill columns.
 
-1. **Play through R01–R10 now**, starting with Kokiri Forest and the Deku
-   Tree. Track the furthest confirmed progression point, blockers, workarounds
+1. **Follow [R01 through R10](ROUTE_PROGRESS.md)** from the reported frontier. Track the furthest confirmed progression point, blockers, workarounds
    and unplayed sections. Use direct boots for isolated checks. Preserve normal
    save progression as a separate result. Report any need to switch to 20 Hz.
 2. **Protect Player120 throughout.** Check movement, aiming, targeting,

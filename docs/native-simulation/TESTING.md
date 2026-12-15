@@ -3737,3 +3737,21 @@ PlayerContact::Consume at the next world boundary. One reservation, commit
 and cut per case. The verifier checks the existing boundary contract.
 Immediate contact response remains open. No physical display timing,
 human play, other actors or production timing change claimed.
+
+## R02 Bomb Flower (2026-12-15)
+
+Incremental Release baseline helper flower-clock-1215 on 3aacdbc53 plus
+NativeSimulationTest changes. SHA256
+778F415998FAD9C9B40B35B6F8B001C1F1717B36EC1137829B8E45DE33F15CE5.
+Initial flower-1215 build rejected narrowing of test tick counters.
+Corrected to uint64_t. Two unrelated diagnostic strings had their original
+encoding restored after the build. No production behavior changed.
+
+run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough
+--output build/flower-clock-1215 with player-world trail-flower-20 and
+trail-flower-120 once each. Place child near an existing trail plant with
+strength one. No forced parent, carry action or spawned bomb. A at q19
+and q217. Body parent and held actor agreed on tick 9 / 7. Released on
+41 / 39. Both held 32 ticks, fuse decremented one per world observation
+and ended at 79 / 77. The 100 ms earlier handoffs remain a timing
+difference. No explosion, rock opening or normal-save claim.
