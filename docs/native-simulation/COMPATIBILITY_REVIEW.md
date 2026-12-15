@@ -1,5 +1,8 @@
 # Player120 compatibility review
 
+Use the [master checklist](MASTER_CHECKLIST.md) for project-wide priorities
+and reporting. This review provides the C01–C48 evidence layer.
+
 For terrain, water, traversal and moving supports, see the
 [surface checklist](SURFACE_CHECKLIST.md).
 

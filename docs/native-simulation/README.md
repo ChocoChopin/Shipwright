@@ -1,9 +1,9 @@
 # Native simulation rates: architecture handoff
 
-Latest checkpoint: [one-enemy Stalfos experiment](STALFOS120.md), the resolved
-slope/void assertion, and14 prepared human scenarios. Exact build and bounded
-results are in TESTING.md. The next step is user-directed playtesting; the game
-is left closed. Earlier checkpoint descriptions below are historical.
+Start with the [120 Hz master checklist and progress report](MASTER_CHECKLIST.md).
+The [actor and mechanism ledger](MASTER_CHECKLIST.csv) tracks individual
+dimensions. See [test evidence](TESTING.md) and the [22 prepared scenarios](PLAYTEST_ITINERARY.md).
+Earlier checkpoint descriptions below are historical.
 
 
 ## Current direction (2026-10-29)
