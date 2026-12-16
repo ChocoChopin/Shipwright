@@ -50,8 +50,10 @@ from them. Fixture names refer to scripts/native-simulation/fixtures/player-worl
 
 - trail-flower-20 and trail-flower-120 passed the isolated pickup and release
   with a staged bracelet. The lift and release occur two world ticks earlier
-  at 120. Both hold for 32 world ticks. Check running throw and opening the
-  cavern on the route. No normal-save R02 progress inferred.
+  at 120. Both hold for 32 world ticks. trail-cavern-20/120 added a running throw
+  with the same steering target. Both opened the cavern and recovered.
+  A longer approach toward a different point opened it only at 20. Retain
+  that difference for carry/throw review. Check entry and reload on route. No normal-save R02 progress inferred.
 - Prioritize castle stealth and the letter exchange at the Kakariko guard,
   then the song and bracelet handoff, cavern entrance, stairs, bomb puzzles,
   dungeon completion and return. Do not treat isolated Bomb Bag or switch

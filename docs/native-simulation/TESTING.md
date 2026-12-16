@@ -3773,3 +3773,22 @@ opportunities. Acceptance text appeared at tick 44 / 43. Both opened at
 outside cutscene after text closed was 1463 / 1461 (100 ms earlier at
 120). Both ended idle. Player120 recorded 9300 steps over 1550 ticks.
 No walk-through, save persistence or castle acquisition claimed.
+
+### R02 Death Mountain Trail running throw
+
+Release trail-cavern-release-1215 on f4dfbb822 plus this harness, unchanged
+dependencies, exe B9E14A3165C0264E89DF91DC32C80BEEA8640C3CB5A3A26AE6F78378DDD17737.
+Run run_corpus.py run with x64/Release/soh.exe, build/playthrough assets and
+player-world/trail-cavern-{20,120}.json. Outputs build/trail-cavern-1215i
+(20) and h (120). Stage bracelet at the plant. Steer from q174 toward
+(-1579,-610), press A q217 and release q223. Both throws opened the
+entrance (156/155), then main camera outside cutscene (219/216).
+No scene crossing asserted. The intermediate release check verifies the
+released button on the due step while an unchanged stick remains held.
+A new stick direction still requires immediate motion or action response.
+
+Retained build/trail-cavern-1215 initial Player120 verifier failure at
+q223. With steering from q150 toward (-1579,-790), 20 opened at 151
+and 120 (suffix b) landed high and missed. Different release speeds
+5.58/8 and landing positions remain unexplained. Other steering and
+run-up attempts c-g missed or set the flower down. No gameplay changes.

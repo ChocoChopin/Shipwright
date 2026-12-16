@@ -383,7 +383,7 @@ ACTOR_BG_HIDAN_FWBIG,6,PROP,Large Fire Wall (Fire Temple),soh/src/overlays/actor
 ACTOR_BG_JYA_HAHENIRON,6,PROP,Chunks of Iron Knucle Chair and Pillar,soh/src/overlays/actors/ovl_Bg_Jya_Haheniron/z_bg_jya_haheniron.c,0x018F attack params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
 ACTOR_BG_MENKURI_NISEKABE,6,PROP,False Stone Walls (Gerudo Training Ground),soh/src/overlays/actors/ovl_Bg_Menkuri_Nisekabe/z_bg_menkuri_nisekabe.c,0x01CD params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
 ACTOR_BG_PO_SYOKUDAI,6,PROP,Golden Torch (Poe Sisters),soh/src/overlays/actors/ovl_Bg_Po_Syokudai/z_bg_po_syokudai.c,0x0105 receive overlap params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
-ACTOR_BG_SPOT16_BOMBSTONE,6,PROP,Dodongo's Cavern Entrance Blocking Rock,soh/src/overlays/actors/ovl_Bg_Spot16_Bombstone/z_bg_spot16_bombstone.c,0x00CD receive overlap params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
+ACTOR_BG_SPOT16_BOMBSTONE,6,PROP,Dodongo's Cavern Entrance Blocking Rock,soh/src/overlays/actors/ovl_Bg_Spot16_Bombstone/z_bg_spot16_bombstone.c,0x00CD receive overlap params,-,-,P,P,P,P,trail-cavern-20/120 event and camera,Check passage and persistence after reloading
 ACTOR_BG_SPOT16_DOUGHNUT,6,PROP,Cloud Ring (Death Mountain),soh/src/overlays/actors/ovl_Bg_Spot16_Doughnut/z_bg_spot16_doughnut.c,0x00E5 params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
 ACTOR_BG_TOKI_SWD,6,PROP,Master Sword,soh/src/overlays/actors/ovl_Bg_Toki_Swd/z_bg_toki_swd.c;soh/src/overlays/actors/ovl_Bg_Toki_Swd/z_bg_toki_swd_cutscene_data_1.c;soh/src/overlays/actors/ovl_Bg_Toki_Swd/z_bg_toki_swd_cutscene_data_2.c;soh/src/overlays/actors/ovl_Bg_Toki_Swd/z_bg_toki_swd_cutscene_data_3.c,0x006C overlap,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
 ACTOR_DEMO_6K,6,PROP,"Sages, Balls of Light (Cutscene)",soh/src/overlays/actors/ovl_Demo_6K/z_demo_6k.c,0x00F5 params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
@@ -408,7 +408,7 @@ ACTOR_END_TITLE,6,ITEMACTION,The End message,soh/src/overlays/actors/ovl_End_Tit
 ACTOR_EN_ANI,6,NPC,Kakariko Village Rooftop Man,soh/src/overlays/actors/ovl_En_Ani/z_en_ani.c,0x0167 overlap,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
 ACTOR_EN_AROW_TRAP,6,PROP,Arrow Trap,soh/src/overlays/actors/ovl_En_Arow_Trap/z_en_arow_trap.c,0x0081,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
 ACTOR_EN_BIRD,6,PROP,Brown Bird,soh/src/overlays/actors/ovl_En_Bird/z_en_bird.c,0x0072 params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
-ACTOR_EN_BOMBF,6,PROP,Bombflower,soh/src/overlays/actors/ovl_En_Bombf/z_en_bombf.c,0x004C attack receive overlap params,-,-,P,-,P,P,trail-flower-20/120 pickup and release,Confirm running throw and cavern rock destruction
+ACTOR_EN_BOMBF,6,PROP,Bombflower,soh/src/overlays/actors/ovl_En_Bombf/z_en_bombf.c,0x004C attack receive overlap params,-,-,P,-,P,P,trail-flower and trail-cavern 20/120 lift and throw,Investigate divergent landing on longer approach
 ACTOR_EN_BOM_BOWL_MAN,6,NPC,Bombchu Bowling Alley Lady,soh/src/overlays/actors/ovl_En_Bom_Bowl_Man/z_en_bom_bowl_man.c,0x014B,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
 ACTOR_EN_BOM_BOWL_PIT,6,PROP,Bombchu Bowling Alley Final Target,soh/src/overlays/actors/ovl_En_Bom_Bowl_Pit/z_en_bom_bowl_pit.c,0x014C,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
 ACTOR_EN_BOX,6,CHEST,Treasure Chest,soh/src/overlays/actors/ovl_En_Box/z_en_box.c,0x000A dynamic params,-,-,P,-,P,P,C42 dungeon-chest-120 and S02,Split distinct reachable variants. Classify reachable interaction and verify handoff
@@ -579,7 +579,7 @@ C10,7,Review,Cosmetic dynamics/effects/audio,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,
 C48,7,Review,Busy scenes and presentation continuity,COMPATIBILITY_REVIEW.md,,P,-,-,-,-,P,CHECKLIST_EVIDENCE.md 48 stalfos-strafe-120,Watch motion through death and replacement
 X11,7,Shared,Visible feedback,COMPATIBILITY_REVIEW.md,,-,-,-,-,-,P,C03-C09,"Inspect rendered response, pacing and attached models in motion"
 R01,8,Route,Forest and Deku Tree,ROUTE_PROGRESS.md,,-,-,-,-,-,P,User got through Deku Tree including shopping,Confirm bridge exit and persistence at next natural reload
-R02,8,Route,"Castle, mountain and Dodongo",ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Isolated letter and Bomb Flower handoffs passed. Confirm castle access and mountain gate in normal play
+R02,8,Route,"Castle, mountain and Dodongo",ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Isolated letter and cavern opening passed. Confirm castle access and mountain gate in normal play
 R03,8,Route,Zora route and Jabu-Jabu,PLAYTEST_ITINERARY.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
 R04,8,Route,Time travel and Forest Temple,PLAYTEST_ITINERARY.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
 R05,8,Route,Fire Temple,PLAYTEST_ITINERARY.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."

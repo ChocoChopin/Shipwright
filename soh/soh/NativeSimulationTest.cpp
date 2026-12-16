@@ -4580,9 +4580,16 @@ struct FlowerRoute {
     Actor* plant = nullptr;
     uint64_t offer = 0, lift = 0, release = 0, held = 0, freeTicks = 0;
     int fuse = -1;
+    bool cavern = false;
+    uint64_t opened = 0, recovered = 0;
+    Vec3f lastBody = {};
+    float throwSpeed = 0;
 } flowerRoute;
 
 void PlaceAtFlower(PlayState* play) {
+    flowerRoute.cavern = fixture.value("open_cavern", false);
+    if (flowerRoute.cavern && Flags_GetEventChkInf(EVENTCHKINF_BOMBED_DODONGOS_CAVERN_ENTRANCE))
+        Fail("cavern entrance already open");
     auto* p = GET_PLAYER(play);
     Inventory_ChangeUpgrade(UPG_STRENGTH, 1);
     for (auto* a = play->actorCtx.actorLists[ACTORCAT_PROP].head; a; a = a->next) {
@@ -4609,6 +4616,11 @@ void ObserveFlower(PlayState* play) {
     auto& c = flowerRoute;
     if (!c.plant) return;
     auto* p = GET_PLAYER(play);
+    if (c.cavern && Flags_GetEventChkInf(EVENTCHKINF_BOMBED_DODONGOS_CAVERN_ENTRANCE)) {
+        if (!c.opened) c.opened = tick + 1;
+        if (!c.recovered && !Player_InCsMode(play) && play->activeCamera == CAM_ID_MAIN)
+            c.recovered = tick + 1;
+    }
     if (p->interactRangeActor == c.plant) ++c.offer;
     for (auto* a = play->actorCtx.actorLists[ACTORCAT_EXPLOSIVE].head; a; a = a->next) {
         if (a->id != ACTOR_EN_BOMBF || !a->update || a->params != BOMBFLOWER_BODY) continue;
@@ -4616,7 +4628,11 @@ void ObserveFlower(PlayState* play) {
             if (!c.lift) c.lift = tick + 1;
             ++c.held;
         } else if (c.lift && !a->parent && !p->heldActor) {
-            if (!c.release) c.release = tick + 1;
+            if (!c.release) {
+                c.release = tick + 1;
+                c.throwSpeed = a->speedXZ;
+            }
+            c.lastBody = a->world.pos;
             ++c.freeTicks;
         } else continue;
         const int fuse = reinterpret_cast<EnBombf*>(a)->timer;
@@ -4628,9 +4644,17 @@ void ObserveFlower(PlayState* play) {
 void FinishFlower() {
     const auto& c = flowerRoute;
     if (!c.plant) return;
-    const bool pass = c.offer && c.lift && c.lift < 35 && c.held > 5 && c.release > 35 && c.freeTicks > 5;
+    const bool pass = c.offer && c.lift && c.lift < 35 && c.held > 5 && c.release > 35 && c.freeTicks > 5 &&
+        (!c.cavern || (c.throwSpeed > 0 && c.opened > c.release && c.recovered > c.opened &&
+                       Flags_GetEventChkInf(EVENTCHKINF_BOMBED_DODONGOS_CAVERN_ENTRANCE)));
     json report = {{"passed", pass}, {"offers", c.offer}, {"lift", c.lift}, {"held", c.held},
                    {"release", c.release}, {"free", c.freeTicks}, {"fuse", c.fuse}};
+    if (c.cavern) {
+        report["speed"] = c.throwSpeed;
+        report["last_body"] = {c.lastBody.x, c.lastBody.y, c.lastBody.z};
+        report["opened"] = c.opened;
+        report["recovered"] = c.recovered;
+    }
     std::ofstream(output / "flower.json") << report.dump(2);
     if (!pass) Fail("Bomb Flower handoff incomplete: " + report.dump());
 }
@@ -5859,7 +5883,9 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
             }
             ++aimResponseChecks;
         }
-        for (const auto& event:fixture.at("input")) {
+        const auto& events = fixture.at("input");
+        for (size_t index = 0; index < events.size(); ++index) {
+            const auto& event = events[index];
             const uint64_t n=event.at("time_num").get<uint64_t>()*120,d=event.at("time_den").get<uint64_t>();
             if (n%d || event.at("buttons")!=0 || (event.value("stick_x",0)==0 && event.value("stick_y",0)==0)) continue;
             const uint64_t edge=n/d,due=(edge+q-1)/q*q;
@@ -5872,6 +5898,17 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
                 (PLAYER_STATE2_FROZEN | PLAYER_STATE2_GRABBED_BY_ENEMY);
             if (t.sequence!=event.at("sequence").get<uint64_t>() || t.consumingStep!=t.step)
                 Fail("control input was not consumed at next intermediate Player boundary");
+            // Releasing a button with the stick held is a button edge. During
+            // a throw it must arrive immediately, without restarting movement.
+            if (index && events[index - 1].value("stick_x", 0) == event.value("stick_x", 0) &&
+                events[index - 1].value("stick_y", 0) == event.value("stick_y", 0) &&
+                events[index - 1].at("buttons") != 0) {
+                const auto released = events[index - 1].at("buttons").get<uint16_t>();
+                if ((t.released & released) != released) Fail("missing held-stick button release");
+                controlChecks.push_back({{"edge_q", edge}, {"response_q", due}, {"released", released},
+                                         {"movement_expected", false}});
+                continue;
+            }
             const bool ledgeClimbInput = ledgeTraversal.wallIndex >= 0 &&
                 (a.stateFlags1 & PLAYER_STATE1_HANGING_OFF_LEDGE) && a.av1.actionVar1 != 0;
             if (ledgeClimbInput) {
