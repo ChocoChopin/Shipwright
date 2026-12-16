@@ -3939,6 +3939,50 @@ void FinishMilk(PlayState* play) {
     if (!passed) Fail("milk consumption incomplete: " + report.dump());
 }
 
+struct JabuEntryCheck {
+    bool enabled = false;
+    uint64_t pourQ = 0, drops = 0, offered = 0, arrival = 0, ready = 0, stepsAtReady = 0;
+} jabuEntry;
+
+void SetupJabuEntry(PlayState* play) {
+    if (!fixture.value("check_jabu_entry", false)) return;
+    if (play->sceneNum != SCENE_ZORAS_FOUNTAIN || !LINK_IS_CHILD ||
+        Flags_GetEventChkInf(EVENTCHKINF_OFFERED_FISH_TO_JABU_JABU))
+        Fail("requires child at fountain before feeding");
+    jabuEntry.enabled = true;
+    gSaveContext.inventory.items[SLOT_BOTTLE_1] = ITEM_FISH;
+    gSaveContext.equips.buttonItems[1] = ITEM_FISH;
+    gSaveContext.equips.cButtonSlots[0] = SLOT_BOTTLE_1;
+}
+
+void ObserveJabuEntry(PlayState* play) {
+    auto& j = jabuEntry;
+    if (!j.enabled) return;
+    if (!j.offered && Flags_GetEventChkInf(EVENTCHKINF_OFFERED_FISH_TO_JABU_JABU)) j.offered = tick + 1;
+    if (j.arrival && !j.ready && play->sceneNum == SCENE_JABU_JABU && play->csCtx.state == 0 &&
+        play->transitionMode == 0 && play->activeCamera == CAM_ID_MAIN && !Player_InCsMode(play) &&
+        !std::strcmp(NativeSimTest_PlayerActionName(GET_PLAYER(play)), "Player_Action_Idle")) {
+        j.ready = tick + 1;
+        j.stepsAtReady = highSteps;
+    }
+}
+
+void FinishJabuEntry(PlayState* play) {
+    const auto& j = jabuEntry;
+    if (!j.enabled) return;
+    const bool high = fixture.value("player_hz", 20) == 120;
+    const bool empty = gSaveContext.inventory.items[SLOT_BOTTLE_1] == ITEM_BOTTLE &&
+        gSaveContext.equips.buttonItems[1] == ITEM_BOTTLE && gSaveContext.equips.cButtonSlots[0] == SLOT_BOTTLE_1;
+    const bool passed = j.pourQ && j.drops == 1 && empty && j.offered > j.pourQ / 6 &&
+        j.arrival > j.offered && j.ready >= j.arrival && play->sceneNum == SCENE_JABU_JABU &&
+        Flags_GetEventChkInf(EVENTCHKINF_OFFERED_FISH_TO_JABU_JABU) && (!high || highSteps > j.stepsAtReady);
+    const json report = {{"passed", passed}, {"pour_q", j.pourQ}, {"drops", j.drops}, {"empty", empty},
+        {"offered", j.offered}, {"arrival", j.arrival}, {"ready", j.ready}, {"scene", play->sceneNum},
+        {"action", NativeSimTest_PlayerActionName(GET_PLAYER(play))}, {"high_steps_after_idle", highSteps - j.stepsAtReady}};
+    std::ofstream(output / "jabu-entry.json") << report.dump(2);
+    if (!passed) Fail("Jabu entry incomplete " + report.dump());
+}
+
 struct BottleFishCheck {
     bool enabled = false;
     Actor* source = nullptr;
@@ -3963,6 +4007,10 @@ void SetupBottleFish(PlayState* play) {
 }
 
 void ObserveBottleFishPlayer(const char* site, PlayState* play) {
+    if (jabuEntry.enabled && measuring && !jabuEntry.pourQ &&
+        (!std::strcmp(site, "actor.update.end") || !std::strcmp(site, "player_step.end")) &&
+        play->isPlayerDroppingFish(play))
+        jabuEntry.pourQ = tick * 6 + (!std::strcmp(site, "actor.update.end") ? 0 : PlayerTemporal_Observe().start % 6);
     auto& c = bottleFish;
     if (!c.enabled || !measuring) return;
     auto* p = GET_PLAYER(play);
@@ -5500,6 +5548,7 @@ void ApplySetup() {
     SetupDynaChecks();
     SetupActionClocks();
     SetupMotionEffects();
+    SetupJabuEntry(gPlayState);
     SetupBottleFish(gPlayState);
     SetupMilk(gPlayState);
     spellWaitChecks = {};
@@ -6558,6 +6607,8 @@ extern "C" void NativeSimTest_ActorSpawn(Actor* actor) {
     actorIds[actor] = ++spawnOrdinal;
     if (measuring && combatItem.item == ITEM_NUT && actor->id == ACTOR_EN_ARROW && actor->params == ARROW_NUT)
         ++combatItem.projectiles;
+    if (measuring && jabuEntry.enabled && actor->id == ACTOR_EN_FISH && actor->params == FISH_DROPPED)
+        ++jabuEntry.drops;
     if (measuring && bottleFish.enabled && actor->id == ACTOR_EN_FISH && actor->params == FISH_DROPPED) {
         ++bottleFish.drops;
         bottleFish.dropped = actor;
@@ -6586,7 +6637,11 @@ extern "C" void NativeSimTest_SceneInit() {
     PlayerTemporal_SceneInit();
     if (!enabled) return;
     if (measuring) {
-        if (dungeonProgression.kind == "boss-shutter") {
+        if (jabuEntry.enabled) {
+            if (!jabuEntry.offered || jabuEntry.arrival || gSaveContext.entranceIndex != ENTR_JABU_JABU_ENTRANCE)
+                Fail("unexpected transition during Jabu offering");
+            jabuEntry.arrival = tick + 1;
+        } else if (dungeonProgression.kind == "boss-shutter") {
             auto& check = dungeonProgression;
             if (check.bossArrivalTick || !check.bossRoomReached || !check.shutterUnlocked ||
                 gSaveContext.entranceIndex != ENTR_FIRE_TEMPLE_BOSS_ENTRANCE)
@@ -7276,6 +7331,7 @@ extern "C" void NativeSimTest_EndFrame() {
     ObserveDoorLockBoundary(gPlayState);
     ObserveGateLetter(gPlayState);
     ObserveAnjuBoundary(gPlayState);
+    ObserveJabuEntry(gPlayState);
     ObserveBottleFishBoundary(gPlayState);
     ObserveMilkBoundary();
     ObserveDungeonProgressionBoundary(gPlayState);
@@ -7534,6 +7590,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishFaroreReturn();
         FinishGateLetter(gPlayState);
         FinishAnjuTrade(gPlayState);
+        FinishJabuEntry(gPlayState);
         FinishBottleFish(gPlayState);
         FinishMilk(gPlayState);
         FinishShopPurchase(gPlayState);

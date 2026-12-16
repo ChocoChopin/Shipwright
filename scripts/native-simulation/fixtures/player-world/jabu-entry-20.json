@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "id": "jabu-entry-20",
+  "category": "player-world",
+  "description": "Offer a bottled fish at the fountain and regain control inside Jabu-Jabu",
+  "rate_hz": 20,
+  "player_hz": 20,
+  "require_player_hz": false,
+  "ticks": 825,
+  "seed": 1314083889,
+  "entrance": 549,
+  "age": 1,
+  "setup_ticks": 330,
+  "initial_player_setup_frame": 290,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 61,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 2,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 67,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [],
+  "initial_player": {
+    "pos": [
+      -1732,
+      52,
+      -44
+    ],
+    "yaw": 16384
+  },
+  "check_jabu_entry": true
+}

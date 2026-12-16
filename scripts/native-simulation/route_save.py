@@ -10,7 +10,7 @@ ROUTES = {
     "R01": {"quest": {18: "Emerald"}, "item": {6: "Slingshot", 7: "Fairy Ocarina"}},
     "R02": {"event": {0x40: "Zelda's Letter", 0x23: "cavern opened"}, "info": {0x76: "guard accepted letter"},
             "quest": {14: "Saria's Song", 19: "Ruby"}, "item": {2: "Bombs"}},
-    "R03": {"event": {0x33: "King Zora moved", 0x45: "Master Sword pulled"},
+    "R03": {"event": {0x33: "King Zora moved", 0x3A: "Jabu fed", 0x45: "Master Sword pulled"},
             "item": {14: "Boomerang", 8: "Ocarina of Time"}, "quest": {20: "Sapphire", 16: "Song of Time"}},
     "R04": {"item": {10: "Hookshot", 3: "Bow"}, "quest": {0: "Forest Medallion"}},
     "R05": {"item": {17: "Hammer"}, "quest": {1: "Fire Medallion"}},

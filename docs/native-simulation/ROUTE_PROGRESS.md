@@ -75,6 +75,14 @@ from them. Fixture names refer to scripts/native-simulation/fixtures/player-worl
   dungeon completion and return. Do not treat isolated Bomb Bag or switch
   replays as a completed route.
 
+### R03
+
+- jabu-entry-20/120 passed. Staged a bottled fish at the fountain.
+  C-left at q61 started pouring at q66 / q61. One fish dropped and
+  the empty bottle remained equipped. Both entered the dungeon on
+  tick 480. Idle returned at 621 / 620. Verify King Zora, actual fish
+  acquisition, reentry, carrying Ruto and dungeon completion on route.
+
 ### R08 and R09
 
 - spirit-child-key-return-120 (1 to 4), spirit-adult-key-return-120

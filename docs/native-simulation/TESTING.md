@@ -3806,3 +3806,16 @@ camera eye travel in scene units were 107/151 (child), 181/138 (adult),
 requiring intermediate camera rotation on world-owned dungeon cameras.
 These cases require main camera travel after room retirement while the
 fast camera path declines ownership. No gameplay edit or whole-route claim.
+
+### R03 Fountain fish offering
+
+Release jabu-entry-1215 on 906b8fb92 plus harness, unchanged dependencies.
+SHA256 F336270CF4FB3A08CE49F11F3487FCC190853B0F7099EC7B13B25BEF01D39D29.
+run_corpus.py run with x64/Release/soh.exe, build/playthrough and
+player-world/jabu-entry-{20,120}.json passed in build/jabu-entry-1215b.
+The first 150-tick setup in build/jabu-entry-1215 did not start pouring
+at 20. Allow 330 setup ticks for the entrance introduction. Stage child
+at the feeding spot with fish on C-left. Press q61 and release q67.
+Pour q66 / q61, one dropped fish, offering flag tick 113, entrance 0x28
+at 480, main camera idle outside cutscene at 621 / 620. Player120 ran
+1230 additional steps. No fresh movement or save reload tested.

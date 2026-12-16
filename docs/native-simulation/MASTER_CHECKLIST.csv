@@ -273,7 +273,7 @@ ACTOR_EN_HORSE_GANON,4,BG,Ganondorf's Horse,soh/src/overlays/actors/ovl_En_Horse
 ACTOR_EN_HORSE_LINK_CHILD,4,BG,Young Epona,soh/src/overlays/actors/ovl_En_Horse_Link_Child/z_en_horse_link_child.c,0x009A overlap,-,-,-,-,-,-,,"Check approach, support, release and obstruction"
 ACTOR_EN_HORSE_NORMAL,4,BG,Horse,soh/src/overlays/actors/ovl_En_Horse_Normal/z_en_horse_normal.c,0x003C overlap params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
 ACTOR_EN_HORSE_ZELDA,4,BG,Zelda's Horse,soh/src/overlays/actors/ovl_En_Horse_Zelda/z_en_horse_zelda.c,0x005B overlap,-,-,-,-,-,-,,"Check approach, support, release and obstruction"
-ACTOR_EN_JJ,4,ITEMACTION,Lord Jabu-Jabu,soh/src/overlays/actors/ovl_En_Jj/z_en_jj.c;soh/src/overlays/actors/ovl_En_Jj/z_en_jj_cutscene_data.c,0x005A dynamic overlap params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
+ACTOR_EN_JJ,4,ITEMACTION,Lord Jabu-Jabu,soh/src/overlays/actors/ovl_En_Jj/z_en_jj.c;soh/src/overlays/actors/ovl_En_Jj/z_en_jj_cutscene_data.c,0x005A dynamic overlap params,-,-,-,P,P,P,jabu-entry-20/120 feeding and scene transfer,Check reentry after saving
 ACTOR_EN_JSJUTAN,4,NPC,Magic Carpet Man Carpet,soh/src/overlays/actors/ovl_En_Jsjutan/z_en_jsjutan.c,0x016B dynamic params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
 ACTOR_EN_LIGHTBOX,4,PROP,Large noisy stone,soh/src/overlays/actors/ovl_En_Lightbox/z_en_lightbox.c,0x007C dynamic,-,-,-,-,-,-,,"Check approach, support, release and obstruction"
 ACTOR_EN_PO_DESERT,4,BG,Poe Guide (Haunted Wasteland),soh/src/overlays/actors/ovl_En_Po_Desert/z_en_po_desert.c,0x01BF overlap params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
@@ -351,7 +351,7 @@ ACTOR_EN_BOM,5,EXPLOSIVE,Bomb,soh/src/overlays/actors/ovl_En_Bom/z_en_bom.c,0x00
 ACTOR_EN_BOM_CHU,5,EXPLOSIVE,Bombchu,soh/src/overlays/actors/ovl_En_Bom_Chu/z_en_bom_chu.c,0x00DA receive overlap,P,-,P,-,-,P,kokiri-bombchu-120,"Check attach, use, impact and cleanup"
 ACTOR_EN_BOOM,5,MISC,Boomerang,soh/src/overlays/actors/ovl_En_Boom/z_en_boom.c,0x0032 params,P,-,-,-,P,P,C33 return,"Split distinct reachable variants. Check attach, use, impact and cleanup"
 ACTOR_EN_ELF,5,ITEMACTION,Fairy,soh/src/overlays/actors/ovl_En_Elf/z_en_elf.c,0x0018,-,-,-,-,-,-,,"Check attach, use, impact and cleanup"
-ACTOR_EN_FISH,5,ITEMACTION,Fish,soh/src/overlays/actors/ovl_En_Fish/z_en_fish.c,0x0021 overlap params,-,-,P,-,-,P,C35 bottle,"Split distinct reachable variants. Check attach, use, impact and cleanup"
+ACTOR_EN_FISH,5,ITEMACTION,Fish,soh/src/overlays/actors/ovl_En_Fish/z_en_fish.c,0x0021 overlap params,-,-,P,-,-,P,C35 bottle and jabu-entry-20/120,"Split distinct reachable variants. Check attach, use, impact and cleanup"
 ACTOR_EN_ITEM00,5,MISC,Collectibles,soh/src/code/z_en_item00.c,0x0015 receive params,-,-,P,-,-,P,C46 green rupee,"Split distinct reachable variants. Check attach, use, impact and cleanup"
 ACTOR_EN_M_FIRE1,5,MISC,Thrown Deku Nut,soh/src/overlays/actors/ovl_En_M_Fire1/z_en_m_fire1.c,0x0056 attack params,-,-,P,-,-,P,dungeon-nut-stun-120,"Split distinct reachable variants. Check attach, use, impact and cleanup"
 ACTOR_EN_M_THUNDER,5,ITEMACTION,Spin Attack,soh/src/overlays/actors/ovl_En_M_Thunder/z_en_m_thunder.c,0x0057 attack params,-,-,-,-,-,-,,"Split distinct reachable variants. Check attach, use, impact and cleanup"
@@ -580,7 +580,7 @@ C48,7,Review,Busy scenes and presentation continuity,COMPATIBILITY_REVIEW.md,,P,
 X11,7,Shared,Visible feedback,COMPATIBILITY_REVIEW.md,,-,-,-,-,-,P,C03-C09,"Inspect rendered response, pacing and attached models in motion"
 R01,8,Route,Forest and Deku Tree,ROUTE_PROGRESS.md,,-,-,-,-,-,P,User got through Deku Tree including shopping,Confirm bridge exit and persistence at next natural reload
 R02,8,Route,"Castle, mountain and Dodongo",ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Isolated letter and cavern opening passed. Confirm castle access and mountain gate in normal play
-R03,8,Route,Zora route and Jabu-Jabu,PLAYTEST_ITINERARY.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
+R03,8,Route,Zora route and Jabu-Jabu,ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Fish offering isolated. Verify access and dungeon on normal route
 R04,8,Route,Time travel and Forest Temple,PLAYTEST_ITINERARY.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
 R05,8,Route,Fire Temple,PLAYTEST_ITINERARY.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
 R06,8,Route,Ice Cavern and Water Temple,PLAYTEST_ITINERARY.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."

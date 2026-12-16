@@ -23,6 +23,7 @@ class RouteSave(unittest.TestCase):
 
     def test_flags_are_independent(self):
         self.data["eventChkInf"][2] = 8
+        self.data["eventChkInf"][3] = 1 << 10
         self.data["eventChkInf"][11] = 0x8000
         self.data["infTable"][7] = 64
         self.data["inventory"]["questItems"] = (1 << 18) | (1 << 3)
@@ -30,6 +31,7 @@ class RouteSave(unittest.TestCase):
         rows = self.read()
         self.assertEqual(rows["R01"], ["Emerald"])
         self.assertEqual(rows["R02"], ["cavern opened", "guard accepted letter"])
+        self.assertEqual(rows["R03"], ["Jabu fed"])
         self.assertEqual(rows["R04"], [])
         self.assertEqual(rows["R06"], ["Longshot"])
         self.assertEqual(rows["R08"], ["Spirit Medallion"])
