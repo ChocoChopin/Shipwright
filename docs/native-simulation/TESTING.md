@@ -3833,3 +3833,16 @@ Both sides agreed on lift 766/764, release 815/813, second lift 866/864.
 Player120 recorded 5460 steps and poses. Prior Original20 attempts retained
 in build/ruto-carry-1215 (outside pickup range) and suffix b (ended after
 set-down). No forced carry state. No claim of carrying to the next room.
+
+### R03 Ruto across the basement shutter
+
+Release ruto-cross-1215 on 0c8272898 plus harness, unchanged dependencies.
+SHA256 C292A2360A54B9F0EF062D3D51057C1B9C94CE1C25F931F9D5FC4A02EFEDE2C6.
+Same run_corpus.py command as above with the extended ruto-carry pair,
+output build/ruto-cross-1215. Both passed. Walk from tick 900 and press
+A on the first world poll offering a sliding door while carrying Ruto.
+No forced door action or room change after setup. Room 14 settled outside
+cutscene at 964 / 962. Both took 98 ticks from second lift. No loss of
+held actor identity or parent at any observed world boundary after that
+lift. Player120 recorded 6480 steps and poses. Final x differed by 5.12
+units. No assertion of identical trajectories or intermediate attachments.

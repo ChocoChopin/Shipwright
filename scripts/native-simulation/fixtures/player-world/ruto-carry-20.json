@@ -2,11 +2,11 @@
   "schema": 1,
   "id": "ruto-carry-20",
   "category": "player-world",
-  "description": "Talk twice, lift Ruto, put her down and lift her again in the basement",
+  "description": "Talk twice, lift, set down, lift again and carry Ruto through the east basement door",
   "rate_hz": 20,
   "player_hz": 20,
   "require_player_hz": true,
-  "ticks": 910,
+  "ticks": 1080,
   "seed": 1314083889,
   "entrance": 40,
   "age": 1,
@@ -138,6 +138,22 @@
       "buttons": 0,
       "stick_x": 0,
       "stick_y": 0
+    },
+    {
+      "time_num": 5400,
+      "time_den": 120,
+      "sequence": 15,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 60
+    },
+    {
+      "time_num": 5940,
+      "time_den": 120,
+      "sequence": 16,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
     }
   ],
   "assertions": [],
@@ -154,5 +170,6 @@
   "walk_toward_xz": [
     222,
     -3270
-  ]
+  ],
+  "ruto_cross": true
 }

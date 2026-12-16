@@ -86,7 +86,9 @@ from them. Fixture names refer to scripts/native-simulation/fixtures/player-worl
 - ruto-carry-20/120 passed both basement conversations, approach,
   pickup after shock recovery, set-down and second pickup. The prior
   meeting was staged. The first hold lasted 49 world ticks at both rates.
-  Cross-room carriage, water, switches and the platform throw remain open.
+  The extended check carried the same Ruto through the east shutter from
+  room 3 to 14 and unloaded room 3 at both rates. Water, switches and
+  the platform throw remain open.
 
 ### R08 and R09
 

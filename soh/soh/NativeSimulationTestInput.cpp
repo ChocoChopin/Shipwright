@@ -29,6 +29,7 @@ std::vector<PadEvent> sEvents;
 std::array<OSContPad, 4> sPads;
 size_t sNextEvent = 0;
 bool sWalkToward = false;
+bool sRutoCross = false, sDoorPressed = false;
 bool sFollowThrownBomb = false;
 float sWalkX = 0, sWalkZ = 0;
 bool sAdvanceMinuetLesson = false;
@@ -133,7 +134,9 @@ void SamplePad(PadMgr* padMgr, bool worldOpportunity) {
     if ((sWalkToward || sFollowThrownBomb) && NativeSimTest_IsMeasuring() && gPlayState &&
         (padMgr->pads[0].stick_x || padMgr->pads[0].stick_y)) {
         const auto* p = GET_PLAYER(gPlayState);
-        const Vec3f fixedTarget = {sWalkX, 0.0f, sWalkZ};
+        // Only the second walk in this replay starts with Ruto overhead.
+        const bool carrying = sRutoCross && p->heldActor && p->heldActor->id == ACTOR_EN_RU1;
+        const Vec3f fixedTarget = carrying ? Vec3f{460, 0, -3223} : Vec3f{sWalkX, 0.0f, sWalkZ};
         const Vec3f* target = sWalkToward ? &fixedTarget : nullptr;
         if (sFollowThrownBomb) {
             for (auto* actor = gPlayState->actorCtx.actorLists[ACTORCAT_EXPLOSIVE].head; actor; actor = actor->next) {
@@ -153,6 +156,12 @@ void SamplePad(PadMgr* padMgr, bool worldOpportunity) {
             padMgr->pads[0].stick_x = dx*dx+dz*dz < stopDistanceSquared ? 0 : raw(-Math_SinS(angle));
             padMgr->pads[0].stick_y = dx*dx+dz*dz < stopDistanceSquared ? 0 : raw(Math_CosS(angle));
         }
+        if (carrying && !sDoorPressed && worldOpportunity && p->doorType == PLAYER_DOORTYPE_SLIDING &&
+            p->doorActor && p->doorActor->id == ACTOR_DOOR_SHUTTER) {
+            padMgr->pads[0].button |= BTN_A;
+            sDoorPressed = true;
+        }
+        if (sDoorPressed) padMgr->pads[0].stick_x = padMgr->pads[0].stick_y = 0;
     }
     if (worldOpportunity) PadMgr_ProcessInputs(padMgr);
     else PadMgr_ProcessPlayerInputs(padMgr);
@@ -176,6 +185,8 @@ void NativeSimTest_ValidateInput() {
     sTradeA = false;
     sLessonButtons = 0;
     sLessonPlaybackTicks = 0;
+    sRutoCross = fixture.value("ruto_cross", false);
+    sDoorPressed = false;
     sWalkToward = fixture.contains("walk_toward_xz");
     sFollowThrownBomb = fixture.value("check_bomb_throw", false);
     if (sWalkToward) {

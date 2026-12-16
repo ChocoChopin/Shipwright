@@ -3940,6 +3940,8 @@ void FinishMilk(PlayState* play) {
 }
 
 struct RutoCarryCheck {
+    bool cross = false;
+    uint64_t identity = 0, arrival = 0, lost = 0;
     bool enabled = false;
     uint64_t talked = 0, sitting = 0, lifted = 0, released = 0, liftedAgain = 0, held = 0;
 } rutoCarry;
@@ -3948,6 +3950,14 @@ void ObserveRutoCarry(PlayState* play) {
     auto& c = rutoCarry;
     if (!c.enabled) return;
     const auto frame = tick + 1;
+    if (c.cross && c.liftedAgain) {
+        auto* p = GET_PLAYER(play);
+        const auto id = actorIds.find(p->heldActor);
+        if (id == actorIds.end() || id->second != c.identity || p->heldActor->parent != &p->actor)
+            ++c.lost;
+        if (!c.arrival && play->roomCtx.curRoom.num == 14 && play->roomCtx.prevRoom.num == -1 &&
+            play->roomCtx.status == 0 && !Player_InCsMode(play)) c.arrival = frame;
+    }
     if (!c.talked && Flags_GetInfTable(INFTABLE_RUTO_IN_JJ_TALK_FIRST_TIME)) c.talked = frame;
     if (!c.sitting && Flags_GetInfTable(INFTABLE_143)) c.sitting = frame;
     auto* player = GET_PLAYER(play);
@@ -3955,7 +3965,10 @@ void ObserveRutoCarry(PlayState* play) {
         if (a->id != ACTOR_EN_RU1 || !a->update) continue;
         if (player->heldActor == a && a->parent == &player->actor) {
             if (!c.lifted) c.lifted = frame;
-            if (c.released && !c.liftedAgain) c.liftedAgain = frame;
+            if (c.released && !c.liftedAgain) {
+                c.liftedAgain = frame;
+                if (c.cross && actorIds.count(a)) c.identity = actorIds.at(a);
+            }
             ++c.held;
         } else if (c.lifted && !c.released && !a->parent && !player->heldActor) {
             c.released = frame;
@@ -3967,12 +3980,15 @@ void FinishRutoCarry(PlayState* play) {
     const auto& c = rutoCarry;
     if (!c.enabled) return;
     auto* p = GET_PLAYER(play);
-    const bool pass = c.talked && c.sitting > c.talked && c.lifted > c.sitting && c.released > c.lifted &&
+    const bool crossed = c.identity && !c.lost && c.arrival > c.liftedAgain && play->roomCtx.curRoom.num == 14;
+    const bool pass = (!c.cross || crossed) && c.talked && c.sitting > c.talked && c.lifted > c.sitting && c.released > c.lifted &&
         c.liftedAgain > c.released && c.held > 20 && p->heldActor && p->heldActor->id == ACTOR_EN_RU1 &&
         p->heldActor->parent == &p->actor && (p->stateFlags1 & PLAYER_STATE1_CARRYING_ACTOR);
-    const json report = {{"passed", pass}, {"talked", c.talked}, {"sitting", c.sitting},
+    json report = {{"passed", pass}, {"talked", c.talked}, {"sitting", c.sitting},
         {"lift", c.lifted}, {"release", c.released}, {"second_lift", c.liftedAgain}, {"held_ticks", c.held},
         {"text", play->msgCtx.textId}, {"action", NativeSimTest_PlayerActionName(p)}};
+    if (c.cross) report.update({{"arrival", c.arrival}, {"lost", c.lost}, {"room", play->roomCtx.curRoom.num},
+                                {"identity", c.identity}, {"position", Vec(p->actor.world.pos)}});
     std::ofstream(output / "ruto-carry.json") << report.dump(2);
     if (!pass) Fail("Ruto carry incomplete " + report.dump());
 }
@@ -5416,6 +5432,7 @@ void ApplyInitialPlayer() {
             Fail("requires child before Ruto basement dialogue");
         Flags_SetInfTable(INFTABLE_RUTO_IN_JJ_MEET_RUTO);
         rutoCarry.enabled = true;
+        rutoCarry.cross = fixture.value("ruto_cross", false);
     }
     if (fixture.value("check_gate_letter", false)) {
         PlaceAtGuard(gPlayState);
