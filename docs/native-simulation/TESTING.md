@@ -3846,3 +3846,18 @@ cutscene at 964 / 962. Both took 98 ticks from second lift. No loss of
 held actor identity or parent at any observed world boundary after that
 lift. Player120 recorded 6480 steps and poses. Final x differed by 5.12
 units. No assertion of identical trajectories or intermediate attachments.
+
+### Temple Longshot landings (2026-12-15)
+
+95aea7d70 plus this harness change, libultraship 8209f34b2, torch 2ab12fe96.
+Release soh SHA256 8207DBF82450F80EACFB9B78DB391E164A167B34FA0C61C1F81883EA6F3ADE58.
+Run run_corpus.py run with x64/Release/soh.exe, assets build/playthrough and
+player-world fixtures water-temple-longshot-20, water-temple-longshot-120 and
+shadow-temple-longshot-120. All passed once in build/pull-landing-1215c.
+One terminal displacement each, zero XYZ error, grounded outside cutscene,
+final XZ gaps 24.09, 23.50 and 24.67 within combined cylinder radii plus
+one unit. The earlier hook sample remains diagnostic. Requiring equality
+failed even at Original20 (1.76 gap versus 0.14 at Player120, retained in
+pull-landing-1215 and b). Earlier temple-pulls-1215 attempts retained for
+forced dialogue, floating, underwater equipment delay and aim setup.
+These are staged interactions. No change to gameplay or input timing.

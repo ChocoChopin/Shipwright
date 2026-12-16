@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "category": "player-world",
+  "rate_hz": 20,
+  "ticks": 88,
+  "seed": 1314083889,
+  "entrance": 16,
+  "age": 0,
+  "setup_ticks": 390,
+  "initial_player_setup_frame": 278,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "initial_player": {
+    "pos": [
+      -205,
+      455,
+      -476
+    ],
+    "yaw": -16384
+  },
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.gameplay_frames",
+      "amount": 88
+    }
+  ],
+  "player_hz": 20,
+  "require_player_hz": true,
+  "initial_room": 0,
+  "setup_aim_item": 11,
+  "hookshot_torch": [
+    -372,
+    455,
+    -476
+  ],
+  "description": "Pull to a submerged Water Temple torch with Iron Boots and Longshot",
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 67,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 2,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 180,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 2,
+      "stick_x": 0,
+      "stick_y": 40
+    },
+    {
+      "time_num": 198,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 2,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 217,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "id": "water-temple-longshot-20",
+  "underwater_pull": true,
+  "check_pull_landing": true
+}

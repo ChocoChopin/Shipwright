@@ -362,7 +362,7 @@ ACTOR_MAGIC_WIND,5,ITEMACTION,Farore's Wind,soh/src/overlays/actors/ovl_Magic_Wi
 C22,5,Review,Spin wind-up/release/magic,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 22 spin-child-early-120,Try empty magic and interruption
 C29,5,Review,Bombs/bombchus and self-hit,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 29 kokiri-bomb-throw-120,Check bombchu terrain transitions
 C31,5,Review,Bow/slingshot/fire/ice/light arrows,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 31 dungeon-light-arrow-switch-120,Compare elemental enemy reactions
-C32,5,Review,Hookshot/longshot,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 32 ice-cavern-hookshot-freezard-120,Verify pulled items
+C32,5,Review,Hookshot/longshot,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 32 ice-cavern-hookshot-freezard-120 water-temple-longshot-120 shadow-temple-longshot-120,Verify pulled items
 C33,5,Review,Boomerang,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 33 kokiri-boomerang-full-flight-120,Collect drop around obstacle
 C34,5,Review,Hammer/sticks/nuts,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 34 item-stick-120,Watch flame during swings
 C35,5,Review,Bottles/drinking/catching/releasing,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 35 bottle-fish-120,Release and retry with full inventory
@@ -543,7 +543,7 @@ ACTOR_OBJ_MAKEKINSUTA,6,ITEMACTION,Skulltula Sprouting from Bean Spot,soh/src/ov
 ACTOR_OBJ_MAKEOSHIHIKI,6,PROP,Push Block Puzzles,soh/src/overlays/actors/ovl_Obj_Makeoshihiki/z_obj_makeoshihiki.c,0x017D,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
 ACTOR_OBJ_MURE,6,ITEMACTION,"Fish, Bugs, Butterflies Group Spawner",soh/src/overlays/actors/ovl_Obj_Mure/z_obj_mure.c,0x0094 params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
 ACTOR_OBJ_MURE2,6,PROP,Rock/Bush groups,soh/src/overlays/actors/ovl_Obj_Mure2/z_obj_mure2.c,0x0151 params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
-ACTOR_OBJ_SYOKUDAI,6,PROP,Torch,soh/src/overlays/actors/ovl_Obj_Syokudai/z_obj_syokudai.c,0x005E receive overlap params,-,-,P,-,-,P,S31 fire-temple-hookshot-torch-120,Split distinct reachable variants. Classify reachable interaction and verify handoff
+ACTOR_OBJ_SYOKUDAI,6,PROP,Torch,soh/src/overlays/actors/ovl_Obj_Syokudai/z_obj_syokudai.c,0x005E receive overlap params,-,-,P,-,-,P,S31 fire-temple-hookshot-torch-120 water-temple-longshot-120 shadow-temple-longshot-120,Split distinct reachable variants. Classify reachable interaction and verify handoff
 ACTOR_OBJ_TSUBO,6,PROP,Breakable Pot,soh/src/overlays/actors/ovl_Obj_Tsubo/z_obj_tsubo.c,0x0111 attack receive overlap params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
 ACTOR_OCEFF_SPOT,6,ITEMACTION,Sun's Song Effect,soh/src/overlays/actors/ovl_Oceff_Spot/z_oceff_spot.c,0x017E,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
 ACTOR_OCEFF_STORM,6,ITEMACTION,Song of Storm Ocarina Effect,soh/src/overlays/actors/ovl_Oceff_Storm/z_oceff_storm.c,0x018B params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
@@ -581,10 +581,10 @@ X11,7,Shared,Visible feedback,COMPATIBILITY_REVIEW.md,,-,-,-,-,-,P,C03-C09,"Insp
 R01,8,Route,Forest and Deku Tree,ROUTE_PROGRESS.md,,-,-,-,-,-,P,User got through Deku Tree including shopping,Confirm bridge exit and persistence at next natural reload
 R02,8,Route,"Castle, mountain and Dodongo",ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Isolated letter and cavern opening passed. Confirm castle access and mountain gate in normal play
 R03,8,Route,Zora route and Jabu-Jabu,ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Fish offering and Ruto carry to room 14 isolated. Verify access and dungeon on normal route
-R04,8,Route,Time travel and Forest Temple,PLAYTEST_ITINERARY.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
-R05,8,Route,Fire Temple,PLAYTEST_ITINERARY.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
-R06,8,Route,Ice Cavern and Water Temple,PLAYTEST_ITINERARY.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
-R07,8,Route,Well and Shadow Temple,PLAYTEST_ITINERARY.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
+R04,8,Route,Time travel and Forest Temple,ROUTE_PROGRESS.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
+R05,8,Route,Fire Temple,ROUTE_PROGRESS.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
+R06,8,Route,Ice Cavern and Water Temple,ROUTE_PROGRESS.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
+R07,8,Route,Well and Shadow Temple,ROUTE_PROGRESS.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
 R08,8,Route,"Gerudo, wasteland and Spirit Temple",ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Spirit child and adult locked door isolated. Verify full route from normal save
 R09,8,Route,"Castle, escape and ending",ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Castle trial locked door isolated. Verify full route from normal save
 R10,8,Route,Optional activities and equipment,PLAYTEST_ITINERARY.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."

@@ -90,6 +90,21 @@ from them. Fixture names refer to scripts/native-simulation/fixtures/player-worl
   room 3 to 14 and unloaded room 3 at both rates. Water, switches and
   the platform throw remain open.
 
+### R04 and R05
+
+- Existing checks cover forest-temple-key-shutter-120 and
+  fire-temple-hookshot-torch-120. Continue from the graveyard race and
+  crater approach respectively. Neither check establishes item acquisition.
+
+### R06 and R07
+
+- Water Temple room 0, staged Iron Boots and Zora Tunic. Submerged Longshot
+  at Original20 and Player120 latched on tick 43 and returned on 48 and 47
+  respectively. Both ended grounded and idle within one unit of each other
+  in distance from the torch. Check actual water-level changes separately.
+- Shadow Temple Player120 Longshot reached the torch and returned to grounded
+  idle. The Well, Lens acquisition and invisible platforms remain separate.
+
 ### R08 and R09
 
 - spirit-child-key-return-120 (1 to 4), spirit-adult-key-return-120

@@ -3542,6 +3542,9 @@ void ObserveRangedContact(const char* site, PlayState* play, Actor* actor) {
             check.attached = true;
             ++check.latches;
             check.latchTick = tick + 1;
+            if (fixture.value("underwater_pull", false) &&
+                (p->currentBoots != PLAYER_BOOTS_IRON || p->actor.yDistToWater < 80.0f))
+                Fail("hook latched without submerged Iron Boots setup");
             check.latchPlayer = p->actor.world.pos;
             if (check.movingTarget) check.targetAtLatch = check.lastAnchorTarget = check.targetPosition;
         }
@@ -3563,6 +3566,14 @@ void FinishRangedContact() {
     const bool passed = check.nut ?
         check.shieldHits == 1 && check.deflections == 1 && check.reflectedTravel >= 50.0f && gSaveContext.health == check.health :
         check.flightUpdates > 1 && check.latches == 1 && check.returns == 1 && pullDistance >= 80.0f &&
+            (!fixture.value("check_pull_landing", false) ||
+             (check.terminalMotionSamples == 1 && check.terminalError < 0.01f &&
+              // The hook's earlier world sample isn't the Player's motion origin.
+              // Require a landing within contact range of the radius-12 torch stand.
+              fixture.contains("hookshot_torch") &&
+              Math_Vec3f_DistXZ(&check.targetPosition, &GET_PLAYER(gPlayState)->actor.world.pos) <=
+                  12.0f + GET_PLAYER(gPlayState)->cylinder.dim.radius + 1.0f &&
+              (GET_PLAYER(gPlayState)->actor.bgCheckFlags & BGCHECKFLAG_GROUND) && !Player_InCsMode(gPlayState))) &&
             (!check.movingTarget || (targetTravel >= 5.0f && check.movingAnchorUpdates > 0 &&
                 check.maxAnchorError < 0.01f && check.terminalMotionSamples == 1 && check.terminalError < 0.01f)) &&
             (fixture.value("player_hz", 20) == 20 || check.highPullSamples > 0);
@@ -3575,6 +3586,14 @@ void FinishRangedContact() {
                        {"latches", check.latches}, {"latch_tick", check.latchTick}, {"returns", check.returns},
                        {"return_tick", check.returnTick}, {"pull_distance", pullDistance},
                        {"high_pull_samples", check.highPullSamples}});
+        if (fixture.value("check_pull_landing", false)) {
+            auto* p = GET_PLAYER(gPlayState);
+            report.update({{"terminal_samples", check.terminalMotionSamples}, {"correction_error", check.terminalError},
+                           {"anchor_gap_xz", check.terminalAnchorDistance},
+                           {"final_distance_xz", Math_Vec3f_DistXZ(&check.latchPlayer, &p->actor.world.pos)},
+                           {"final_target_gap", Math_Vec3f_DistXZ(&check.targetPosition, &p->actor.world.pos)},
+                           {"action", NativeSimTest_PlayerActionName(p)}});
+        }
         if (check.movingTarget) {
             report.update({{"target_flight_travel", targetTravel}, {"moving_anchor_updates", check.movingAnchorUpdates},
                            {"max_anchor_error", check.maxAnchorError}, {"target_at_first_flight", Vec(check.targetAtFirstFlight)},
@@ -3782,7 +3801,7 @@ void ObserveHookshotPull(const char* site, PlayState* play) {
     if (check.attached && motionEnd) {
         const auto clock = PlayerTemporal_Observe();
         if (clock.high && clock.end - clock.start == 1) ++check.highPullSamples;
-    } else if (check.movingTarget && check.returns) {
+    } else if (check.returns && (check.movingTarget || fixture.value("check_pull_landing", false))) {
         auto* player = GET_PLAYER(play);
         if (!std::strcmp(site, "hookshot.terminal.begin")) {
             if (check.terminalMotionOpen || player->actor.parent || !player->heldActor ||
@@ -5426,6 +5445,17 @@ void FinishFaroreReturn() {
 }
 
 void ApplyInitialPlayer() {
+    if (fixture.value("underwater_pull", false)) {
+        auto* p = GET_PLAYER(gPlayState);
+        if (LINK_IS_CHILD || gPlayState->sceneNum != SCENE_WATER_TEMPLE || !fixture.contains("hookshot_torch"))
+            Fail("underwater pull requires adult Link in Water Temple");
+        gSaveContext.inventory.equipment |= OWNED_EQUIP_FLAG(EQUIP_TYPE_BOOTS, EQUIP_VALUE_BOOTS_IRON - 1) |
+                                            OWNED_EQUIP_FLAG(EQUIP_TYPE_TUNIC, EQUIP_VALUE_TUNIC_ZORA - 1);
+        Inventory_ChangeEquipment(EQUIP_TYPE_BOOTS, EQUIP_VALUE_BOOTS_IRON);
+        Inventory_ChangeEquipment(EQUIP_TYPE_TUNIC, EQUIP_VALUE_TUNIC_ZORA);
+        Player_SetEquipmentData(gPlayState, p);
+        Player_SetBootData(gPlayState, p);
+    }
     if (fixture.value("check_ruto_carry", false)) {
         if (gPlayState->sceneNum != SCENE_JABU_JABU || !LINK_IS_CHILD ||
             Flags_GetInfTable(INFTABLE_RUTO_IN_JJ_TALK_FIRST_TIME) || Flags_GetInfTable(INFTABLE_143))
