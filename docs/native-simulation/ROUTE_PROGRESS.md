@@ -90,6 +90,15 @@ from them. Fixture names refer to scripts/native-simulation/fixtures/player-worl
   room 3 to 14 and unloaded room 3 at both rates. Water, switches and
   the platform throw remain open.
 
+### Warp access across R04 through R09
+
+All six Player120 song inputs, confirmations, scene changes and walks after
+arrival passed. Minuet reached the Meadow, Bolero the crater, Serenade the
+lake, Nocturne the graveyard and Prelude the Temple of Time as adult Link.
+Child Link used Requiem to reach the Colossus. The inventory and learned
+flags were staged. Check acquisition and retention across age changes
+during normal play, especially Requiem before the child Spirit section.
+
 ### R04 and R05
 
 - Existing checks cover forest-temple-key-shutter-120 and

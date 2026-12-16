@@ -3861,3 +3861,23 @@ failed even at Original20 (1.76 gap versus 0.14 at Player120, retained in
 pull-landing-1215 and b). Earlier temple-pulls-1215 attempts retained for
 forced dialogue, floating, underwater equipment delay and aim setup.
 These are staged interactions. No change to gameplay or input timing.
+
+### Six warp pads (2026-12-15)
+
+1abcbd474 plus this test-only change, libultraship 8209f34b2 and torch
+2ab12fe96. Release soh SHA256
+77A4952FB9809A136EE0ED5028624886EF8454D437AD69CD522ADDB7CA7B83DC.
+Use run_corpus.py run with --exe x64/Release/soh.exe --assets build/playthrough
+and player-world/ocarina-<song>-arrival-120.json fixtures. The test grants
+the song, then verifies actual note recognition, choice, destination, one
+departure actor, hiding, expected entrance and scene, arrival effect,
+40 hidden world updates, reveal, grounding, cutscene release and walking
+over eight units with effective Player120. The walk is delayed deliberately
+and does not measure first-input latency.
+
+- build/song-pads-1215 Nocturne passed (transition 294, arrival 317,
+  control 422, walk 455). Child Requiem prompt came at tick 236 after
+  the scripted press at 220. Retained failed assertion, no transition.
+- build/song-pads-1215b Requiem, Prelude, Serenade and Bolero with
+  confirmation at quantum 1621 passed (344, 367, 472, 505). Unchanged
+  Minuet passed (294, 317, 422, 455). No gameplay changes.

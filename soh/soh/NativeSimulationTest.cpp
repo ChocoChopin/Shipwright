@@ -278,7 +278,26 @@ struct HardLandingCheck {
     unsigned heldSubsteps = 0;
     bool movedAfterRecovery = false;
 } hardLanding;
-struct MinuetCheck {
+struct WarpPad {
+    const char* name;
+    int song, quest, learned, scene, entrance;
+};
+constexpr WarpPad warpPads[] = {
+    { "minuet", OCARINA_SONG_MINUET, QUEST_SONG_MINUET, EVENTCHKINF_LEARNED_MINUET_OF_FOREST,
+      SCENE_SACRED_FOREST_MEADOW, ENTR_SACRED_FOREST_MEADOW_WARP_PAD },
+    { "nocturne", OCARINA_SONG_NOCTURNE, QUEST_SONG_NOCTURNE, EVENTCHKINF_LEARNED_NOCTURNE_OF_SHADOW,
+      SCENE_GRAVEYARD, ENTR_GRAVEYARD_WARP_PAD },
+    { "requiem", OCARINA_SONG_REQUIEM, QUEST_SONG_REQUIEM, EVENTCHKINF_LEARNED_REQUIEM_OF_SPIRIT,
+      SCENE_DESERT_COLOSSUS, ENTR_DESERT_COLOSSUS_WARP_PAD },
+    { "bolero", OCARINA_SONG_BOLERO, QUEST_SONG_BOLERO, EVENTCHKINF_LEARNED_BOLERO_OF_FIRE,
+      SCENE_DEATH_MOUNTAIN_CRATER, ENTR_DEATH_MOUNTAIN_CRATER_WARP_PAD },
+    { "serenade", OCARINA_SONG_SERENADE, QUEST_SONG_SERENADE, EVENTCHKINF_LEARNED_SERENADE_OF_WATER,
+      SCENE_LAKE_HYLIA, ENTR_LAKE_HYLIA_WARP_PAD },
+    { "prelude", OCARINA_SONG_PRELUDE, QUEST_SONG_PRELUDE, EVENTCHKINF_LEARNED_PRELUDE_OF_LIGHT,
+      SCENE_TEMPLE_OF_TIME, ENTR_TEMPLE_OF_TIME_WARP_PAD },
+};
+const WarpPad* warpPad = nullptr;
+struct SongWarpCheck {
     bool verifyArrival = false;
     unsigned promptTick = 0;
     unsigned destinationTick = 0;
@@ -295,7 +314,7 @@ struct MinuetCheck {
     unsigned movementTick = 0;
     unsigned resumedHz = 0;
     Vec3f controlPosition{};
-} minuet;
+} songWarp;
 struct MinuetLessonCheck {
     bool enabled = false;
     unsigned grantTick = 0;
@@ -5213,95 +5232,95 @@ void FinishHardLanding() {
     if (!passed) Fail("hard landing recovery incomplete: " + report.dump());
 }
 
-void ObserveMinuetArrivalBoundary(PlayState* play, unsigned frame) {
+void ObserveSongWarpArrivalBoundary(PlayState* play, unsigned frame) {
     auto* player = GET_PLAYER(play);
-    if (play->sceneNum != SCENE_SACRED_FOREST_MEADOW || gSaveContext.entranceIndex != ENTR_SACRED_FOREST_MEADOW_WARP_PAD)
-        Fail("Minuet arrival did not load its destination");
+    if (play->sceneNum != warpPad->scene || gSaveContext.entranceIndex != warpPad->entrance)
+        Fail("Song warp arrival did not load its destination");
 
-    if (!minuet.arrivalEffectTick) {
+    if (!songWarp.arrivalEffectTick) {
         for (const auto& list : play->actorCtx.actorLists) {
             for (auto* actor = list.head; actor; actor = actor->next) {
                 if (actor->id == ACTOR_DEMO_KANKYO && actor->params == DEMOKANKYO_WARP_IN && actor->update)
-                    minuet.arrivalEffectTick = frame;
+                    songWarp.arrivalEffectTick = frame;
             }
         }
     }
     if (!player->actor.draw && player->av2.actionVar2 > 0 &&
         !std::strcmp(NativeSimTest_PlayerActionName(player), "Player_Action_WaitForCutscene")) {
-        if (minuet.hiddenWaitUpdates >= 40 || player->av2.actionVar2 != 40 - minuet.hiddenWaitUpdates)
-            Fail("Minuet arrival wait did not advance once per hidden world update");
-        ++minuet.hiddenWaitUpdates;
+        if (songWarp.hiddenWaitUpdates >= 40 || player->av2.actionVar2 != 40 - songWarp.hiddenWaitUpdates)
+            Fail("Song warp arrival wait did not advance once per hidden world update");
+        ++songWarp.hiddenWaitUpdates;
     }
     if (!player->actor.draw) return;
-    if (!minuet.revealTick) minuet.revealTick = frame;
+    if (!songWarp.revealTick) songWarp.revealTick = frame;
     if (!(player->actor.bgCheckFlags & BGCHECKFLAG_GROUND)) return;
-    if (!minuet.groundedTick) minuet.groundedTick = frame;
+    if (!songWarp.groundedTick) songWarp.groundedTick = frame;
     if (play->csCtx.state != CS_STATE_IDLE || (player->stateFlags1 & PLAYER_STATE1_IN_CUTSCENE) ||
         play->transitionMode != TRANS_MODE_OFF) return;
-    if (!minuet.controlTick) {
-        minuet.controlTick = frame;
-        minuet.controlPosition = player->actor.world.pos;
+    if (!songWarp.controlTick) {
+        songWarp.controlTick = frame;
+        songWarp.controlPosition = player->actor.world.pos;
     }
-    if (!minuet.movementTick && player->linearVelocity > 0.0f &&
-        Math_Vec3f_DistXYZ(&player->actor.world.pos, &minuet.controlPosition) > 8.0f) {
-        minuet.movementTick = frame;
-        minuet.resumedHz = PlayerTemporal_RateStatus().effective;
+    if (!songWarp.movementTick && player->linearVelocity > 0.0f &&
+        Math_Vec3f_DistXYZ(&player->actor.world.pos, &songWarp.controlPosition) > 8.0f) {
+        songWarp.movementTick = frame;
+        songWarp.resumedHz = PlayerTemporal_RateStatus().effective;
     }
 }
 
-void ObserveMinuetBoundary(PlayState* play) {
+void ObserveSongWarpBoundary(PlayState* play) {
     const auto frame = static_cast<unsigned>(tick + 1);
-    if (minuet.arrivalTick) {
-        ObserveMinuetArrivalBoundary(play, frame);
+    if (songWarp.arrivalTick) {
+        ObserveSongWarpArrivalBoundary(play, frame);
         return;
     }
     const auto& message = play->msgCtx;
     const auto& destination = gSaveContext.respawn[RESPAWN_MODE_RETURN];
-    if (!minuet.promptTick && message.textId == 0x88D && Message_GetState(&play->msgCtx) == TEXT_STATE_CHOICE &&
-        message.lastPlayedSong == OCARINA_SONG_MINUET)
-        minuet.promptTick = frame;
-    if (!minuet.destinationTick && destination.playerParams == 0x5FF &&
-        destination.entranceIndex == ENTR_SACRED_FOREST_MEADOW_WARP_PAD && destination.data == OCARINA_SONG_MINUET)
-        minuet.destinationTick = frame;
-    if (!minuet.playerHiddenTick && minuet.destinationTick && !GET_PLAYER(play)->actor.draw)
-        minuet.playerHiddenTick = frame;
+    if (!songWarp.promptTick && message.textId == 0x88D + warpPad->song && Message_GetState(&play->msgCtx) == TEXT_STATE_CHOICE &&
+        message.lastPlayedSong == warpPad->song)
+        songWarp.promptTick = frame;
+    if (!songWarp.destinationTick && destination.playerParams == 0x5FF &&
+        destination.entranceIndex == warpPad->entrance && destination.data == warpPad->song)
+        songWarp.destinationTick = frame;
+    if (!songWarp.playerHiddenTick && songWarp.destinationTick && !GET_PLAYER(play)->actor.draw)
+        songWarp.playerHiddenTick = frame;
     unsigned departures = 0;
     for (auto& list : play->actorCtx.actorLists) {
         for (auto* actor = list.head; actor; actor = actor->next) {
             if (actor->id != ACTOR_DEMO_KANKYO || actor->params != DEMOKANKYO_WARP_OUT || !actor->update) continue;
             ++departures;
-            if (!minuet.firstWarpUpdateTick && !actor->init && reinterpret_cast<const DemoKankyo*>(actor)->warpTimer == 34)
-                minuet.firstWarpUpdateTick = frame;
+            if (!songWarp.firstWarpUpdateTick && !actor->init && reinterpret_cast<const DemoKankyo*>(actor)->warpTimer == 34)
+                songWarp.firstWarpUpdateTick = frame;
         }
     }
-    minuet.maxDepartureActors = std::max(minuet.maxDepartureActors, departures);
-    if (!minuet.transitionTick && gSaveContext.respawnFlag == -3 &&
-        play->nextEntranceIndex == ENTR_SACRED_FOREST_MEADOW_WARP_PAD && play->transitionTrigger == TRANS_TRIGGER_START)
-        minuet.transitionTick = frame;
+    songWarp.maxDepartureActors = std::max(songWarp.maxDepartureActors, departures);
+    if (!songWarp.transitionTick && gSaveContext.respawnFlag == -3 &&
+        play->nextEntranceIndex == warpPad->entrance && play->transitionTrigger == TRANS_TRIGGER_START)
+        songWarp.transitionTick = frame;
 }
 
-void FinishMinuetCheck() {
-    const bool departed = minuet.promptTick && minuet.destinationTick > minuet.promptTick && minuet.maxDepartureActors == 1 &&
-        minuet.firstWarpUpdateTick >= minuet.destinationTick && minuet.playerHiddenTick == minuet.firstWarpUpdateTick + 20 &&
-        minuet.transitionTick > minuet.playerHiddenTick;
-    const bool arrived = minuet.arrivalTick > minuet.transitionTick && minuet.arrivalEffectTick >= minuet.arrivalTick &&
-        minuet.hiddenWaitUpdates == 40 && minuet.revealTick > minuet.arrivalEffectTick &&
-        minuet.groundedTick >= minuet.revealTick && minuet.controlTick >= minuet.groundedTick &&
-        minuet.movementTick > minuet.controlTick && minuet.resumedHz == fixture.value("player_hz", 20u);
-    const bool passed = departed && (!minuet.verifyArrival || arrived);
-    json report = {{"passed", passed}, {"prompt_tick", minuet.promptTick}, {"destination_tick", minuet.destinationTick},
-        {"first_warp_update_tick", minuet.firstWarpUpdateTick}, {"player_hidden_tick", minuet.playerHiddenTick},
-        {"transition_tick", minuet.transitionTick},
-        {"peak_departure_actors", minuet.maxDepartureActors}};
-    if (minuet.verifyArrival) {
-        report["arrival"] = {{"tick", minuet.arrivalTick}, {"effect_tick", minuet.arrivalEffectTick},
-            {"hidden_wait_updates", minuet.hiddenWaitUpdates}, {"reveal_tick", minuet.revealTick},
-            {"grounded_tick", minuet.groundedTick}, {"control_tick", minuet.controlTick},
-            {"control_position", Vec(minuet.controlPosition)}, {"movement_tick", minuet.movementTick},
-            {"resumed_hz", minuet.resumedHz}};
+void FinishSongWarpCheck() {
+    const bool departed = songWarp.promptTick && songWarp.destinationTick > songWarp.promptTick && songWarp.maxDepartureActors == 1 &&
+        songWarp.firstWarpUpdateTick >= songWarp.destinationTick && songWarp.playerHiddenTick == songWarp.firstWarpUpdateTick + 20 &&
+        songWarp.transitionTick > songWarp.playerHiddenTick;
+    const bool arrived = songWarp.arrivalTick > songWarp.transitionTick && songWarp.arrivalEffectTick >= songWarp.arrivalTick &&
+        songWarp.hiddenWaitUpdates == 40 && songWarp.revealTick > songWarp.arrivalEffectTick &&
+        songWarp.groundedTick >= songWarp.revealTick && songWarp.controlTick >= songWarp.groundedTick &&
+        songWarp.movementTick > songWarp.controlTick && songWarp.resumedHz == fixture.value("player_hz", 20u);
+    const bool passed = departed && (!songWarp.verifyArrival || arrived);
+    json report = {{"passed", passed}, {"prompt_tick", songWarp.promptTick}, {"destination_tick", songWarp.destinationTick},
+        {"first_warp_update_tick", songWarp.firstWarpUpdateTick}, {"player_hidden_tick", songWarp.playerHiddenTick},
+        {"transition_tick", songWarp.transitionTick},
+        {"peak_departure_actors", songWarp.maxDepartureActors}};
+    if (songWarp.verifyArrival) {
+        report["arrival"] = {{"tick", songWarp.arrivalTick}, {"effect_tick", songWarp.arrivalEffectTick},
+            {"hidden_wait_updates", songWarp.hiddenWaitUpdates}, {"reveal_tick", songWarp.revealTick},
+            {"grounded_tick", songWarp.groundedTick}, {"control_tick", songWarp.controlTick},
+            {"control_position", Vec(songWarp.controlPosition)}, {"movement_tick", songWarp.movementTick},
+            {"resumed_hz", songWarp.resumedHz}};
     }
-    { std::ofstream file(output / "minuet.json"); file << report.dump(2) << '\n'; }
-    if (!passed) Fail("Minuet warp coverage incomplete: " + report.dump());
+    { std::ofstream file(output / (std::string(warpPad->name) + ".json")); file << report.dump(2) << '\n'; }
+    if (!passed) Fail("Song warp coverage incomplete: " + report.dump());
 }
 
 void ObserveLessonCue(const char* site, PlayState* play) {
@@ -5626,10 +5645,10 @@ void ApplySetup() {
     SetupBombchu(gPlayState);
     SetupRedeadGrab(gPlayState);
     SetupLikeLikeGrab(gPlayState);
-    if (fixture.value("check_minuet", false)) {
-        gSaveContext.inventory.questItems |= 1u << QUEST_SONG_MINUET;
-        minuet.verifyArrival = fixture.value("check_minuet_arrival", false);
-        if (minuet.verifyArrival) Flags_SetEventChkInf(EVENTCHKINF_LEARNED_MINUET_OF_FOREST);
+    if (warpPad) {
+        gSaveContext.inventory.questItems |= 1u << warpPad->quest;
+        songWarp.verifyArrival = fixture.contains("warp_song") || fixture.value("check_minuet_arrival", false);
+        if (songWarp.verifyArrival) Flags_SetEventChkInf(warpPad->learned);
     }
     minuetLesson.enabled = fixture.value("check_minuet_lesson", false);
     if (minuetLesson.enabled) {
@@ -6745,11 +6764,11 @@ extern "C" void NativeSimTest_SceneInit() {
                 gSaveContext.entranceIndex != gameOverCheck.entrance)
                 Fail("scene reload outside the observed Continue request");
             gameOverCheck.arrival = static_cast<unsigned>(tick + 1);
-        } else if (minuet.verifyArrival) {
-            if (!minuet.transitionTick || minuet.arrivalTick || gSaveContext.respawnFlag != -3 ||
-                gSaveContext.entranceIndex != ENTR_SACRED_FOREST_MEADOW_WARP_PAD)
-                Fail("scene transition outside the fixture's observed Minuet warp");
-            minuet.arrivalTick = static_cast<unsigned>(tick + 1);
+        } else if (songWarp.verifyArrival) {
+            if (!songWarp.transitionTick || songWarp.arrivalTick || gSaveContext.respawnFlag != -3 ||
+                gSaveContext.entranceIndex != warpPad->entrance)
+                Fail("scene transition outside the fixture's observed song warp");
+            songWarp.arrivalTick = static_cast<unsigned>(tick + 1);
         } else if (faroreReturn.enabled) {
             if (!faroreReturn.departureTick || faroreReturn.arrivalTick ||
                 gSaveContext.respawnFlag != 3 || gSaveContext.entranceIndex != faroreReturn.entrance)
@@ -7092,12 +7111,22 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
              fixture.value("entrance", -1) != ENTR_FIRE_TEMPLE_ENTRANCE || fixture.value("age", 1) != 0 ||
              fixture.value("test_spell_wait", std::string()) != "farore" || fixture.value("setup_aim_item", -1) != ITEM_FARORES_WIND))
             throw std::runtime_error("Farore return fixture requires an observed adult cast in Fire Temple at Player20 or120");
-        if (fixture.value("check_minuet_arrival", false) &&
-            (performanceOnly || !fixture.value("check_minuet", false) || (playerHz != 20 && playerHz != 120) ||
+        // Preserve the original Minuet fixtures and receipt name.
+        warpPad = nullptr;
+        if (fixture.contains("warp_song") || fixture.value("check_minuet", false)) {
+            const auto name = fixture.value("warp_song", std::string("minuet"));
+            for (const auto& pad : warpPads) {
+                if (name == pad.name) warpPad = &pad;
+            }
+            if (!warpPad || (fixture.contains("warp_song") && fixture.value("check_minuet", false)))
+                throw std::runtime_error("Unknown or conflicting warp song");
+        }
+        if ((fixture.value("check_minuet_arrival", false) || fixture.contains("warp_song")) &&
+            (performanceOnly || !warpPad || (playerHz != 20 && playerHz != 120) ||
              fixture.value("check_farore_return", false)))
-            throw std::runtime_error("Minuet arrival requires an observed Minuet departure at Player20 or120");
+            throw std::runtime_error("Song warp arrival requires an observed song departure at Player20 or120");
         if (fixture.value("check_minuet_lesson", false) &&
-            (performanceOnly || fixture.value("check_minuet", false) || (playerHz != 20 && playerHz != 120) ||
+            (performanceOnly || warpPad || (playerHz != 20 && playerHz != 120) ||
              fixture.value("entrance", -1) != ENTR_SACRED_FOREST_MEADOW_SOUTH_EXIT || fixture.value("age", 1) != 0))
             throw std::runtime_error("Minuet lesson requires adult Link entering the Meadow at Player20 or120");
         if (fixture.contains("arrow_switch_position")) {
@@ -7430,7 +7459,7 @@ extern "C" void NativeSimTest_EndFrame() {
     ObserveDungeonProgressionBoundary(gPlayState);
     ObservePickupSwitchBoundary(gPlayState);
     ObserveLedgeTraversal(gPlayState);
-    if (fixture.value("check_minuet", false)) ObserveMinuetBoundary(gPlayState);
+    if (warpPad) ObserveSongWarpBoundary(gPlayState);
     ObserveMinuetLesson(gPlayState);
     ObserveFairyRevival(gPlayState);
     ObserveGameOver(gPlayState);
@@ -7697,7 +7726,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishBombchu();
         FinishRedeadGrab();
         FinishLikeLikeGrab();
-        if (fixture.value("check_minuet", false)) FinishMinuetCheck();
+        if (warpPad) FinishSongWarpCheck();
         FinishMinuetLesson(gPlayState);
         if (performanceOnly) {
             const double fps = frameTiming.intervals * 1000.0 / frameTiming.totalMs;
