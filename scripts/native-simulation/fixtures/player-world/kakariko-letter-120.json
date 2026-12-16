@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "check_progress_save": true,
   "id": "kakariko-letter-120",
   "category": "player-world",
   "description": "Show Zelda's Letter and regain control after the gate opens",

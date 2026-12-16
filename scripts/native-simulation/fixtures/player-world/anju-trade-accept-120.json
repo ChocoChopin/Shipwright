@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "check_progress_save": true,
   "id": "anju-trade-accept-120",
   "category": "player-world",
   "description": "Offer the Pocket Cucco and accept Cojiro once",

@@ -13,15 +13,18 @@ ROUTES = {
     "R03": {"info": {0x141: "met Ruto", 0x142: "basement conversation", 0x143: "Ruto seated"},
             "event": {0x33: "King Zora moved", 0x3A: "Jabu fed", 0x45: "Master Sword pulled"},
             "item": {14: "Boomerang", 8: "Ocarina of Time"}, "quest": {20: "Sapphire", 16: "Song of Time"}},
-    "R04": {"item": {10: "Hookshot", 3: "Bow"}, "quest": {0: "Forest Medallion"}},
-    "R05": {"item": {17: "Hammer"}, "quest": {1: "Fire Medallion"}},
-    "R06": {"item": {11: "Longshot"}, "quest": {2: "Water Medallion"}},
-    "R07": {"quest": {17: "Song of Storms", 4: "Shadow Medallion"}, "item": {15: "Lens"}},
+    "R04": {"item": {10: "Hookshot", 3: "Bow"}, "quest": {6: "Minuet", 0: "Forest Medallion", 11: "Prelude"}},
+    "R05": {"item": {17: "Hammer"}, "quest": {7: "Bolero", 1: "Fire Medallion"}},
+    "R06": {"item": {11: "Longshot"}, "quest": {8: "Serenade", 2: "Water Medallion"}},
+    "R07": {"quest": {17: "Song of Storms", 10: "Nocturne", 4: "Shadow Medallion"}, "item": {15: "Lens"}},
     "R08": {"quest": {22: "Gerudo Card", 9: "Requiem", 3: "Spirit Medallion"}},
     "R09": {"item": {18: "Light Arrows"}, "event": {
         0x4D: "rainbow bridge", 0xAD: "Spirit trial", 0xBB: "Forest trial", 0xBC: "Water trial",
         0xBD: "Shadow trial", 0xBE: "Fire trial", 0xBF: "Light trial", 0xC3: "tower barrier dispelled"}},
-    "R10": {"event": {0x18: "Epona obtained"}, "quest": {13: "Epona's Song", 21: "Stone of Agony"}},
+    "R10": {"event": {0x18: "Epona obtained"}, "quest": {13: "Epona's Song", 21: "Stone of Agony"},
+            "item": {0x2D: "Pocket Egg", 0x2E: "Pocket Cucco", 0x2F: "Cojiro", 0x30: "Odd Mushroom",
+                     0x31: "Odd Potion", 0x32: "Poacher's Saw", 0x33: "Broken Goron's Sword",
+                     0x34: "Prescription", 0x35: "Eyeball Frog", 0x36: "Eye Drops", 0x37: "Claim Check"}},
 }
 
 

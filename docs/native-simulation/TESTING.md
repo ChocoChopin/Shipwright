@@ -3881,3 +3881,19 @@ and does not measure first-input latency.
 - build/song-pads-1215b Requiem, Prelude, Serenade and Bolero with
   confirmation at quantum 1621 passed (344, 367, 472, 505). Unchanged
   Minuet passed (294, 317, 422, 455). No gameplay changes.
+
+### Progression saves (2026-12-15)
+
+49c76ceee plus this verifier, libultraship 8209f34b2, torch 2ab12fe96,
+Release soh SHA256 21A08202C704FB2DFC69ABFA9E3FC87AD2ACC63739F367359DA15A0750E545BC.
+run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough
+--output build/save-progress-1215 with player-world fixtures
+kakariko-letter-120, anju-trade-accept-120 and sheik-minuet-lesson-120.
+All three passed once. check_progress_save runs only at replay end in a
+fresh corpus work/Save directory. After SaveFile and worker completion,
+InitFile must change progress and LoadFile must recover inventory items,
+owned equipment, quest bits, eventChkInf, infTable and itemGetInf exactly.
+The slot sizes were 46672, 46770 and 46682 bytes respectively.
+route_save.py independently found the gate flag, Cojiro and Minuet in
+the corresponding disk files. Four test_route_save.py unit tests passed.
+No menu save, cold boot, equipped gear swap or normal route claimed.

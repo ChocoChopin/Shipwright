@@ -21,7 +21,7 @@ below is a route, not a requirement to prevent other valid dungeon orders.
 |R07|Windmill song and child well, Lens, Shadow entry, boat, Bongo Bongo and return|Pending|
 |R08|Fortress prisoners and card, desert crossing, child and adult Spirit sections, gauntlets, Mirror Shield, Twinrova and return|Pending|
 |R09|Light Arrows, bridge, trials, tower, Ganondorf, escape, Ganon and ending|Pending|
-|R10|At appropriate ages check Epona, archery, trade, fishing, shops, masks, upgrades and optional items|Pending|
+|R10|At appropriate ages check Epona, archery, trade, fishing, shops, masks, upgrades and optional items|Early purchases confirmed by player. Other optional routes pending|
 
 ## Checking a saved milestone
 
@@ -43,6 +43,16 @@ the ordinary runtime had no numbered slot. The reported frontier stands.
 
 These are direct starts or replay checks. Never advance the normal frontier
 from them. Fixture names refer to scripts/native-simulation/fixtures/player-world.
+
+### Save and reload across R02, R04 and R10
+
+Player120 restored the Kakariko guard acceptance, Minuet lesson and
+Cojiro trade in three separate disposable slots. Each check ran after
+the interaction and used the game save manager, cleared the live file
+state and reloaded from disk before exit. Other inventory was staged.
+Still check a normal save through file select, return to the gate and
+use the learned song or trade item after restart. The read-only checker
+lists all six warp songs and the current adult trade item.
 
 ### R01
 

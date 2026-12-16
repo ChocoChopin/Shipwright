@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "check_progress_save": true,
   "id": "sheik-minuet-lesson-120",
   "category": "player-world",
   "description": "Approach Sheik, advance the live lesson text, learn Minuet and walk again",

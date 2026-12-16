@@ -12,6 +12,8 @@
 #include <array>
 #include <thread>
 #include <libultraship/bridge/windowbridge.h>
+#include <ship/Context.h>
+#include "SaveManager.h"
 #include <fast/ShaderCompilationStats.h>
 #include "NativeSimulationPresentation.h"
 #include "NativeSimulationPresentationCoverage.hpp"
@@ -5382,6 +5384,41 @@ void ObserveMinuetLesson(PlayState* play) {
     }
 }
 
+// Terminal only. LoadFile reinitializes global save state, so never resume
+// gameplay or sample the replay after this check.
+void VerifyProgressSave() {
+    namespace fs = std::filesystem;
+    const auto work = fs::canonical(fs::current_path());
+    const auto dir = fs::canonical(Ship::Context::GetPathRelativeToAppDirectory("Save"));
+    const auto file = dir / "file1.sav";
+    if (work.filename() != "work" || fs::canonical(output) != work.parent_path() / "output" ||
+        dir != work / "Save" || fs::exists(fs::symlink_status(file)) ||
+        fs::exists(fs::symlink_status(dir / "file1.temp")))
+        Fail("Save check requires a fresh corpus work directory and unused slot");
+
+    auto progress = [] {
+        return json{{"items", gSaveContext.inventory.items}, {"equipment", gSaveContext.inventory.equipment},
+                    {"quest", gSaveContext.inventory.questItems}, {"events", gSaveContext.eventChkInf},
+                    {"info", gSaveContext.infTable}, {"received", gSaveContext.itemGetInf}};
+    };
+    const auto before = progress();
+    auto* manager = SaveManager::Instance;
+    gSaveContext.fileNum = 0;
+    manager->SaveFile(0);
+    manager->ThreadPoolWait();
+    if (!fs::is_regular_file(file) || !fs::file_size(file)) Fail("No disposable save written");
+    manager->InitFile(false);
+    if (before == progress()) Fail("Save check did not clear progression before loading");
+    manager->LoadFile(0);
+    const auto after = progress();
+    json changed = json::array();
+    for (const auto& entry : before.items()) {
+        if (entry.value() != after.at(entry.key())) changed.push_back(entry.key());
+    }
+    if (!changed.empty() || !fs::is_regular_file(file)) Fail("Save round trip failed: " + changed.dump());
+    std::ofstream(output / "progress-save.json") << json{{"passed", true}, {"bytes", fs::file_size(file)}};
+}
+
 void FinishMinuetLesson(PlayState* play) {
     const auto& check = minuetLesson;
     if (!check.enabled) return;
@@ -7090,7 +7127,7 @@ extern "C" void NativeSimTest_Init(int argc, char** argv) {
              "validate_contact_bridge", "bridge_invalidate_target", "bridge_require_duplicates", "bridge_z_target",
              "observe_live_indicators", "require_live_indicators", "require_first_person", "test_player_status_cadence",
              "test_door_lock", "check_pickup_switch", "check_shop_purchase", "check_ledge_traversal", "check_boomerang",
-             "check_farore_return", "check_minuet_arrival", "check_minuet_lesson"})
+             "check_farore_return", "check_minuet_arrival", "check_minuet_lesson", "check_progress_save"})
             if (fixture.contains(key) && !fixture.at(key).is_boolean())
                 throw std::runtime_error(std::string(key) + " must be a boolean");
         if (fixture.value("test_player_status_cadence", false) &&
@@ -7999,6 +8036,7 @@ extern "C" void NativeSimTest_EndFrame() {
             {"snapshot_phase", "after_graphics_audio_and_savestate_requests"},
             {"audio_policy", "synchronous_528_sample_blocks_legacy_grouping"},
             {"coverage", "semantic_v1_player_camera_base_actors_rng_audio_no_generic_actor_actions"}};
+        if (fixture.value("check_progress_save", false)) VerifyProgressSave();
         auto temp = output / "result.pending.json";
         { std::ofstream file(temp); file << result.dump(2) << '\n'; if (!file) Fail("manifest write failed"); }
         std::filesystem::rename(temp, output / "result.json");

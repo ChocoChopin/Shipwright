@@ -21,6 +21,19 @@ class RouteSave(unittest.TestCase):
         self.assertEqual(list(rows), [f"R{i:02}" for i in range(1, 11)])
         self.assertFalse(any(rows.values()))
 
+    def test_songs_and_current_trade_item(self):
+        self.data["inventory"]["questItems"] = 0x3F << 6
+        self.data["inventory"]["items"][22] = 0x2F
+        rows = self.read()
+        self.assertEqual(rows["R04"], ["Minuet", "Prelude"])
+        self.assertEqual(rows["R05"], ["Bolero"])
+        self.assertEqual(rows["R06"], ["Serenade"])
+        self.assertEqual(rows["R07"], ["Nocturne"])
+        self.assertEqual(rows["R08"], ["Requiem"])
+        self.assertEqual(rows["R10"], ["Cojiro"])
+        self.data["inventory"]["items"][22] = 0x37
+        self.assertEqual(self.read()["R10"], ["Claim Check"])
+
     def test_flags_are_independent(self):
         self.data["eventChkInf"][2] = 8
         self.data["eventChkInf"][3] = 1 << 10
