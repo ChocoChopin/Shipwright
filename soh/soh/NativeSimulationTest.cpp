@@ -120,6 +120,9 @@ struct DungeonProgressionCheck {
     int destinationRoom = -1;
     uint64_t acceptedQ = UINT64_MAX;
     float shutterRise = 0.0f;
+    Vec3f exitStart{}, exitEye{};
+    float exitDistance = 0.0f, exitCameraTravel = 0.0f;
+    bool exitReady = false;
     int unlockSwitch = -1;
     int keyMap = -1;
     int barSwitch = -1;
@@ -2962,6 +2965,21 @@ void ObserveDungeonProgressionBoundary(PlayState* play) {
     }
     if (check.kind == "large-chest" && GET_PLAYER(play)->unk_862) check.itemShown = true;
     if (!check.IsShutter()) return;
+    if (check.kind == "small-key-shutter" && fixture.contains("exit_move_q")) {
+        const auto edge = fixture.at("exit_move_q").get<uint64_t>();
+        auto* camera = GET_ACTIVE_CAM(play);
+        const auto& pos = GET_PLAYER(play)->actor.world.pos;
+        if (tick + 1 == edge / 6) {
+            check.exitReady = play->roomCtx.curRoom.num == check.destinationRoom && play->roomCtx.status == 0 &&
+                play->roomCtx.prevRoom.num == -1 && !Player_InCsMode(play) && play->activeCamera == CAM_ID_MAIN;
+            check.exitStart = pos;
+            check.exitEye = camera->eye;
+        } else if (check.exitReady && tick * 6 >= edge && play->activeCamera == CAM_ID_MAIN) {
+            check.exitDistance = std::max(check.exitDistance, std::hypot(pos.x - check.exitStart.x, pos.z - check.exitStart.z));
+            if (PlayerCamera_ProfileRejection(play))
+                check.exitCameraTravel = std::max(check.exitCameraTravel, Math_Vec3f_DistXYZ(&check.exitEye, &camera->eye));
+        }
+    }
     if (check.kind == "boss-shutter") {
         if (check.bossArrivalTick || play->sceneNum != SCENE_FIRE_TEMPLE) return;
         check.bossRoomReached |= play->roomCtx.curRoom.num == check.destinationRoom;
@@ -3085,6 +3103,11 @@ void FinishDungeonProgression(PlayState* play) {
             } else if (check.kind == "small-key-shutter") {
                 const int spent = check.startingSmallKeys - gSaveContext.inventory.dungeonKeys[check.keyMap];
                 passed &= check.keyRequired && check.shutterUnlocked && spent == 1;
+                if (fixture.contains("exit_move_q")) {
+                    passed &= check.exitReady && check.exitDistance > 5 && check.exitCameraTravel > 1;
+                    report.update({{"ready_before_move", check.exitReady}, {"exit_distance", check.exitDistance},
+                                   {"world_camera_travel", check.exitCameraTravel}});
+                }
                 report.update({{"refused_without_small_key", check.keyRequired}, {"unlock_switch", check.shutterUnlocked},
                                {"small_keys_spent", spent}, {"approach_floor_actor", check.approachFloorActor}});
             }
@@ -7672,7 +7695,8 @@ extern "C" void NativeSimTest_EndFrame() {
             const bool marketWorldCamera = redeadGrab.enemy && gPlayState->sceneNum == SCENE_MARKET_RUINS &&
                 GET_ACTIVE_CAM(gPlayState)->setting == CAM_SET_PREREND_PIVOT && PlayerCamera_ProfileRejection(gPlayState);
             if (expectsMovement && (!motionChecks || !movingChecks || !animationChecks ||
-                                    (!marketWorldCamera && !cameraChanges && !wallSlash.worldCameraChanges)))
+                                    (!marketWorldCamera && !cameraChanges && !wallSlash.worldCameraChanges &&
+                                     dungeonProgression.exitCameraTravel <= 1)))
                 Fail("movement/control coverage missing: motion=" + std::to_string(motionChecks) +
                      " moving=" + std::to_string(movingChecks) + " animation=" + std::to_string(animationChecks) +
                      " camera=" + std::to_string(cameraChanges));

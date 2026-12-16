@@ -58,3 +58,12 @@ from them. Fixture names refer to scripts/native-simulation/fixtures/player-worl
   then the song and bracelet handoff, cavern entrance, stairs, bomb puzzles,
   dungeon completion and return. Do not treat isolated Bomb Bag or switch
   replays as a completed route.
+
+### R08 and R09
+
+- spirit-child-key-return-120 (1 to 4), spirit-adult-key-return-120
+  (0 to 15) and castle-trial-key-return-120 (9 to 8) passed.
+  Each starts near a real locked shutter, checks refusal and stages a
+  Small Key. One key spent, switch set, old room unloaded. Link responded
+  on the first due step to a fresh stick input after crossing.
+  Verify key acquisition, actual approaches and persistence in normal play.

@@ -27,10 +27,10 @@ and [test log](TESTING.md) retain the detailed evidence.
 
 |Actor dimension|Partial|World 20 Hz|Verified|Inapplicable|Unassessed|
 |---|---:|---:|---:|---:|---:|
-|Movement|12|0|0|0|418|
+|Movement|13|0|0|0|417|
 |Animation|3|0|0|0|427|
 |Contact|29|0|0|0|401|
-|Response|5|3|0|0|422|
+|Response|6|3|0|0|421|
 |Timing|31|0|0|0|399|
 |Tests|44|0|0|0|386|
 <!-- counts -->

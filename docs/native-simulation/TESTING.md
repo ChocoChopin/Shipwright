@@ -3792,3 +3792,17 @@ q223. With steering from q150 toward (-1579,-790), 20 opened at 151
 and 120 (suffix b) landed high and missed. Different release speeds
 5.58/8 and landing positions remain unexplained. Other steering and
 run-up attempts c-g missed or set the flower down. No gameplay changes.
+
+### Locked door control recovery in Spirit Temple and inside the castle
+
+Release key-return-1215 on 8ce1de027 plus harness, same dependencies.
+SHA256 FF019FB18744DA26EFAADFE078520322348AAB23CBBC61D7347531D0CA95E5D2.
+run_corpus.py run with x64/Release/soh.exe, build/playthrough and the three
+player-world/*-key-return-120.json fixtures passed in build/key-return-1215d.
+Each accepted A at q19 and consumed and responded to the post-door stick
+at q631 over 870 Player steps. Maximum horizontal displacement and main
+camera eye travel in scene units were 107/151 (child), 181/138 (adult),
+182/142 (castle). Prior key-return-1215, b and c retained false failures
+requiring intermediate camera rotation on world-owned dungeon cameras.
+These cases require main camera travel after room retirement while the
+fast camera path declines ownership. No gameplay edit or whole-route claim.

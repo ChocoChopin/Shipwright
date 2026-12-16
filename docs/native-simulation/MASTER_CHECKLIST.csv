@@ -399,7 +399,7 @@ ACTOR_DEMO_SA,6,NPC,Saria (Cutscenes),soh/src/overlays/actors/ovl_Demo_Sa/z_demo
 ACTOR_DEMO_SHD,6,ITEMACTION,Bongo Bongo's Shadow,soh/src/overlays/actors/ovl_Demo_Shd/z_demo_shd.c,0x0119,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
 ACTOR_DEMO_TRE_LGT,6,ITEMACTION,Treasure Chest Light,soh/src/overlays/actors/ovl_Demo_Tre_Lgt/z_demo_tre_lgt.c,0x00AA,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
 ACTOR_DOOR_ANA,6,ITEMACTION,Grotto Entrance,soh/src/overlays/actors/ovl_Door_Ana/z_door_ana.c,0x009B receive params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
-ACTOR_DOOR_SHUTTER,6,DOOR,Shutter Door,soh/src/overlays/actors/ovl_Door_Shutter/z_door_shutter.c,0x002E dynamic params,-,-,-,-,P,P,C45 transition,Split distinct reachable variants. Classify reachable interaction and verify handoff
+ACTOR_DOOR_SHUTTER,6,DOOR,Shutter Door,soh/src/overlays/actors/ovl_Door_Shutter/z_door_shutter.c,0x002E dynamic params,P,-,-,P,P,P,C45 and Spirit both ages plus castle key-return-120,Verify persistence on normal route
 ACTOR_DOOR_WARP1,6,ITEMACTION,Warp Portal,soh/src/overlays/actors/ovl_Door_Warp1/z_door_warp1.c,0x005D params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
 ACTOR_EFC_ERUPC,6,ITEMACTION,Lava Particle Fountain (Death Mountain panorama),soh/src/overlays/actors/ovl_Efc_Erupc/z_efc_erupc.c,0x0176,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
 ACTOR_EFF_DUST,6,NPC,Dust Effects,soh/src/overlays/actors/ovl_Eff_Dust/z_eff_dust.c,0x0101 params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
@@ -585,6 +585,6 @@ R04,8,Route,Time travel and Forest Temple,PLAYTEST_ITINERARY.md,,-,-,-,-,-,-,,"P
 R05,8,Route,Fire Temple,PLAYTEST_ITINERARY.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
 R06,8,Route,Ice Cavern and Water Temple,PLAYTEST_ITINERARY.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
 R07,8,Route,Well and Shadow Temple,PLAYTEST_ITINERARY.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
-R08,8,Route,"Gerudo, wasteland and Spirit Temple",PLAYTEST_ITINERARY.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
-R09,8,Route,"Castle, escape and ending",PLAYTEST_ITINERARY.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
+R08,8,Route,"Gerudo, wasteland and Spirit Temple",ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Spirit child and adult locked door isolated. Verify full route from normal save
+R09,8,Route,"Castle, escape and ending",ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Castle trial locked door isolated. Verify full route from normal save
 R10,8,Route,Optional activities and equipment,PLAYTEST_ITINERARY.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
