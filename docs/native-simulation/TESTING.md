@@ -3897,3 +3897,24 @@ The slot sizes were 46672, 46770 and 46682 bytes respectively.
 route_save.py independently found the gate flag, Cojiro and Minuet in
 the corresponding disk files. Four test_route_save.py unit tests passed.
 No menu save, cold boot, equipped gear swap or normal route claimed.
+
+### Fresh process after a learned song (2026-12-15)
+
+55c2ce400 plus this harness change, libultraship 8209f34b2, torch 2ab12fe96,
+Release soh SHA256 6C2F571C24DB0C3A8B2EE8F92E47288778999D40B04F1974FEC0BBD8D9425DA6.
+Run sheik-minuet-lesson-120 with a fresh corpus directory (allow --timeout 240).
+Reuse a verified source when available. This run used the preceding checkpoint's
+disposable slot, SHA256 9711141bbbfa921fc2832e1b9c8da0dc9ce70ae155596ec7b777c22f1b2780fd
+before and after the run.
+
+```powershell
+python -B scripts/native-simulation/run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough --fixture scripts/native-simulation/fixtures/player-world/minuet-restart-120.json --progress-run build/save-progress-1215/sheik-minuet-lesson-120/run-001 --output build/restart-1215
+```
+
+Passed once. Private slot copied into a fresh process. Sram_OpenSave chose
+0x5F4, saved quest and event flags checked, C-right played the saved Fairy
+Ocarina. No debug save, placement or item grant. Prompt 212, Meadow 0x600
+at 304, control 409, walking beyond eight units at 455 with effective 120.
+Timed inputs start walking later than release. This does not measure latency.
+Normal file-select UI and a continuous personal playthrough remain untested.
+34 test_replay_runner.py tests passed including source refusal and copy isolation.

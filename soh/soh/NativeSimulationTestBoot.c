@@ -6,7 +6,8 @@ void Sram_InitDebugSave(void);
 
 /* Test fixture construction only. These are the existing TitleSetup, SRAM and
  * scene-select/debug-save entry semantics, without running a title demo first.
- * The ordinary boot path never calls this function. No runtime save is loaded.
+ * The ordinary boot path never calls this function. Only an explicit
+ * continuation may load a disposable corpus slot.
  */
 void NativeSimTest_BootSave(void) {
     s32 i;
@@ -24,7 +25,10 @@ void NativeSimTest_BootSave(void) {
     gSaveContext.language = LANGUAGE_ENG;
     gSaveContext.audioSetting = 0;
     gSaveContext.zTargetSetting = 0;
-    Sram_InitDebugSave();
+    const int continuing = NativeSimTest_OpenProgressSave();
+    if (!continuing) {
+        Sram_InitDebugSave();
+    }
     if (NativeSimTest_ConfigInt("unmounted_horse", 0)) {
         Flags_SetEventChkInf(EVENTCHKINF_EPONA_OBTAINED);
     }
@@ -39,7 +43,9 @@ void NativeSimTest_BootSave(void) {
     gSaveContext.cutsceneIndex = 0;
     gSaveContext.nightFlag = 0;
     gSaveContext.skyboxTime = gSaveContext.dayTime = 0x8000;
-    gSaveContext.entranceIndex = NativeSimTest_ConfigInt("entrance", ENTR_LINKS_HOUSE_CHILD_SPAWN);
+    if (!continuing) {
+        gSaveContext.entranceIndex = NativeSimTest_ConfigInt("entrance", ENTR_LINKS_HOUSE_CHILD_SPAWN);
+    }
     if (NativeSimTest_ConfigInt("deku_tree_epilogue", 0)) {
         gSaveContext.entranceIndex = ENTR_KOKIRI_FOREST_0;
         gSaveContext.cutsceneIndex = 0xFFF1;

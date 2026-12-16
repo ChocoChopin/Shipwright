@@ -560,9 +560,9 @@ C37,6,Review,Bean/trade-item exchange,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECK
 C39,6,Review,Fishing/shooting gallery,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 39 pond-fishing-session-120,Keep catch and check weight result
 C41,6,Review,NPC/sign/message/mount A edges,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 41 talk-close-120,Remount with one tap
 C42,6,Review,Doors/chests/get-item,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 42 door-lock-120,Inspect item presentation
-C43,6,Review,Ocarina/song handoff,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 43 TESTING.md all six warp arrivals at Player120,Try a song-triggered actor
+C43,6,Review,Ocarina/song handoff,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 43 TESTING.md all six warp arrivals at Player120 and minuet-restart-120,Try a song-triggered actor
 C44,6,Review,Warps/voids/cutscenes,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 44 deku-tree-epilogue-120,Watch camera on return
-C45,6,Review,Pause/equipment/save-load/scene transitions,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 45 forest-temple-key-shutter-120 TESTING.md progression saves,Reload a disposable save after swapping gear
+C45,6,Review,Pause/equipment/save-load/scene transitions,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 45 forest-temple-key-shutter-120 TESTING.md progression saves and minuet-restart-120,Reload a disposable save after swapping gear
 C46,6,Review,"Pickups, shops and environmental switches",COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 46 kokiri-shop-fanfare-120,Check another shop inventory
 C47,6,Review,Age/equipment/masks/enhancements,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 47 bunny-timing-120,Compare child and adult gear separately
 V-EN_BOX-1,6,Variant,Small chest,ACTOR_EN_BOX,,-,-,-,-,-,P,dungeon-chest-120,Classify reachable interaction and verify handoff

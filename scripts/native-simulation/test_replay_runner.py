@@ -20,6 +20,31 @@ def fixture():
 
 
 class CanonicalComparisonTests(unittest.TestCase):
+    def test_continuation_requires_completed_source_and_independent_copy(self):
+        with tempfile.TemporaryDirectory(dir=replay.ROOT / "build") as folder:
+            root = Path(folder)
+            run = root / "lesson" / "run-001"
+            work = root / "work"
+            work.mkdir()
+            slot = run / "work/Save/file1.sav"
+            slot.parent.mkdir(parents=True)
+            slot.write_bytes(b"slot")
+            replay.write_json(run / "output/result.json", {
+                "status": "pass", "fixture": {"id": "lesson", "check_progress_save": True}})
+            replay.write_json(run / "output/progress-save.json", {"passed": True, "bytes": 4})
+            replay.write_json(run / "invocation.json", {"status": "started"})
+            with self.assertRaises(replay.ReplayError):
+                replay.copy_progress_slot(run, "lesson", work)
+            replay.write_json(run / "invocation.json", {"status": "pass"})
+            with self.assertRaises(replay.ReplayError):
+                replay.copy_progress_slot(run, "other", work)
+            receipt = replay.copy_progress_slot(run, "lesson", work)
+            self.assertEqual(receipt["sha256"], replay.file_digest(slot))
+            copy_slot = work / "Save/file1.sav"
+            self.assertEqual(copy_slot.read_bytes(), b"slot")
+            copy_slot.write_bytes(b"changed")
+            self.assertEqual(slot.read_bytes(), b"slot")
+
     def test_contact_recipe_rejects_unbound_control_and_invalid_cut(self):
         recipe = dict(fixture(), bridge_invalidate_target=True)
         with self.assertRaises(replay.ReplayError): replay.validate_fixture(recipe)

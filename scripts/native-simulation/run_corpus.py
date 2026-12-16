@@ -601,16 +601,40 @@ def release_staged_assets(work: Path, assets: dict[str, Path]) -> list[str]:
     return [target.name for target in targets]
 
 
+def copy_progress_slot(run: Path, expected: str, work: Path) -> dict[str, str]:
+    run = run.resolve(strict=True)
+    slot = run / "work/Save/file1.sav"
+    if (not run.is_relative_to((ROOT / "build").resolve()) or run.parent.name != expected
+            or slot.resolve(strict=True) != slot):
+        raise ReplayError("Expected an isolated corpus run for " + expected)
+    result = read_json(run / "output/result.json")
+    invocation = read_json(run / "invocation.json")
+    check = read_json(run / "output/progress-save.json")
+    if (result["status"] != "pass" or invocation["status"] != "pass" or
+            result["fixture"]["id"] != expected or not result["fixture"].get("check_progress_save")
+            or not check["passed"] or check["bytes"] != slot.stat().st_size):
+        raise ReplayError("Source run did not verify its disposable save")
+    source = {"fixture": expected, "sha256": file_digest(slot)}
+    target = work / "Save/file1.sav"
+    target.parent.mkdir()
+    shutil.copyfile(slot, target)
+    if file_digest(target) != source["sha256"]:
+        raise ReplayError("Source save changed while copying")
+    write_json(work / "progress-source.json", source)
+    return source
+
+
 def launch(executable: Path, fixture_path: Path, directory: Path, assets: dict[str, Path],
            timeout: float, trace: bool, verify_presentation_purity: bool = False,
            observe_temporal: bool = False, single_step: bool = False,
-           reference_checkpoints: Path | None = None) -> dict[str, Any]:
+           reference_checkpoints: Path | None = None, progress_run: Path | None = None) -> dict[str, Any]:
     work, output = directory / "work", directory / "output"
     work.mkdir(parents=True)
     output.mkdir()
     temporary = directory / "tmp"
     temporary.mkdir()
     require_replay_space(directory)
+    progress = copy_progress_slot(progress_run, read_json(fixture_path)["continue_from"], work) if progress_run else None
     links = {}
     for name, source in assets.items():
         try:
@@ -641,6 +665,8 @@ def launch(executable: Path, fixture_path: Path, directory: Path, assets: dict[s
         options["startupinfo"] = startup
     receipt: dict[str, Any] = {"command": command, "cwd": str(work), "asset_staging": links,
                                "fixture_sha256": file_digest(fixture_path), "status": "started"}
+    if progress:
+        receipt["progress_source"] = progress
     write_json(directory / "invocation.json", receipt)
     started = time.monotonic()
     with (directory / "process.log").open("w", encoding="utf-8") as log:
@@ -748,6 +774,11 @@ def run_corpus(args: argparse.Namespace) -> int:
     if not fixture_paths:
         raise ReplayError("No fixtures selected")
     fixture_data = [validate_fixture(read_json(path)) for path in fixture_paths]
+    progress_run = getattr(args, "progress_run", None)
+    if progress_run or any("continue_from" in f for f in fixture_data):
+        if (not progress_run or len(fixture_data) != 1 or not fixture_data[0].get("continue_from")
+                or args.reference_exe or args.reference):
+            raise ReplayError("Use --progress-run with one continuation fixture and no reference")
     if len({fixture["id"] for fixture in fixture_data}) != len(fixture_data):
         raise ReplayError("Duplicate fixture ids")
     executable = args.exe.resolve(strict=True)
@@ -806,7 +837,7 @@ def run_corpus(args: argparse.Namespace) -> int:
                         write_json(reference_hash_path, document)
                 record["runs"].append(launch(executable, fixture_copy, directory, assets, args.timeout, args.trace,
                                             args.verify_presentation_purity, getattr(args,"observe_temporal",False),
-                                            getattr(args,"single_step",False), reference_hash_path))
+                                            getattr(args,"single_step",False), reference_hash_path, progress_run))
                 if repetition > 1:
                     comparison = compare_runs(fixture_root / "run-001" / "output", directory / "output", args.trace)
                     if getattr(args,"observe_temporal",False) or getattr(args,"single_step",False):
@@ -949,6 +980,7 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--exe", type=Path, default=ROOT / "x64" / "Release" / "soh.exe")
     run.add_argument("--assets", type=Path, default=ROOT / "build" / "x64" / "soh")
     run.add_argument("--fixture", type=Path, action="append")
+    run.add_argument("--progress-run", type=Path, help="Completed corpus run with a verified disposable slot")
     run.add_argument("--output", type=Path)
     run.add_argument("--repeats", type=int, default=1, help="Default one; repetitions require a concrete determinism/flakiness question")
     run.add_argument("--timeout", type=float, default=120)

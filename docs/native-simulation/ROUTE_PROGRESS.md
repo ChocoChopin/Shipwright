@@ -50,8 +50,10 @@ Player120 restored the Kakariko guard acceptance, Minuet lesson and
 Cojiro trade in three separate disposable slots. Each check ran after
 the interaction and used the game save manager, cleared the live file
 state and reloaded from disk before exit. Other inventory was staged.
-Still check a normal save through file select, return to the gate and
-use the learned song or trade item after restart. The read-only checker
+A second process opened the lesson slot via Sram_OpenSave, spawned in
+the Temple of Time and used the saved C-right Fairy Ocarina to warp to
+the Meadow. Player120 movement resumed. Still check normal file select,
+the gate on return and trade delivery after restart. The read-only checker
 lists all six warp songs and the current adult trade item.
 
 ### R01

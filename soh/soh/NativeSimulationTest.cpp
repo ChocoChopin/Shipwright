@@ -5683,9 +5683,16 @@ void ApplySetup() {
     SetupRedeadGrab(gPlayState);
     SetupLikeLikeGrab(gPlayState);
     if (warpPad) {
-        gSaveContext.inventory.questItems |= 1u << warpPad->quest;
         songWarp.verifyArrival = fixture.contains("warp_song") || fixture.value("check_minuet_arrival", false);
-        if (songWarp.verifyArrival) Flags_SetEventChkInf(warpPad->learned);
+        if (fixture.contains("continue_from")) {
+            if (!CHECK_QUEST_ITEM(warpPad->quest) || !Flags_GetEventChkInf(warpPad->learned) ||
+                gSaveContext.equips.buttonItems[3] != gSaveContext.inventory.items[SLOT_OCARINA] ||
+                gSaveContext.equips.cButtonSlots[2] != SLOT_OCARINA)
+                Fail("Missing learned song or saved C-right ocarina binding");
+        } else {
+            gSaveContext.inventory.questItems |= 1u << warpPad->quest;
+            if (songWarp.verifyArrival) Flags_SetEventChkInf(warpPad->learned);
+        }
     }
     minuetLesson.enabled = fixture.value("check_minuet_lesson", false);
     if (minuetLesson.enabled) {
@@ -6364,6 +6371,23 @@ extern "C" void NativeSimTest_RiderPresentation(const Actor* support, float corr
         check.maximumCorrection = std::max(check.maximumCorrection, correction);
     }
 }
+extern "C" int NativeSimTest_OpenProgressSave() {
+    if (!fixture.contains("continue_from")) return 0;
+    namespace fs = std::filesystem;
+    const auto work = fs::canonical(fs::current_path());
+    const auto slot = fs::canonical(Ship::Context::GetPathRelativeToAppDirectory("Save")) / "file1.sav";
+    if (work.filename() != "work" || fs::canonical(output) != work.parent_path() / "output" ||
+        slot != work / "Save" / "file1.sav" || !fs::is_regular_file(fs::symlink_status(slot)) ||
+        fs::hard_link_count(slot) != 1 || !fs::exists(work / "progress-source.json"))
+        Fail("Expected a private copy of a completed corpus save");
+    gSaveContext.fileNum = 0;
+    Sram_OpenSave();
+    if (gSaveContext.entranceIndex != fixture.at("entrance").get<int>() ||
+        gSaveContext.linkAge != fixture.at("age").get<int>())
+        Fail("Unexpected restart entrance or age");
+    return 1;
+}
+
 extern "C" int NativeSimTest_ConfigInt(const char* key, int fallback) {
     return enabled ? fixture.value(key, fallback) : fallback;
 }
