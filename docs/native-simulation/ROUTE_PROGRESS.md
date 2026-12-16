@@ -23,6 +23,22 @@ below is a route, not a requirement to prevent other valid dungeon orders.
 |R09|Light Arrows, bridge, trials, tower, Ganondorf, escape, Ganon and ending|Pending|
 |R10|At appropriate ages check Epona, archery, trade, fishing, shops, masks, upgrades and optional items|Pending|
 
+## Checking a saved milestone
+
+After saving, run `python -B scripts/native-simulation/route_save.py` from
+the repository root for build/playthrough/Save/file1.sav. Pass a specific
+slot path as the final argument for a different file. This reads standard
+base-v4 saves without starting the game or writing to the slot. It prints
+a digest, scene number and selected inventory and event markers by leg.
+A missing slot is an error. Empty lists mean no listed markers were found.
+Upgrades and trades can replace earlier items. Keep saves local.
+
+Record the observed leg and build here only with independent confirmation
+of ordinary play and selected rate. A saved flag alone cannot demonstrate
+how it was obtained, whether the reload worked or whether control returned.
+The development slot inspected on 2026-12-15 had no listed markers and
+the ordinary runtime had no numbered slot. The reported frontier stands.
+
 ## Isolated evidence
 
 These are direct starts or replay checks. Never advance the normal frontier
