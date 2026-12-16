@@ -38,7 +38,7 @@ bool sFishingSession = false;
 bool sBottleFish = false, sFishA = false;
 bool sFishingDialogueA = false;
 bool sShopFanfare = false;
-bool sAnjuTrade = false, sDeclineTrade = false, sTradeA = false;
+bool sTradeDialogue = false, sDeclineTrade = false, sTradeA = false;
 uint16_t sLessonButtons = 0;
 unsigned sLessonPlaybackTicks = 0;
 
@@ -99,7 +99,7 @@ void SamplePad(PadMgr* padMgr, bool worldOpportunity) {
                  (state == TEXT_STATE_AWAITING_NEXT || state == TEXT_STATE_DONE);
         if (sFishA) padMgr->pads[0].button |= BTN_A;
     }
-    if (worldOpportunity && sAnjuTrade && gPlayState && NativeSimTest_IsMeasuring()) {
+    if (worldOpportunity && sTradeDialogue && gPlayState && NativeSimTest_IsMeasuring()) {
         auto& msg = gPlayState->msgCtx;
         const auto state = Message_GetState(&msg);
         // The introduction chains to the actual choice in a separate textbox.
@@ -108,7 +108,7 @@ void SamplePad(PadMgr* padMgr, bool worldOpportunity) {
         if (moveCursor) padMgr->pads[0].stick_y = -70;
         sTradeA = !sTradeA && !moveCursor && (choice || state == TEXT_STATE_DONE_HAS_NEXT ||
             state == TEXT_STATE_AWAITING_NEXT || msg.msgMode == MSGMODE_TEXT_AWAIT_INPUT ||
-            state == TEXT_STATE_DONE || (msg.textId == 0x5045 && state == TEXT_STATE_EVENT));
+            state == TEXT_STATE_DONE || ((msg.textId == 0x5045 || msg.textId == 0x2010 || msg.textId == 0x2015) && state == TEXT_STATE_EVENT));
         if (sTradeA) padMgr->pads[0].button |= BTN_A;
     }
     if (worldOpportunity && sShopFanfare && gPlayState && NativeSimTest_IsMeasuring()) {
@@ -169,7 +169,7 @@ void NativeSimTest_ValidateInput() {
     sShopFanfare = fixture.value("check_shop_fanfare", false);
     sBottleFish = fixture.value("check_bottle_fish", false);
     sFishA = false;
-    sAnjuTrade = fixture.contains("anju_trade");
+    sTradeDialogue = fixture.contains("anju_trade") || fixture.value("check_gate_letter", false);
     sDeclineTrade = fixture.value("anju_trade", std::string()) == "decline";
     sTradeA = false;
     sLessonButtons = 0;

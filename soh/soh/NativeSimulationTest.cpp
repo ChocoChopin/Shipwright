@@ -4009,6 +4009,75 @@ void FinishBottleFish(PlayState* play) {
     if (!passed) Fail("bottle catch/release incomplete: " + report.dump());
 }
 
+void FaceExchangeActor(PlayState* play, Actor* actor) {
+    auto* player = GET_PLAYER(play);
+    const auto yaw = actor->shape.rot.y;
+    auto pos = actor->world.pos;
+    pos.x += Math_SinS(yaw) * 40.0f;
+    pos.z += Math_CosS(yaw) * 40.0f;
+    player->actor.world.pos = player->actor.prevPos = player->actor.home.pos = pos;
+    player->yaw = player->actor.shape.rot.y = player->actor.world.rot.y = yaw - 0x8000;
+    Camera_InitPlayerSettings(GET_ACTIVE_CAM(play), player);
+}
+
+struct GateLetterCheck {
+    Actor* guard = nullptr;
+    unsigned updates = 0, events = 0, advances = 0;
+    uint64_t exchange = UINT64_MAX, accepted = 0, opened = 0, completed = 0, recovered = 0;
+} gateLetter;
+
+Actor* TrailGate(PlayState* play) {
+    for (auto* a = play->actorCtx.actorLists[ACTORCAT_ITEMACTION].head; a; a = a->next)
+        if (a->id == ACTOR_BG_GATE_SHUTTER && a->update) return a;
+    return nullptr;
+}
+
+void PlaceAtGuard(PlayState* play) {
+    auto* gate = TrailGate(play);
+    if (!gate || gate->world.pos.x < 80 || Flags_GetInfTable(INFTABLE_SHOWED_ZELDAS_LETTER_TO_GATE_GUARD)) {
+        Fail("requires closed Death Mountain gate");
+        return;
+    }
+    Flags_SetEventChkInf(EVENTCHKINF_OBTAINED_ZELDAS_LETTER);
+    for (auto* a = play->actorCtx.actorLists[ACTORCAT_NPC].head; a; a = a->next) {
+        if (a->id != ACTOR_EN_HEISHI2 || (a->params & 0xff) != 5 || !a->update) continue;
+        gateLetter.guard = a;
+        FaceExchangeActor(play, a);
+        return;
+    }
+    Fail("missing Kakariko gate guard");
+}
+
+void ObserveGateLetter(PlayState* play) {
+    auto& g = gateLetter;
+    if (!g.guard) return;
+    auto* gate = TrailGate(play);
+    const auto frame = tick + 1;
+    const auto state = Message_GetState(&play->msgCtx);
+    if (!g.accepted && state != TEXT_STATE_NONE && play->msgCtx.textId == 0x2010) g.accepted = frame;
+    if (!g.opened && gate && gate->world.pos.x <= -89) g.opened = frame;
+    if (!g.completed && Flags_GetInfTable(INFTABLE_SHOWED_ZELDAS_LETTER_TO_GATE_GUARD)) g.completed = frame;
+    if (g.completed && !g.recovered && state == TEXT_STATE_NONE && !Player_InCsMode(play) &&
+        !(GET_PLAYER(play)->stateFlags1 & PLAYER_STATE1_TALKING)) g.recovered = frame;
+}
+
+void FinishGateLetter(PlayState* play) {
+    const auto& g = gateLetter;
+    if (!g.guard) return;
+    auto* gate = TrailGate(play);
+    const bool passed = g.exchange == (fixture.value("player_hz", 20) == 120 ? 61 : 66) &&
+        g.accepted && g.opened > g.accepted && g.completed > g.opened && g.recovered >= g.completed &&
+        INV_CONTENT(ITEM_LETTER_ZELDA) == ITEM_LETTER_ZELDA && gate && gate->world.pos.x <= -89 &&
+        Flags_GetInfTable(INFTABLE_SHOWED_ZELDAS_LETTER_TO_GATE_GUARD);
+    const json result = {{"passed", passed}, {"exchange_q", g.exchange}, {"accepted", g.accepted},
+        {"guard_updates", g.updates}, {"events", g.events}, {"advances", g.advances},
+        {"state", Message_GetState(&play->msgCtx)}, {"mode", play->msgCtx.msgMode},
+        {"opened", g.opened}, {"completed", g.completed}, {"recovered", g.recovered},
+        {"text", play->msgCtx.textId}, {"action", NativeSimTest_PlayerActionName(GET_PLAYER(play))}};
+    std::ofstream(output / "gate-letter.json") << result.dump(2);
+    if (!passed) Fail("gate exchange incomplete " + result.dump());
+}
+
 void PlaceAtAnju(PlayState* play) {
     anju.wrong = fixture.at("anju_trade") == "wrong";
     anju.decline = fixture.at("anju_trade") == "decline";
@@ -4017,14 +4086,7 @@ void PlaceAtAnju(PlayState* play) {
     for (auto* actor = play->actorCtx.actorLists[ACTORCAT_NPC].head; actor; actor = actor->next) {
         if (actor->id != ACTOR_EN_NIW_LADY || !actor->update || !actor->draw) continue;
         anju.npc = actor;
-        auto* player = GET_PLAYER(play);
-        const auto yaw = actor->shape.rot.y;
-        auto pos = actor->world.pos;
-        pos.x += Math_SinS(yaw) * 40.0f;
-        pos.z += Math_CosS(yaw) * 40.0f;
-        player->actor.world.pos = player->actor.prevPos = player->actor.home.pos = pos;
-        player->yaw = player->actor.shape.rot.y = player->actor.world.rot.y = yaw - 0x8000;
-        Camera_InitPlayerSettings(GET_ACTIVE_CAM(play), player);
+        FaceExchangeActor(play, actor);
         return;
     }
     Fail("Kakariko trade requires the live Cucco Lady");
@@ -4044,14 +4106,19 @@ void SetupAnjuTrade(PlayState* play) {
     gSaveContext.equips.cButtonSlots[0] = SLOT_TRADE_ADULT;
 }
 
-void ObserveAnjuPlayer(const char* site, PlayState* play) {
-    if (!anju.npc || !measuring) return;
+void ObserveExchangePlayer(const char* site, PlayState* play) {
+    if ((!anju.npc && !gateLetter.guard) || !measuring) return;
     const bool world = !std::strcmp(site, "actor.update.end");
     if (!world && std::strcmp(site, "player_step.end")) return;
     auto* player = GET_PLAYER(play);
     const uint64_t now = tick * 6 + (world ? 0 : PlayerTemporal_Observe().start % 6);
     const char* action = NativeSimTest_PlayerActionName(player);
     const bool exchange = !std::strcmp(action, "Player_Action_ExchangeItem");
+    if (gateLetter.guard) {
+        if (exchange && gateLetter.exchange == UINT64_MAX && player->talkActor == gateLetter.guard &&
+            player->exchangeItemId == EXCH_ITEM_LETTER_ZELDA) gateLetter.exchange = now;
+        return;
+    }
     if (anju.exchangeQ == UINT64_MAX && exchange) {
         if (player->talkActor != anju.npc ||
             player->exchangeItemId != (anju.wrong ? EXCH_ITEM_POCKET_EGG : EXCH_ITEM_POCKET_CUCCO))
@@ -5210,6 +5277,10 @@ void FinishFaroreReturn() {
 }
 
 void ApplyInitialPlayer() {
+    if (fixture.value("check_gate_letter", false)) {
+        PlaceAtGuard(gPlayState);
+        return;
+    }
     if (fixture.contains("anju_trade")) {
         PlaceAtAnju(gPlayState);
         return;
@@ -5350,6 +5421,14 @@ void ApplySetup() {
     SetupGalleryProgress(gPlayState);
     SetupFishingSession(gPlayState);
     boomerang.enabled = fixture.value("check_boomerang", false);
+    if (gateLetter.guard) {
+        auto* player = GET_PLAYER(gPlayState);
+        if (player->talkActor != gateLetter.guard || player->exchangeItemId != EXCH_ITEM_LETTER_ZELDA)
+            Fail("guard did not offer letter exchange");
+        INV_CONTENT(ITEM_LETTER_ZELDA) = ITEM_LETTER_ZELDA;
+        gSaveContext.equips.buttonItems[1] = ITEM_LETTER_ZELDA;
+        gSaveContext.equips.cButtonSlots[0] = SLOT_TRADE_CHILD;
+    }
     SetupAnjuTrade(gPlayState);
     SetupShopPurchase(gPlayState);
     if (ledgeTraversal.wallIndex >= 0) ledgeTraversal.initialHealth = gSaveContext.health;
@@ -6050,7 +6129,7 @@ extern "C" void NativeSimTest_PlayerSample(const char* site, PlayState* play) {
     ObserveRedeadPlayer(site, play);
     ObserveSpellWait(site, play);
     ObserveActionClocks(site, play);
-    ObserveAnjuPlayer(site, play);
+    ObserveExchangePlayer(site, play);
     ObserveBottleFishPlayer(site, play);
     ObserveMilkPlayer(site, play);
     ObserveDungeonProgressionPlayer(site, play);
@@ -6224,6 +6303,13 @@ extern "C" void NativeSimTest_PlayerActorSample(const char* site, PlayState* pla
         }
     }
     ObserveNayruProtection(site, play, actor);
+    if (measuring && gateLetter.guard && actor == gateLetter.guard && !std::strcmp(site, "actor.update.begin")) {
+        ++gateLetter.updates;
+        if (Message_GetState(&play->msgCtx) == TEXT_STATE_EVENT) {
+            ++gateLetter.events;
+            if (play->state.input[0].press.button & BTN_A) ++gateLetter.advances;
+        }
+    }
     if (measuring && anju.npc && actor == anju.npc && !std::strcmp(site, "actor.update.begin")) {
         if (actor->flags & ACTOR_FLAG_TALK) ++anju.requests;
         const bool parented = actor->parent == &GET_PLAYER(play)->actor;
@@ -6240,7 +6326,7 @@ extern "C" void NativeSimTest_PlayerActorSample(const char* site, PlayState* pla
         ObserveRedeadPlayer(site, play);
         ObserveSpellWait(site, play);
         ObserveActionClocks(site, play);
-        ObserveAnjuPlayer(site, play);
+        ObserveExchangePlayer(site, play);
         ObserveBottleFishPlayer(site, play);
         ObserveMilkPlayer(site, play);
         ObserveDungeonProgressionPlayer(site, play);
@@ -7128,6 +7214,7 @@ extern "C" void NativeSimTest_EndFrame() {
     if ((!gameOverMenuClock && !aimMenuClock && R_UPDATE_RATE != 3) || updateCalls != 1 || drawCalls != 1)
         Fail("fixture left canonical cadence or did not execute exactly one update and CPU draw");
     ObserveDoorLockBoundary(gPlayState);
+    ObserveGateLetter(gPlayState);
     ObserveAnjuBoundary(gPlayState);
     ObserveBottleFishBoundary(gPlayState);
     ObserveMilkBoundary();
@@ -7385,6 +7472,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishFishingSession();
         FinishBoomerang(gPlayState);
         FinishFaroreReturn();
+        FinishGateLetter(gPlayState);
         FinishAnjuTrade(gPlayState);
         FinishBottleFish(gPlayState);
         FinishMilk(gPlayState);

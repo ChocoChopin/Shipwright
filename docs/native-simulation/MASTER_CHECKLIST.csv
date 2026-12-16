@@ -152,7 +152,7 @@ ACTOR_BG_BREAKWALL,4,BG,Bombable Wall,soh/src/overlays/actors/ovl_Bg_Breakwall/z
 ACTOR_BG_DDAN_JD,4,BG,Rising Stone Platform (Dodongo's Cavern),soh/src/overlays/actors/ovl_Bg_Ddan_Jd/z_bg_ddan_jd.c,0x0058 dynamic params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
 ACTOR_BG_DDAN_KD,4,BG,Stone Stairs (Dodongo's Cavern),soh/src/overlays/actors/ovl_Bg_Ddan_Kd/z_bg_ddan_kd.c,0x005C dynamic receive params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
 ACTOR_BG_DODOAGO,4,BG,Dodongo's Cavern Mega Dodongo,soh/src/overlays/actors/ovl_Bg_Dodoago/z_bg_dodoago.c,0x003F dynamic receive overlap params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
-ACTOR_BG_GATE_SHUTTER,4,ITEMACTION,Gate to Death Mountain Trail,soh/src/overlays/actors/ovl_Bg_Gate_Shutter/z_bg_gate_shutter.c,0x0100 dynamic,-,-,-,-,-,-,,"Check approach, support, release and obstruction"
+ACTOR_BG_GATE_SHUTTER,4,ITEMACTION,Gate to Death Mountain Trail,soh/src/overlays/actors/ovl_Bg_Gate_Shutter/z_bg_gate_shutter.c,0x0100 dynamic,P,-,-,P,P,P,kakariko-letter-20/120 shutter opened,Walk through after exchange and check reload
 ACTOR_BG_GJYO_BRIDGE,4,PROP,Rainbow Bridge to Ganon's Castle,soh/src/overlays/actors/ovl_Bg_Gjyo_Bridge/z_bg_gjyo_bridge.c,0x0148 dynamic,-,-,-,-,-,-,,"Check approach, support, release and obstruction"
 ACTOR_BG_GND_DARKMEIRO,4,PROP,Clear block,soh/src/overlays/actors/ovl_Bg_Gnd_Darkmeiro/z_bg_gnd_darkmeiro.c,0x01B4 dynamic params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
 ACTOR_BG_GND_FIREMEIRO,4,PROP,Sinking Lava Platform (Ganon's Castle),soh/src/overlays/actors/ovl_Bg_Gnd_Firemeiro/z_bg_gnd_firemeiro.c,0x01B3 dynamic params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
@@ -445,7 +445,7 @@ ACTOR_EN_GS,6,PROP,Gossip Stone,soh/src/overlays/actors/ovl_En_Gs/z_en_gs.c,0x01
 ACTOR_EN_GUEST,6,NPC,Happy Mask Shop Customer,soh/src/overlays/actors/ovl_En_Guest/z_en_guest.c,0x01A4 overlap,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
 ACTOR_EN_G_SWITCH,6,PROP,Silver Rupee,soh/src/overlays/actors/ovl_En_G_Switch/z_en_g_switch.c,0x0117 receive params,-,-,P,-,-,P,market-gallery-scored-120,Split distinct reachable variants. Classify reachable interaction and verify handoff
 ACTOR_EN_HEISHI1,6,NPC,Castle Courtyard Guards,soh/src/overlays/actors/ovl_En_Heishi1/z_en_heishi1.c,0x008F params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
-ACTOR_EN_HEISHI2,6,NPC,Hyrulian Guards,soh/src/overlays/actors/ovl_En_Heishi2/z_en_heishi2.c,0x00B3 overlap params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
+ACTOR_EN_HEISHI2,6,NPC,Hyrulian Guards,soh/src/overlays/actors/ovl_En_Heishi2/z_en_heishi2.c,0x00B3 overlap params,-,-,-,P,P,P,kakariko-letter-20/120 type 5 guard accepts letter,Other guards and mask trade separate
 ACTOR_EN_HEISHI3,6,NPC,Hyrule Castle Guard,soh/src/overlays/actors/ovl_En_Heishi3/z_en_heishi3.c,0x0142 overlap params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
 ACTOR_EN_HEISHI4,6,NPC,Hyrule Guard,soh/src/overlays/actors/ovl_En_Heishi4/z_en_heishi4.c,0x0178 overlap,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
 ACTOR_EN_HOLL,6,DOOR,Room changing plane,soh/src/overlays/actors/ovl_En_Holl/z_en_holl.c,0x0023,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
@@ -579,7 +579,7 @@ C10,7,Review,Cosmetic dynamics/effects/audio,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,
 C48,7,Review,Busy scenes and presentation continuity,COMPATIBILITY_REVIEW.md,,P,-,-,-,-,P,CHECKLIST_EVIDENCE.md 48 stalfos-strafe-120,Watch motion through death and replacement
 X11,7,Shared,Visible feedback,COMPATIBILITY_REVIEW.md,,-,-,-,-,-,P,C03-C09,"Inspect rendered response, pacing and attached models in motion"
 R01,8,Route,Forest and Deku Tree,ROUTE_PROGRESS.md,,-,-,-,-,-,P,User got through Deku Tree including shopping,Confirm bridge exit and persistence at next natural reload
-R02,8,Route,"Castle, mountain and Dodongo",ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Isolated Bomb Flower handoff passed. Confirm castle access and mountain gate in normal play
+R02,8,Route,"Castle, mountain and Dodongo",ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Isolated letter and Bomb Flower handoffs passed. Confirm castle access and mountain gate in normal play
 R03,8,Route,Zora route and Jabu-Jabu,PLAYTEST_ITINERARY.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
 R04,8,Route,Time travel and Forest Temple,PLAYTEST_ITINERARY.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
 R05,8,Route,Fire Temple,PLAYTEST_ITINERARY.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."

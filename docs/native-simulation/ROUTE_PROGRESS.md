@@ -44,6 +44,10 @@ from them. Fixture names refer to scripts/native-simulation/fixtures/player-worl
 
 ### R02
 
+- kakariko-letter-20 and -120 passed from a closed gate with the letter staged.
+  Both opened the shutter at tick 513 and set the flag at 1460. The first
+  free state came at 1463 / 1461. Check passage and reload on the route.
+
 - trail-flower-20 and trail-flower-120 passed the isolated pickup and release
   with a staged bracelet. The lift and release occur two world ticks earlier
   at 120. Both hold for 32 world ticks. Check running throw and opening the

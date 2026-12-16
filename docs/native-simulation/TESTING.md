@@ -3755,3 +3755,21 @@ and q217. Body parent and held actor agreed on tick 9 / 7. Released on
 41 / 39. Both held 32 ticks, fuse decremented one per world observation
 and ended at 79 / 77. The 100 ms earlier handoffs remain a timing
 difference. No explosion, rock opening or normal-save claim.
+
+### R02 Kakariko letter exchange
+
+Release build kak-gate-1215c on 5cce205b7 plus this harness, libultraship
+8209f34b2, executable SHA256 D06AAD8829227219697284288D15E4C186738DBBF661A2C03934CFFF7C625777.
+Run run_corpus.py run with x64/Release/soh.exe, build/playthrough assets,
+player-world/kakariko-letter-{20,120}.json and a fresh output directory.
+Both passed in build/kakariko-letter-1215h. Earlier outputs without suffix
+and b through g retain short-window assertion failures during normal text
+or shutter motion. The second message alone spans ten page breaks.
+
+Stage child Link facing the guard with the quest prerequisite and letter.
+C-left at q61 started exchange at q66 / q61. Advance dialogue on world
+opportunities. Acceptance text appeared at tick 44 / 43. Both opened at
+513 and flagged at 1460 with the letter retained. First non-talking state
+outside cutscene after text closed was 1463 / 1461 (100 ms earlier at
+120). Both ended idle. Player120 recorded 9300 steps over 1550 ticks.
+No walk-through, save persistence or castle acquisition claimed.
