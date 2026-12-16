@@ -83,6 +83,11 @@ from them. Fixture names refer to scripts/native-simulation/fixtures/player-worl
   tick 480. Idle returned at 621 / 620. Verify King Zora, actual fish
   acquisition, reentry, carrying Ruto and dungeon completion on route.
 
+- ruto-carry-20/120 passed both basement conversations, approach,
+  pickup after shock recovery, set-down and second pickup. The prior
+  meeting was staged. The first hold lasted 49 world ticks at both rates.
+  Cross-room carriage, water, switches and the platform throw remain open.
+
 ### R08 and R09
 
 - spirit-child-key-return-120 (1 to 4), spirit-adult-key-return-120

@@ -26,12 +26,13 @@ class RouteSave(unittest.TestCase):
         self.data["eventChkInf"][3] = 1 << 10
         self.data["eventChkInf"][11] = 0x8000
         self.data["infTable"][7] = 64
+        self.data["infTable"][20] = 14
         self.data["inventory"]["questItems"] = (1 << 18) | (1 << 3)
         self.data["inventory"]["items"][9] = 11
         rows = self.read()
         self.assertEqual(rows["R01"], ["Emerald"])
         self.assertEqual(rows["R02"], ["cavern opened", "guard accepted letter"])
-        self.assertEqual(rows["R03"], ["Jabu fed"])
+        self.assertEqual(rows["R03"], ["met Ruto", "basement conversation", "Ruto seated", "Jabu fed"])
         self.assertEqual(rows["R04"], [])
         self.assertEqual(rows["R06"], ["Longshot"])
         self.assertEqual(rows["R08"], ["Spirit Medallion"])

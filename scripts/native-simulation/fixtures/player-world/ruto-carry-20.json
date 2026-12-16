@@ -1,0 +1,158 @@
+{
+  "schema": 1,
+  "id": "ruto-carry-20",
+  "category": "player-world",
+  "description": "Talk twice, lift Ruto, put her down and lift her again in the basement",
+  "rate_hz": 20,
+  "player_hz": 20,
+  "require_player_hz": true,
+  "ticks": 910,
+  "seed": 1314083889,
+  "entrance": 40,
+  "age": 1,
+  "setup_ticks": 240,
+  "initial_player_setup_frame": 205,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 19,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 25,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2701,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2707,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 4140,
+      "time_den": 120,
+      "sequence": 5,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 60
+    },
+    {
+      "time_num": 4188,
+      "time_den": 120,
+      "sequence": 6,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 4321,
+      "time_den": 120,
+      "sequence": 7,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 4327,
+      "time_den": 120,
+      "sequence": 8,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 4561,
+      "time_den": 120,
+      "sequence": 9,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 4567,
+      "time_den": 120,
+      "sequence": 10,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 4861,
+      "time_den": 120,
+      "sequence": 11,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 4867,
+      "time_den": 120,
+      "sequence": 12,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 5161,
+      "time_den": 120,
+      "sequence": 13,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 5167,
+      "time_den": 120,
+      "sequence": 14,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [],
+  "initial_player": {
+    "pos": [
+      222,
+      -1113,
+      -3236
+    ],
+    "yaw": -32768
+  },
+  "initial_room": 3,
+  "check_ruto_carry": true,
+  "walk_toward_xz": [
+    222,
+    -3270
+  ]
+}

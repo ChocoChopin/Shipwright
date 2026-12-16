@@ -3939,6 +3939,44 @@ void FinishMilk(PlayState* play) {
     if (!passed) Fail("milk consumption incomplete: " + report.dump());
 }
 
+struct RutoCarryCheck {
+    bool enabled = false;
+    uint64_t talked = 0, sitting = 0, lifted = 0, released = 0, liftedAgain = 0, held = 0;
+} rutoCarry;
+
+void ObserveRutoCarry(PlayState* play) {
+    auto& c = rutoCarry;
+    if (!c.enabled) return;
+    const auto frame = tick + 1;
+    if (!c.talked && Flags_GetInfTable(INFTABLE_RUTO_IN_JJ_TALK_FIRST_TIME)) c.talked = frame;
+    if (!c.sitting && Flags_GetInfTable(INFTABLE_143)) c.sitting = frame;
+    auto* player = GET_PLAYER(play);
+    for (auto* a = play->actorCtx.actorLists[ACTORCAT_NPC].head; a; a = a->next) {
+        if (a->id != ACTOR_EN_RU1 || !a->update) continue;
+        if (player->heldActor == a && a->parent == &player->actor) {
+            if (!c.lifted) c.lifted = frame;
+            if (c.released && !c.liftedAgain) c.liftedAgain = frame;
+            ++c.held;
+        } else if (c.lifted && !c.released && !a->parent && !player->heldActor) {
+            c.released = frame;
+        }
+    }
+}
+
+void FinishRutoCarry(PlayState* play) {
+    const auto& c = rutoCarry;
+    if (!c.enabled) return;
+    auto* p = GET_PLAYER(play);
+    const bool pass = c.talked && c.sitting > c.talked && c.lifted > c.sitting && c.released > c.lifted &&
+        c.liftedAgain > c.released && c.held > 20 && p->heldActor && p->heldActor->id == ACTOR_EN_RU1 &&
+        p->heldActor->parent == &p->actor && (p->stateFlags1 & PLAYER_STATE1_CARRYING_ACTOR);
+    const json report = {{"passed", pass}, {"talked", c.talked}, {"sitting", c.sitting},
+        {"lift", c.lifted}, {"release", c.released}, {"second_lift", c.liftedAgain}, {"held_ticks", c.held},
+        {"text", play->msgCtx.textId}, {"action", NativeSimTest_PlayerActionName(p)}};
+    std::ofstream(output / "ruto-carry.json") << report.dump(2);
+    if (!pass) Fail("Ruto carry incomplete " + report.dump());
+}
+
 struct JabuEntryCheck {
     bool enabled = false;
     uint64_t pourQ = 0, drops = 0, offered = 0, arrival = 0, ready = 0, stepsAtReady = 0;
@@ -5372,6 +5410,13 @@ void FinishFaroreReturn() {
 }
 
 void ApplyInitialPlayer() {
+    if (fixture.value("check_ruto_carry", false)) {
+        if (gPlayState->sceneNum != SCENE_JABU_JABU || !LINK_IS_CHILD ||
+            Flags_GetInfTable(INFTABLE_RUTO_IN_JJ_TALK_FIRST_TIME) || Flags_GetInfTable(INFTABLE_143))
+            Fail("requires child before Ruto basement dialogue");
+        Flags_SetInfTable(INFTABLE_RUTO_IN_JJ_MEET_RUTO);
+        rutoCarry.enabled = true;
+    }
     if (fixture.value("check_gate_letter", false)) {
         PlaceAtGuard(gPlayState);
         return;
@@ -7331,6 +7376,7 @@ extern "C" void NativeSimTest_EndFrame() {
     ObserveDoorLockBoundary(gPlayState);
     ObserveGateLetter(gPlayState);
     ObserveAnjuBoundary(gPlayState);
+    ObserveRutoCarry(gPlayState);
     ObserveJabuEntry(gPlayState);
     ObserveBottleFishBoundary(gPlayState);
     ObserveMilkBoundary();
@@ -7590,6 +7636,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishFaroreReturn();
         FinishGateLetter(gPlayState);
         FinishAnjuTrade(gPlayState);
+        FinishRutoCarry(gPlayState);
         FinishJabuEntry(gPlayState);
         FinishBottleFish(gPlayState);
         FinishMilk(gPlayState);

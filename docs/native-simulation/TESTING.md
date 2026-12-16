@@ -3819,3 +3819,17 @@ at the feeding spot with fish on C-left. Press q61 and release q67.
 Pour q66 / q61, one dropped fish, offering flag tick 113, entrance 0x28
 at 480, main camera idle outside cutscene at 621 / 620. Player120 ran
 1230 additional steps. No fresh movement or save reload tested.
+
+### R03 Basement Ruto handoffs
+
+Release ruto-1215 on 91cdc033c plus harness, unchanged dependencies.
+SHA256 1768A304CE31588E680533D3B4184EE958BBD9E6A2C0013B537A88FD4B328CF2.
+run_corpus.py run with x64/Release/soh.exe, build/playthrough and
+player-world/ruto-carry-{20,120}.json passed in build/ruto-carry-1215c.
+Stage the meeting flag before room 3 loads. Use the authored NPC and
+dialogue. First conversation flag 342/341, seated 662/661. A at tick 720
+occurred during shock recovery on Player120. Next A at 760 started pickup.
+Both sides agreed on lift 766/764, release 815/813, second lift 866/864.
+Player120 recorded 5460 steps and poses. Prior Original20 attempts retained
+in build/ruto-carry-1215 (outside pickup range) and suffix b (ended after
+set-down). No forced carry state. No claim of carrying to the next room.
