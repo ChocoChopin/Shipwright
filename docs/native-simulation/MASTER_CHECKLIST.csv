@@ -586,5 +586,5 @@ R05,8,Route,Fire Temple,ROUTE_PROGRESS.md,,-,-,-,-,-,-,,"Play from a normal save
 R06,8,Route,Ice Cavern and Water Temple,ROUTE_PROGRESS.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
 R07,8,Route,Well and Shadow Temple,ROUTE_PROGRESS.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
 R08,8,Route,"Gerudo, wasteland and Spirit Temple",ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Spirit child and adult locked door isolated. Verify full route from normal save
-R09,8,Route,"Castle, escape and ending",ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Bridge crossing through restart and separate trial door passed. Verify full route from normal save
+R09,8,Route,"Castle, escape and ending",ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Bridge save through hub into rooms 5 and 17 passed. Clear trials. Verify full route from normal save
 R10,8,Route,Optional activities and equipment,ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Continue optional activities in normal play starting with Cojiro delivery

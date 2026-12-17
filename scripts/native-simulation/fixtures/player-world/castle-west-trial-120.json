@@ -1,0 +1,195 @@
+{
+  "schema": 1,
+  "id": "castle-west-trial-120",
+  "category": "player-world",
+  "description": "Descend the castle entrance and cross the hub into a trial from the bridge save",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "require_player_hz": false,
+  "ticks": 480,
+  "seed": 1314083889,
+  "entrance": 1127,
+  "age": 0,
+  "setup_ticks": 120,
+  "presentation_fps": 120,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 7,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 1180,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 1198,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 1260,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 1278,
+      "time_den": 120,
+      "sequence": 5,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 1350,
+      "time_den": 120,
+      "sequence": 6,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1645,
+      "time_den": 120,
+      "sequence": 7,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 2090,
+      "time_den": 120,
+      "sequence": 8,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 2108,
+      "time_den": 120,
+      "sequence": 9,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 2170,
+      "time_den": 120,
+      "sequence": 10,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 2190,
+      "time_den": 120,
+      "sequence": 11,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 2250,
+      "time_den": 120,
+      "sequence": 12,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 2268,
+      "time_den": 120,
+      "sequence": 13,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 2364,
+      "time_den": 120,
+      "sequence": 14,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 2382,
+      "time_den": 120,
+      "sequence": 15,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 2424,
+      "time_den": 120,
+      "sequence": 16,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2761,
+      "time_den": 120,
+      "sequence": 17,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 2809,
+      "time_den": 120,
+      "sequence": 18,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.scene_epoch",
+      "amount": 0
+    },
+    {
+      "kind": "counter_advance",
+      "field": "global.health",
+      "amount": 0
+    },
+    {
+      "kind": "counter_advance",
+      "field": "global.room",
+      "amount": 17
+    }
+  ],
+  "setup_draw_sword": false,
+  "continue_from": "castle-approach-120",
+  "walk_toward_xz": [
+    -616,
+    227
+  ],
+  "walk_toward_room": 1
+}

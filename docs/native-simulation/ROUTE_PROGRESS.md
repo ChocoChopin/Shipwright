@@ -169,6 +169,12 @@ during normal play, especially Requiem before the child Spirit section.
   Link responded on the first stick step in castle-restart-120.
   Earning Light Arrows, clearing trials and finishing the ending remain open.
 
+- R09 castle-hall-120, castle-trial-entry-120 and castle-west-trial-120
+  each continued a private copy of that bridge save. Link walked from room
+  0 through the entrance shutter to hub 1. Separate branches reached rooms
+  5 and 17 with unchanged health and first-step movement after the doors.
+  These checks end inside the trials before puzzle completion.
+
 ### First blue portal rewards in R05 through R08
 
 Player120 crossed the Fire, Water, Shadow and Spirit portals on foot. Each

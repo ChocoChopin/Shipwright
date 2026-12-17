@@ -4062,3 +4062,21 @@ camera travel on world updates. Player moved 76.5 units, responded at q7
 to input at q7 and completed 192 steps in 32 world ticks without gaps.
 Check preserved scene, health, bridge flag, both medallions and Light Arrows.
 This extends a staged approach, not a continuous playthrough.
+
+### R09 dungeon restart to trial entrances (December 17)
+
+b7c8b7caa Release for the hub, then trial-room-1217 with optional
+walk_toward_room steering for the two branches. See corpus_result.json
+provenance per run. Use the verified castle save above and fresh outputs.
+
+    python -B scripts/native-simulation/run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough --fixture scripts/native-simulation/fixtures/player-world/castle-hall-120.json --progress-run build/castle-save-1217/castle-approach-120/run-001 --output build/castle-hall-1217
+    python -B scripts/native-simulation/run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough --fixture scripts/native-simulation/fixtures/player-world/castle-trial-entry-120.json --progress-run build/castle-save-1217/castle-approach-120/run-001 --output build/castle-trial-entry-1217e
+    python -B scripts/native-simulation/run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough --fixture scripts/native-simulation/fixtures/player-world/castle-west-trial-120.json --progress-run build/castle-save-1217/castle-approach-120/run-001 --output build/castle-west-trial-1217b
+
+The controller targets a doorway only in room 1. No scene, position or
+inventory override. Room deltas 1, 5, 17 passed with zero net health and
+scene epoch changes. Player steps 1830, 2700, 2880. Fresh movement inputs
+at q1645 in the hub and q2581 or q2761 after the second shutter responded
+on the same steps. Retained unsuccessful room assertions in trial-entry
+base through d (steering missed the doorway) and west-trial base (stopped
+by the door before a later A press was added). No gameplay timing changes.

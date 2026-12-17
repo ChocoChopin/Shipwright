@@ -31,6 +31,7 @@ std::vector<PadEvent> sEvents;
 std::array<OSContPad, 4> sPads;
 size_t sNextEvent = 0;
 bool sWalkToward = false;
+int sWalkRoom = -1;
 bool sRutoCross = false, sDoorPressed = false;
 bool sFollowThrownBomb = false;
 float sWalkX = 0, sWalkZ = 0;
@@ -140,7 +141,8 @@ void SamplePad(PadMgr* padMgr, bool worldOpportunity) {
         // Only the second walk in this replay starts with Ruto overhead.
         const bool carrying = sRutoCross && p->heldActor && p->heldActor->id == ACTOR_EN_RU1;
         const Vec3f fixedTarget = carrying ? Vec3f{460, 0, -3223} : Vec3f{sWalkX, 0.0f, sWalkZ};
-        const Vec3f* target = sWalkToward ? &fixedTarget : nullptr;
+        const bool inRoom = sWalkRoom < 0 || gPlayState->roomCtx.curRoom.num == sWalkRoom;
+        const Vec3f* target = sWalkToward && inRoom ? &fixedTarget : nullptr;
         if (sFollowThrownBomb) {
             for (auto* actor = gPlayState->actorCtx.actorLists[ACTORCAT_EXPLOSIVE].head; actor; actor = actor->next) {
                 if (actor->id == ACTOR_EN_BOM && actor->update && actor->params == BOMB_BODY && !actor->parent) {
@@ -191,6 +193,9 @@ void NativeSimTest_ValidateInput() {
     sRutoCross = fixture.value("ruto_cross", false);
     sDoorPressed = false;
     sWalkToward = fixture.contains("walk_toward_xz");
+    sWalkRoom = fixture.value("walk_toward_room", -1);
+    if (fixture.contains("walk_toward_room") && (!sWalkToward || sWalkRoom < 0 || sWalkRoom > 127))
+        throw std::runtime_error("walk_toward_room requires a target and a valid room index");
     sFollowThrownBomb = fixture.value("check_bomb_throw", false);
     if (sWalkToward) {
         const auto& point = fixture.at("walk_toward_xz");
