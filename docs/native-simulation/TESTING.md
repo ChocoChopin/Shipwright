@@ -3994,3 +3994,17 @@ were 10 / 112 / 165 for both child exits (Emerald and Ruby) and
 Earlier build/portal-1216 set the wrong room clear. Suffix b passed
 Emerald arrival but straight movement lacked camera rotation coverage.
 Both setup failures retained. No gameplay changes.
+
+### Rainbow bridge approach (December 16)
+
+05bc86edb plus this harness change, libultraship 8209f34b2, torch 2ab12fe96.
+Release SHA256 1CFD43A794F3E6A1503F458C94DCB5A5A8175BCA1AF138FB357642AFC5E74826.
+Run from the repository with a fresh output directory.
+
+    python -B scripts/native-simulation/run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough --fixture scripts/native-simulation/fixtures/player-world/castle-approach-120.json --output build/castle-1216e
+
+One pass. Scripted stick and A inputs, then camera-relative stick steering.
+Cue 6, bridge draw/collision and event 575, control 834, 87 supported ticks
+at Player120, static landing 946 and inside arrival 970. Earlier attempts
+in build/castle-1216 through suffix d stopped on assertions during setup
+(flyby), text advancement or insufficient crossing duration. No gameplay edits.

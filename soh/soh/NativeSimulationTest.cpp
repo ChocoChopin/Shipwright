@@ -5236,6 +5236,57 @@ void FinishHardLanding() {
     if (!passed) Fail("hard landing recovery incomplete: " + report.dump());
 }
 
+struct CastleApproach {
+    bool enabled = false;
+    uint64_t cue = 0, built = 0, released = 0, supported = 0, landed = 0, arrival = 0;
+    Vec3f eye{}, pos{};
+    float travel = 0;
+    int floor = -1;
+} castle;
+
+void ObserveCastleApproach(PlayState* play, bool finish) {
+    auto& c = castle;
+    if (!c.enabled) return;
+    const bool built = Flags_GetEventChkInf(EVENTCHKINF_RAINBOW_BRIDGE_BUILT);
+    if (finish) {
+        const bool passed = c.cue && c.built >= c.cue && c.released > c.built && c.supported &&
+            c.landed > c.released && c.arrival > c.landed && built && play->sceneNum == SCENE_INSIDE_GANONS_CASTLE;
+        json result = {{"passed", passed}, {"cue", c.cue}, {"built", c.built}, {"released", c.released},
+            {"support_ticks", c.supported}, {"landed", c.landed}, {"arrival", c.arrival},
+            {"pos", {c.pos.x, c.pos.y, c.pos.z}}, {"floor", c.floor}, {"camera", c.travel}};
+        std::ofstream(output / "castle-approach.json") << result.dump();
+        if (!passed) Fail("Castle approach incomplete " + result.dump());
+        return;
+    }
+    if (c.arrival) return;
+    auto* a = play->actorCtx.actorLists[ACTORCAT_PROP].head;
+    while (a && a->id != ACTOR_BG_GJYO_BRIDGE) a = a->next;
+    if (!a || play->sceneNum != SCENE_OUTSIDE_GANONS_CASTLE) Fail("Missing castle bridge");
+    const int id = reinterpret_cast<DynaPolyActor*>(a)->bgId;
+    if (!DynaPoly_IsBgIdBgActor(id) || (play->colCtx.dyna.bgActorFlags[id] & 5) != (built ? 1 : 5) ||
+        (a->draw != nullptr) != built) Fail("Bridge flag, collision and draw state disagree");
+    auto* p = GET_PLAYER(play);
+    c.pos = p->actor.world.pos;
+    c.floor = p->actor.floorBgId;
+    if (!tick) {
+        if (built || !CHECK_QUEST_ITEM(QUEST_MEDALLION_SHADOW) || !CHECK_QUEST_ITEM(QUEST_MEDALLION_SPIRIT) ||
+            INV_CONTENT(ITEM_ARROW_LIGHT) != ITEM_ARROW_LIGHT) Fail("Invalid bridge prerequisites");
+        c.eye = GET_ACTIVE_CAM(play)->eye;
+    }
+    if (!c.cue && play->csCtx.state != CS_STATE_IDLE) c.cue = tick + 1;
+    if (!c.cue && PlayerCamera_ProfileRejection(play))
+        c.travel = std::max(c.travel, Math_Vec3f_DistXYZ(&c.eye, &GET_ACTIVE_CAM(play)->eye));
+    if (!c.built && built) c.built = tick + 1;
+    if (!c.released && c.built && play->csCtx.state == CS_STATE_IDLE && !Player_InCsMode(play) &&
+        play->activeCamera == CAM_ID_MAIN) c.released = tick + 1;
+    if (c.released && (p->actor.bgCheckFlags & BGCHECKFLAG_GROUND)) {
+        if (c.floor == id && c.pos.z < 1350 && c.pos.z > 700 &&
+            PlayerTemporal_RateStatus().effective == fixture.value("player_hz", 20u)) ++c.supported;
+        if (!c.landed && c.supported && c.floor == BGCHECK_SCENE && c.pos.z < 645 && c.pos.y > 1600)
+            c.landed = tick + 1;
+    }
+}
+
 struct BossExitCheck {
     int quest = -1, event = 0, entrance = 0, scene = 0;
     uint64_t entered = 0, reward = 0, arrived = 0;
@@ -5911,6 +5962,7 @@ void ApplyInitialPlayer() {
     if (progression == "chest" || progression == "large-chest" || progression == "chest-wall") SpawnProgressionChest(gPlayState, progression == "large-chest");
 }
 void ApplySetup() {
+    castle.enabled = fixture.value("castle_approach", false);
     SetupBossExit(gPlayState);
     timeBlock.enabled = fixture.value("check_time_block", false);
     pairedBlock.flag = fixture.value("paired_block_switch", -1);
@@ -6633,6 +6685,19 @@ extern "C" void NativeSimTest_RiderPresentation(const Actor* support, float corr
         check.maximumCorrection = std::max(check.maximumCorrection, correction);
     }
 }
+void SteerCastleApproach(OSContPad& pad) {
+    if (!castle.enabled || !castle.released || castle.arrival || !gPlayState ||
+        gPlayState->sceneNum != SCENE_OUTSIDE_GANONS_CASTLE || gPlayState->transitionTrigger != TRANS_TRIGGER_OFF)
+        return;
+    const auto& pos = GET_PLAYER(gPlayState)->actor.world.pos;
+    const float x = pos.z > 1060 ? -197.0f : (pos.z > 790 ? -305.0f : -373.0f);
+    const float z = pos.z > 1060 ? 1037.0f : (pos.z > 790 ? 760.0f : 470.0f);
+    const float yaw = Camera_GetInputDirYaw(GET_ACTIVE_CAM(gPlayState)) * (3.14159265f / 32768.0f);
+    const float angle = std::atan2(x - pos.x, z - pos.z) - yaw;
+    pad.stick_x = static_cast<int8_t>(-80 * std::sin(angle));
+    pad.stick_y = static_cast<int8_t>(80 * std::cos(angle));
+}
+
 extern "C" int NativeSimTest_OpenProgressSave() {
     if (!fixture.contains("continue_from")) return 0;
     namespace fs = std::filesystem;
@@ -7071,7 +7136,11 @@ extern "C" void NativeSimTest_SceneInit() {
     PlayerTemporal_SceneInit();
     if (!enabled) return;
     if (measuring) {
-        if (bossExit.quest >= 0) {
+        if (castle.enabled) {
+            if (!castle.landed || castle.arrival || gSaveContext.entranceIndex != ENTR_INSIDE_GANONS_CASTLE_ENTRANCE)
+                Fail("Unexpected transition during rainbow bridge crossing");
+            castle.arrival = tick + 1;
+        } else if (bossExit.quest >= 0) {
             if (!bossExit.reward || bossExit.arrived || gSaveContext.entranceIndex != bossExit.entrance)
                 Fail("Unexpected boss exit destination or missing reward");
             bossExit.arrived = tick + 1;
@@ -7792,6 +7861,7 @@ extern "C" void NativeSimTest_EndFrame() {
     ObserveTimeBlock(gPlayState, false);
     ObservePairedBlock(gPlayState, false);
     ObserveBossExit(gPlayState, false);
+    ObserveCastleApproach(gPlayState, false);
     ObserveFairyRevival(gPlayState);
     ObserveGameOver(gPlayState);
     ObserveFlower(gPlayState);
@@ -8063,6 +8133,7 @@ extern "C" void NativeSimTest_EndFrame() {
         ObserveTimeBlock(gPlayState, true);
         ObservePairedBlock(gPlayState, true);
         ObserveBossExit(gPlayState, true);
+        ObserveCastleApproach(gPlayState, true);
         if (performanceOnly) {
             const double fps = frameTiming.intervals * 1000.0 / frameTiming.totalMs;
             const double steadyFps = steadyFrameTiming.intervals * 1000.0 / steadyFrameTiming.totalMs;
@@ -8213,7 +8284,7 @@ extern "C" void NativeSimTest_EndFrame() {
                                     (!marketWorldCamera && !cameraChanges && !wallSlash.worldCameraChanges &&
                                      dungeonProgression.exitCameraTravel <= 1 && waterPanel.worldCameraTravel <= 1 &&
                                      timeBlock.cameraTravel <= 1 && pairedBlock.cameraTravel <= 1 &&
-                                     bossExit.cameraTravel <= 1)))
+                                     bossExit.cameraTravel <= 1 && castle.travel <= 1)))
                 Fail("movement/control coverage missing: motion=" + std::to_string(motionChecks) +
                      " moving=" + std::to_string(movingChecks) + " animation=" + std::to_string(animationChecks) +
                      " camera=" + std::to_string(cameraChanges));

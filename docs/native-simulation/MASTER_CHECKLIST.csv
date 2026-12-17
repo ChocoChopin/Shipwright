@@ -153,7 +153,7 @@ ACTOR_BG_DDAN_JD,4,BG,Rising Stone Platform (Dodongo's Cavern),soh/src/overlays/
 ACTOR_BG_DDAN_KD,4,BG,Stone Stairs (Dodongo's Cavern),soh/src/overlays/actors/ovl_Bg_Ddan_Kd/z_bg_ddan_kd.c,0x005C dynamic receive params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
 ACTOR_BG_DODOAGO,4,BG,Dodongo's Cavern Mega Dodongo,soh/src/overlays/actors/ovl_Bg_Dodoago/z_bg_dodoago.c,0x003F dynamic receive overlap params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
 ACTOR_BG_GATE_SHUTTER,4,ITEMACTION,Gate to Death Mountain Trail,soh/src/overlays/actors/ovl_Bg_Gate_Shutter/z_bg_gate_shutter.c,0x0100 dynamic,P,-,-,P,P,P,kakariko-letter-20/120 shutter opened,Walk through after exchange and check reload
-ACTOR_BG_GJYO_BRIDGE,4,PROP,Rainbow Bridge to Ganon's Castle,soh/src/overlays/actors/ovl_Bg_Gjyo_Bridge/z_bg_gjyo_bridge.c,0x0148 dynamic,-,-,-,-,-,-,,"Check approach, support, release and obstruction"
+ACTOR_BG_GJYO_BRIDGE,4,PROP,Rainbow Bridge to Ganon's Castle,soh/src/overlays/actors/ovl_Bg_Gjyo_Bridge/z_bg_gjyo_bridge.c,0x0148 dynamic,-,-,P,P,P,P,castle-approach-120,"Confirm normal save approach and persistence"
 ACTOR_BG_GND_DARKMEIRO,4,PROP,Clear block,soh/src/overlays/actors/ovl_Bg_Gnd_Darkmeiro/z_bg_gnd_darkmeiro.c,0x01B4 dynamic params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
 ACTOR_BG_GND_FIREMEIRO,4,PROP,Sinking Lava Platform (Ganon's Castle),soh/src/overlays/actors/ovl_Bg_Gnd_Firemeiro/z_bg_gnd_firemeiro.c,0x01B3 dynamic params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
 ACTOR_BG_GND_ICEBLOCK,4,PROP,Pushable Square Ice Block (Inside Ganon's Castle),soh/src/overlays/actors/ovl_Bg_Gnd_Iceblock/z_bg_gnd_iceblock.c,0x01B7 dynamic params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
@@ -586,5 +586,5 @@ R05,8,Route,Fire Temple,ROUTE_PROGRESS.md,,-,-,-,-,-,-,,"Play from a normal save
 R06,8,Route,Ice Cavern and Water Temple,ROUTE_PROGRESS.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
 R07,8,Route,Well and Shadow Temple,ROUTE_PROGRESS.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
 R08,8,Route,"Gerudo, wasteland and Spirit Temple",ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Spirit child and adult locked door isolated. Verify full route from normal save
-R09,8,Route,"Castle, escape and ending",ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Castle trial locked door isolated. Verify full route from normal save
+R09,8,Route,"Castle, escape and ending",ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Bridge crossing and trial locked door isolated. Verify full route from normal save
 R10,8,Route,Optional activities and equipment,ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Continue optional activities in normal play starting with Cojiro delivery

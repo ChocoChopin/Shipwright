@@ -16,6 +16,8 @@ extern "C" {
 #include "overlays/actors/ovl_En_Ossan/z_en_ossan.h"
 }
 
+void SteerCastleApproach(OSContPad& pad);
+
 namespace {
 struct PadEvent {
     uint64_t numerator;
@@ -76,6 +78,7 @@ bool IsDue(const PadEvent& event, uint64_t timeQ) {
 
 void SamplePad(PadMgr* padMgr, bool worldOpportunity) {
     std::copy(sPads.begin(), sPads.end(), padMgr->pads);
+    if (NativeSimTest_IsMeasuring()) SteerCastleApproach(padMgr->pads[0]);
     if (worldOpportunity) padMgr->pads[0].button |= sLessonButtons;
     if (worldOpportunity && sContinueGameOver && gPlayState && NativeSimTest_IsMeasuring()) {
         const auto& pause = gPlayState->pauseCtx;

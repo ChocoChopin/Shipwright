@@ -156,3 +156,8 @@ during normal play, especially Requiem before the child Spirit section.
   Small Key. One key spent, switch set, old room unloaded. Link responded
   on the first due step to a fresh stick input after crossing.
   Verify key acquisition, actual approaches and persistence in normal play.
+
+- R09 castle-approach-120 passed with prerequisites staged outside the castle.
+  Link triggered construction on foot, regained control, crossed on the live
+  bridge collider and entered the castle. Earning Light Arrows, saving and
+  returning, clearing trials and finishing the ending remain open.
