@@ -43,6 +43,27 @@ void NativeSimTest_BootSave(void) {
                 gSaveContext.sceneFlags[SCENE_FOREST_TEMPLE_BOSS].clear |= 1u << 1;
                 Flags_UnsetEventChkInf(EVENTCHKINF_USED_FOREST_TEMPLE_BLUE_WARP);
                 gSaveContext.inventory.questItems &= ~(1u << QUEST_MEDALLION_FOREST);
+            } else if (entrance == ENTR_SPIRIT_TEMPLE_BOSS_ENTRANCE) {
+                // Entrance loads the Nabooru encounter before the final arena.
+                Flags_SetEventChkInf(EVENTCHKINF_NABOORU_ORDERED_TO_FIGHT_BY_TWINROVA);
+                Flags_SetEventChkInf(EVENTCHKINF_BEGAN_NABOORU_BATTLE);
+                Flags_SetEventChkInf(EVENTCHKINF_FINISHED_NABOORU_BATTLE);
+                Flags_SetEventChkInf(EVENTCHKINF_BEGAN_TWINROVA_BATTLE);
+                gSaveContext.sceneFlags[SCENE_SPIRIT_TEMPLE_BOSS].clear |= 1u << 3;
+                Flags_UnsetRandomizerInf(RAND_INF_DUNGEONS_DONE_SPIRIT_TEMPLE);
+                gSaveContext.inventory.questItems &= ~(1u << QUEST_MEDALLION_SPIRIT);
+            } else if (entrance == ENTR_SHADOW_TEMPLE_BOSS_ENTRANCE) {
+                gSaveContext.sceneFlags[SCENE_SHADOW_TEMPLE_BOSS].clear |= 1u << 1;
+                Flags_UnsetRandomizerInf(RAND_INF_DUNGEONS_DONE_SHADOW_TEMPLE);
+                gSaveContext.inventory.questItems &= ~(1u << QUEST_MEDALLION_SHADOW);
+            } else if (entrance == ENTR_WATER_TEMPLE_BOSS_ENTRANCE) {
+                gSaveContext.sceneFlags[SCENE_WATER_TEMPLE_BOSS].clear |= 1u << 1;
+                Flags_UnsetEventChkInf(EVENTCHKINF_USED_WATER_TEMPLE_BLUE_WARP);
+                gSaveContext.inventory.questItems &= ~(1u << QUEST_MEDALLION_WATER);
+            } else if (entrance == ENTR_FIRE_TEMPLE_BOSS_ENTRANCE) {
+                gSaveContext.sceneFlags[SCENE_FIRE_TEMPLE_BOSS].clear |= 1u << 1;
+                Flags_UnsetEventChkInf(EVENTCHKINF_USED_FIRE_TEMPLE_BLUE_WARP);
+                gSaveContext.inventory.questItems &= ~(1u << QUEST_MEDALLION_FIRE);
             }
         }
         const int target = NativeSimTest_ConfigInt("water_panel", 0);

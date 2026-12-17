@@ -5294,6 +5294,12 @@ struct BossExitCheck {
     float cameraTravel = 0;
 } bossExit;
 
+bool BossExitFlag(const BossExitCheck& c) {
+    if (c.quest == QUEST_MEDALLION_SPIRIT || c.quest == QUEST_MEDALLION_SHADOW)
+        return Flags_GetRandomizerInf(static_cast<RandomizerInf>(c.event));
+    return Flags_GetEventChkInf(c.event);
+}
+
 void SetupBossExit(PlayState* play) {
     auto& c = bossExit;
     if (!fixture.value("boss_exit", 0)) return;
@@ -5310,10 +5316,27 @@ void SetupBossExit(PlayState* play) {
             c = { QUEST_MEDALLION_FOREST, EVENTCHKINF_USED_FOREST_TEMPLE_BLUE_WARP,
                   ENTR_CHAMBER_OF_THE_SAGES_0, SCENE_CHAMBER_OF_THE_SAGES };
             break;
+        case SCENE_FIRE_TEMPLE_BOSS:
+            c = { QUEST_MEDALLION_FIRE, EVENTCHKINF_USED_FIRE_TEMPLE_BLUE_WARP,
+                  ENTR_KAKARIKO_VILLAGE_FRONT_GATE, SCENE_KAKARIKO_VILLAGE };
+            break;
+        case SCENE_WATER_TEMPLE_BOSS:
+            c = { QUEST_MEDALLION_WATER, EVENTCHKINF_USED_WATER_TEMPLE_BLUE_WARP,
+                  ENTR_CHAMBER_OF_THE_SAGES_0, SCENE_CHAMBER_OF_THE_SAGES };
+            break;
+        case SCENE_SHADOW_TEMPLE_BOSS:
+            c = { QUEST_MEDALLION_SHADOW, RAND_INF_DUNGEONS_DONE_SHADOW_TEMPLE,
+                  ENTR_CHAMBER_OF_THE_SAGES_0, SCENE_CHAMBER_OF_THE_SAGES };
+            break;
+        case SCENE_SPIRIT_TEMPLE_BOSS:
+            c = { QUEST_MEDALLION_SPIRIT, RAND_INF_DUNGEONS_DONE_SPIRIT_TEMPLE,
+                  ENTR_CHAMBER_OF_THE_SAGES_0, SCENE_CHAMBER_OF_THE_SAGES };
+            break;
         default: Fail("Unexpected boss exit scene");
     }
-    if (CHECK_QUEST_ITEM(c.quest) || Flags_GetEventChkInf(c.event) ||
-        play->roomCtx.curRoom.num != 1 || !Flags_GetClear(play, 1))
+    const int room = play->sceneNum == SCENE_SPIRIT_TEMPLE_BOSS ? 3 : 1;
+    if (CHECK_QUEST_ITEM(c.quest) || BossExitFlag(c) ||
+        play->roomCtx.curRoom.num != room || !Flags_GetClear(play, room))
         Fail("Expected cleared room without first portal reward");
     c.eye = GET_ACTIVE_CAM(play)->eye;
 }
@@ -5321,7 +5344,7 @@ void SetupBossExit(PlayState* play) {
 void ObserveBossExit(PlayState* play, bool finish) {
     auto& c = bossExit;
     if (c.quest < 0) return;
-    const bool granted = CHECK_QUEST_ITEM(c.quest) && Flags_GetEventChkInf(c.event);
+    const bool granted = CHECK_QUEST_ITEM(c.quest) && BossExitFlag(c);
     if (finish) {
         const bool passed = c.entered && c.reward > c.entered && c.arrived > c.reward && granted &&
                             play->sceneNum == c.scene;

@@ -4008,3 +4008,22 @@ Cue 6, bridge draw/collision and event 575, control 834, 87 supported ticks
 at Player120, static landing 946 and inside arrival 970. Earlier attempts
 in build/castle-1216 through suffix d stopped on assertions during setup
 (flyby), text advancement or insufficient crossing duration. No gameplay edits.
+
+### First blue portal rewards in four adult temples (December 16)
+
+6dd0b9b29 plus harness changes. Release builds temple-exits-1216 and
+spirit-intro-1216. See corpus_result.json provenance in each output for
+source diff, dependencies, executable and assets. Run from the repo with
+fresh output paths and workspace TEMP/TMP.
+
+    python -B scripts/native-simulation/run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough --fixture scripts/native-simulation/fixtures/player-world/fire-boss-exit-120.json --fixture scripts/native-simulation/fixtures/player-world/water-boss-exit-120.json --fixture scripts/native-simulation/fixtures/player-world/shadow-boss-exit-120.json --fixture scripts/native-simulation/fixtures/player-world/spirit-boss-exit-120.json --output build/temple-exits-1216a
+    python -B scripts/native-simulation/run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough --fixture scripts/native-simulation/fixtures/player-world/spirit-boss-exit-120.json --output build/temple-exits-1216e
+
+First three passed in a. Spirit setup assertions retained in a through d.
+The separate entrance introduction flag 0xC0 was missing in a through c.
+In d Link ran through the newly loaded portal and stopped 68 units past it.
+In e allow 130 setup ticks after room placement and release the stick sooner.
+Spirit passed. All four recorded entry 7, reward with transition 189 and
+arrival 212 in world ticks. Fire and Water check vanilla event bits. Shadow
+and Spirit check the completion flags written by DoorWarp1 alongside the
+medallions. No production changes or continuous save claim.

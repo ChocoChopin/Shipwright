@@ -161,3 +161,11 @@ during normal play, especially Requiem before the child Spirit section.
   Link triggered construction on foot, regained control, crossed on the live
   bridge collider and entered the castle. Earning Light Arrows, saving and
   returning, clearing trials and finishing the ending remain open.
+
+### First blue portal rewards in R05 through R08
+
+Player120 crossed the Fire, Water, Shadow and Spirit portals on foot. Each
+awarded the corresponding medallion and completion flag before scene change.
+Fire reached Kakariko and the others reached the Chamber of the Sages.
+These start from cleared rooms. Boss kills, follow-on cutscenes and persistence
+still need route coverage. R03 uses a separate Ruto sequence.
