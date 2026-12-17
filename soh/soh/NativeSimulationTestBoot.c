@@ -32,6 +32,27 @@ void NativeSimTest_BootSave(void) {
         Sram_InitNewSave();
     } else if (!continuing) {
         Sram_InitDebugSave();
+        if (NativeSimTest_ConfigInt("check_pedestal", 0)) {
+            Flags_SetEventChkInf(EVENTCHKINF_ENTERED_TEMPLE_OF_TIME);
+            Flags_SetEventChkInf(EVENTCHKINF_ENTERED_MASTER_SWORD_CHAMBER);
+            Flags_SetEventChkInf(EVENTCHKINF_OPENED_THE_DOOR_OF_TIME);
+            Flags_SetEventChkInf(EVENTCHKINF_PULLED_MASTER_SWORD_FROM_PEDESTAL);
+            Flags_SetEventChkInf(EVENTCHKINF_LEARNED_PRELUDE_OF_LIGHT);
+            Flags_SetEventChkInf(EVENTCHKINF_SHEIK_SPAWNED_AT_MASTER_SWORD_PEDESTAL);
+            Flags_SetEventChkInf(EVENTCHKINF_RETURNED_TO_TEMPLE_OF_TIME_WITH_ALL_MEDALLIONS);
+            // The debug slot has no prior age's equipment to restore.
+            if (LINK_IS_ADULT) {
+                gSaveContext.childEquips.equipment = 0x1111;
+                gSaveContext.childEquips.buttonItems[0] = ITEM_SWORD_KOKIRI;
+                gSaveContext.childEquips.buttonItems[1] = ITEM_SLINGSHOT;
+                gSaveContext.childEquips.cButtonSlots[0] = SLOT_SLINGSHOT;
+            } else {
+                gSaveContext.adultEquips.equipment = 0x1122;
+                gSaveContext.adultEquips.buttonItems[0] = ITEM_SWORD_MASTER;
+                gSaveContext.adultEquips.buttonItems[1] = ITEM_BOW;
+                gSaveContext.adultEquips.cButtonSlots[0] = SLOT_BOW;
+            }
+        }
         if (NativeSimTest_ConfigInt("entrance", -1) == ENTR_CASTLE_COURTYARD_GUARDS_DAY_0 &&
             NativeSimTest_ConfigInt("check_courtyard", 0)) {
             // The debug slot starts after Zelda fled, which removes the patrols.

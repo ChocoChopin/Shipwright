@@ -150,6 +150,13 @@ Child Link used Requiem to reach the Colossus. The inventory and learned
 flags were staged. Check acquisition and retention across age changes
 during normal play, especially Requiem before the child Spirit section.
 
+### Repeat time travel for R04, R07 and R08
+
+Both pedestal directions passed at Player120 from separate staged Temple
+visits. The sword, B and C-left assignments changed with age and Link moved
+on the first input step. This checks neither the initial story sequence
+nor retention of personally earned gear across a connected round trip.
+
 ### R04 and R05
 
 - Forest Temple room 2 to 8 passed at both rates. Starting near the

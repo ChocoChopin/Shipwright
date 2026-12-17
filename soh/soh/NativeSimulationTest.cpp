@@ -4082,6 +4082,39 @@ void FinishRutoCarry(PlayState* play) {
     if (!pass) Fail("Ruto carry incomplete " + report.dump());
 }
 
+struct PedestalCheck {
+    bool enabled = false, child = false;
+    uint64_t arrival = 0, ready = 0;
+    Vec3f start{}, eye{};
+    float travel = 0;
+} pedestal;
+
+void CheckPedestal(PlayState* play, bool finish) {
+    auto& c = pedestal;
+    if (!c.enabled) return;
+    auto* p = GET_PLAYER(play);
+    if (c.arrival && !c.ready && !play->transitionMode && !Player_InCsMode(play) &&
+        play->activeCamera == CAM_ID_MAIN && !std::strcmp(NativeSimTest_PlayerActionName(p), "Player_Action_Idle")) {
+        c.ready = tick + 1;
+        c.start = p->actor.world.pos;
+        c.eye = play->mainCamera.eye;
+    }
+    if (c.ready && play->activeCamera == CAM_ID_MAIN)
+        c.travel = std::max(c.travel, Math_Vec3f_DistXYZ(&c.eye, &play->mainCamera.eye));
+    if (!finish) return;
+    const float walk = Math_Vec3f_DistXZ(&c.start, &p->actor.world.pos);
+    const auto& items = gSaveContext.equips.buttonItems;
+    json result = {{"arrival", c.arrival}, {"ready", c.ready}, {"age", gSaveContext.linkAge},
+                   {"b", items[0]}, {"c_left", items[1]}, {"walk", walk}, {"eye", c.travel},
+                   {"action", NativeSimTest_PlayerActionName(p)}, {"scene", play->sceneNum}};
+    std::ofstream(output / "pedestal.json") << result.dump();
+    if (!c.arrival || c.ready <= c.arrival || c.ready > 420 || walk < 10 || bool(LINK_IS_CHILD) == c.child ||
+        play->sceneNum != SCENE_TEMPLE_OF_TIME || PlayerTemporal_RateStatus().effective != 120 ||
+        items[0] != (c.child ? ITEM_SWORD_MASTER : ITEM_SWORD_KOKIRI) ||
+        CUR_EQUIP_VALUE(EQUIP_TYPE_SWORD) != (c.child ? EQUIP_VALUE_SWORD_MASTER : EQUIP_VALUE_SWORD_KOKIRI) ||
+        items[1] != (c.child ? ITEM_BOW : ITEM_SLINGSHOT)) Fail("Age handoff incomplete " + result.dump());
+}
+
 struct CourtyardCheck {
     bool active = false;
     uint64_t caught = 0, arrival = 0, ready = 0;
@@ -6243,6 +6276,13 @@ void ApplyInitialPlayer() {
     if (progression == "chest" || progression == "large-chest" || progression == "chest-wall") SpawnProgressionChest(gPlayState, progression == "large-chest");
 }
 void ApplySetup() {
+    if (fixture.value("check_pedestal", false)) {
+        auto* p = GET_PLAYER(gPlayState);
+        if (!p->interactRangeActor || p->interactRangeActor->id != ACTOR_BG_TOKI_SWD)
+            Fail("Expected pedestal offer");
+        pedestal.enabled = true;
+        pedestal.child = LINK_IS_CHILD;
+    }
     greeting.enabled = fixture.value("continue_from", "") == "new-game-opening-120";
     greeting.returning = fixture.value("continue_from", "") == "forest-greeting-120";
     if (greeting.returning) {
@@ -6666,7 +6706,11 @@ extern "C" void NativeSimTest_PlayerStepCommitted(PlayState* play) {
             const bool releasedLandingHold = !std::strcmp(action, "Player_Action_Idle") &&
                 a.av2.fallDamageStunTimer == 1 && b.av2.fallDamageStunTimer == 0 &&
                 x.curFrame == x.endFrame && y.endFrame > x.endFrame;
-            float expected=(releasedLandingHold || heldFirstPerson || heldFrozen || heldTalkClosing || heldDoorRelease || heldGuardBlend ||
+            // WaitForCutscene polls the script without advancing the skeleton.
+            // As soon as the script starts it changes action and consumes a cue.
+            const bool waitingForScript = a.actionFunc == b.actionFunc &&
+                !std::strcmp(action, "Player_Action_WaitForCutscene");
+            float expected=(waitingForScript || releasedLandingHold || heldFirstPerson || heldFrozen || heldTalkClosing || heldDoorRelease || heldGuardBlend ||
                 heldRunBlend || heldShutterWalkBlend || heldShutterCutsceneHandoff || heldAttentionInterrupt ||
                 heldCutsceneExit || heldCutsceneBase || heldShieldRecoil ||
                 (y.mode==2 && x.curFrame==y.endFrame)) ?
@@ -7471,6 +7515,10 @@ extern "C" void NativeSimTest_SceneInit() {
             if (!bossExit.reward || bossExit.arrived || gSaveContext.entranceIndex != bossExit.entrance)
                 Fail("Unexpected boss exit destination or missing reward");
             bossExit.arrived = tick + 1;
+        } else if (pedestal.enabled) {
+            if (pedestal.arrival || gSaveContext.entranceIndex != ENTR_TEMPLE_OF_TIME_2)
+                Fail("Unexpected age transition");
+            pedestal.arrival = tick + 1;
         } else if (courtyard.active) {
             if (!courtyard.caught || courtyard.arrival || gSaveContext.entranceIndex != ENTR_HYRULE_CASTLE_3)
                 Fail("Unexpected courtyard exit");
@@ -8206,6 +8254,7 @@ extern "C" void NativeSimTest_EndFrame() {
     CheckRutoSwitch(gPlayState, false);
     ObserveJabuEntry(gPlayState);
     CheckCourtyard(gPlayState, false);
+    CheckPedestal(gPlayState, false);
     ObserveBottleFishBoundary(gPlayState);
     ObserveMilkBoundary();
     ObserveDungeonProgressionBoundary(gPlayState);
@@ -8475,6 +8524,7 @@ extern "C" void NativeSimTest_EndFrame() {
         CheckRutoSwitch(gPlayState, true);
         FinishJabuEntry(gPlayState);
         CheckCourtyard(gPlayState, true);
+        CheckPedestal(gPlayState, true);
         FinishBottleFish(gPlayState);
         FinishMilk(gPlayState);
         FinishShopPurchase(gPlayState);
@@ -8648,7 +8698,7 @@ extern "C" void NativeSimTest_EndFrame() {
                                      dungeonProgression.exitCameraTravel <= 1 && waterPanel.worldCameraTravel <= 1 &&
                                      timeBlock.cameraTravel <= 1 && pairedBlock.cameraTravel <= 1 &&
                                      bossExit.cameraTravel <= 1 && castle.travel <= 1 && courtyard.travel <= 1 &&
-                                     rutoSwitch.travel <= 1)))
+                                     rutoSwitch.travel <= 1 && pedestal.travel <= 1)))
                 Fail("movement/control coverage missing: motion=" + std::to_string(motionChecks) +
                      " moving=" + std::to_string(movingChecks) + " animation=" + std::to_string(animationChecks) +
                      " camera=" + std::to_string(cameraChanges));

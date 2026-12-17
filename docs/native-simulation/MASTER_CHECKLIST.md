@@ -28,11 +28,11 @@ Use the ten route rows for playthrough progress.
 |2. Enemies|94|9|9|0|
 |4. Terrain and mechanisms|199|63|63|0|
 |5. Items and projectiles|32|26|26|0|
-|6. World interactions|195|36|36|0|
+|6. World interactions|195|37|37|0|
 |7. Rendering|9|9|9|0|
 |3. Boss encounters|29|2|2|0|
 |8. Playthrough|10|1|1|0|
-|Actor IDs|430|57|57|0|
+|Actor IDs|430|58|58|0|
 |Compatibility areas|48|48|48|0|
 |Surface behaviors|33|33|33|0|
 |Actors registering dynamic collision|124|17|17|0|
@@ -41,12 +41,12 @@ Use the ten route rows for playthrough progress.
 
 |Actor dimension|Partial|World 20 Hz|Verified|Inapplicable|Unassessed|
 |---|---:|---:|---:|---:|---:|
-|Movement|15|0|0|0|415|
+|Movement|16|0|0|0|414|
 |Animation|3|0|0|0|427|
-|Contact|37|0|0|0|393|
-|Response|15|6|0|0|409|
+|Contact|38|0|0|0|392|
+|Response|16|6|0|0|408|
 |Timing|42|0|0|0|388|
-|Tests|57|0|0|0|373|
+|Tests|58|0|0|0|372|
 <!-- counts -->
 
 The first eight lines partition the ledger. The lines below them are overlapping

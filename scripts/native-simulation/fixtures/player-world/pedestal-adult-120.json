@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "id": "pedestal-adult-120",
+  "category": "player-world",
+  "description": "Repeat time travel to adult Link, recover equipment and walk",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "require_player_hz": false,
+  "ticks": 475,
+  "seed": 1314083889,
+  "entrance": 83,
+  "age": 1,
+  "setup_ticks": 130,
+  "initial_player_setup_frame": 90,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 19,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 25,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2521,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 0,
+      "stick_x": 45,
+      "stick_y": -80
+    },
+    {
+      "time_num": 2593,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [],
+  "initial_player": {
+    "pos": [
+      -1,
+      68,
+      28
+    ],
+    "yaw": -32768
+  },
+  "check_pedestal": true,
+  "initial_room": 0
+}

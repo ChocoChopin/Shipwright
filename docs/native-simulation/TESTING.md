@@ -4204,3 +4204,21 @@ during dialogue and a scripted camera lock respectively. b released early,
 d/e overshot the facing target and dropped outside the plate. f crossed but
 the rotation-only coverage check missed world camera travel. g measured
 main camera travel during free movement and added the post-door walk.
+
+### R04 and R07 repeat time travel
+
+5267a0257 plus harness. Release pedestal-wait-1217 with libultraship
+8209f34b2 and torch 2ab12fe96. SHA256
+3D0B765967B09F5F6BC06448A87AF214CF855FB703C4EE69777BD75F2B5A0044.
+python -B scripts/native-simulation/run_corpus.py run --exe x64/Release/soh.exe
+--assets build/playthrough --fixture scripts/native-simulation/fixtures/player-world/pedestal-{age}-120.json
+--output build/pedestal-{age}-1217 (adult suffix c, child no suffix).
+Stage temple room 0 after Prelude, prior sword pull and story scenes,
+including the earlier age's sword and ranged weapon. A at q19. The game
+owns the script, age swap and equipment restoration. Adult arrival 257,
+idle 356 with Master Sword and bow. Child arrival 240, idle 310 with
+Kokiri Sword and slingshot. Both matched stick q2521 on q2521.
+Retained adult base missing offer in room 1 and b verifier mismatch
+on the held WaitForCutscene frame. The action does not advance animation
+until the script takes over. Check exact hold while the action persists.
+No gameplay code changed. No first-pull or connected-save inference.
