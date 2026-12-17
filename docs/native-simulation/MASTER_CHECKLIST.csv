@@ -291,7 +291,7 @@ ACTOR_OBJ_LIGHTSWITCH,4,SWITCH,Sun Emblem Switch (Spirit Temple),soh/src/overlay
 ACTOR_OBJ_MURE3,4,BG,Rupee Patterns,soh/src/overlays/actors/ovl_Obj_Mure3/z_obj_mure3.c,0x01AB params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
 ACTOR_OBJ_OSHIHIKI,4,PROP,Pushable Block,soh/src/overlays/actors/ovl_Obj_Oshihiki/z_obj_oshihiki.c,0x00FF dynamic params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
 ACTOR_OBJ_SWITCH,4,SWITCH,Switches,soh/src/overlays/actors/ovl_Obj_Switch/z_obj_switch.c,0x012A dynamic receive overlap params,-,-,P,-,P,P,C05 eye and S30 pressure,"Split distinct reachable variants. Check approach, support, release and obstruction"
-ACTOR_OBJ_TIMEBLOCK,4,ITEMACTION,Time Block,soh/src/overlays/actors/ovl_Obj_Timeblock/z_obj_timeblock.c,0x01D1 dynamic params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
+ACTOR_OBJ_TIMEBLOCK,4,ITEMACTION,Time Block,soh/src/overlays/actors/ovl_Obj_Timeblock/z_obj_timeblock.c,0x01D1 dynamic params,-,-,P,P,P,P,forest-time-block-20 and forest-time-block-120,"Split distinct reachable variants. Check approach, support, release and obstruction"
 ACTOR_OBJ_WARP2BLOCK,4,ITEMACTION,"Navi Infospot (Green, Time Block)",soh/src/overlays/actors/ovl_Obj_Warp2block/z_obj_warp2block.c,0x01D6 dynamic params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
 C13,4,Review,"Falls, autojump, land, fall damage",COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 13 kokiri-hard-landing-900-120,Compare rolling out of smaller falls
 C14,4,Review,"Static walls, corners and slopes",COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 14 wall-slash-120,Check corner sliding
@@ -560,7 +560,7 @@ C37,6,Review,Bean/trade-item exchange,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECK
 C39,6,Review,Fishing/shooting gallery,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 39 pond-fishing-session-120,Keep catch and check weight result
 C41,6,Review,NPC/sign/message/mount A edges,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 41 talk-close-120,Remount with one tap
 C42,6,Review,Doors/chests/get-item,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 42 door-lock-120,Inspect item presentation
-C43,6,Review,Ocarina/song handoff,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 43 TESTING.md all six warp arrivals at Player120 and minuet-restart-120 and Water Temple Lullaby panels,Try Song of Time blocks
+C43,6,Review,Ocarina/song handoff,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 43 TESTING.md all six warp arrivals at Player120 and minuet-restart-120 and Water Temple Lullaby panels and forest-time-block-120,Check paired relocating blocks
 C44,6,Review,Warps/voids/cutscenes,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 44 deku-tree-epilogue-120,Watch camera on return
 C45,6,Review,Pause/equipment/save-load/scene transitions,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 45 forest-temple-key-shutter-120 TESTING.md progression saves and minuet-restart-120,Reload a disposable save after swapping gear
 C46,6,Review,"Pickups, shops and environmental switches",COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 46 kokiri-shop-fanfare-120,Check another shop inventory

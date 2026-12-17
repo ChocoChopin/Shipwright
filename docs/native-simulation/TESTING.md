@@ -3940,3 +3940,23 @@ camera angle requirement after the level and movement checks passed.
 For a world-owned camera the verifier now checks actual main-eye travel
 during post-panel movement, following the shutter check. Input, animation
 and motion checks remain required. No gameplay changes.
+
+### Forest Temple Song of Time passage (2026-12-16)
+
+4cc1db056 plus this harness change, libultraship 8209f34b2, torch 2ab12fe96.
+Release soh SHA256 39872D7269BA409336D2551E0C3F579925CEB1C3EADFADCA7C0B8693D3278DC6.
+run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough
+--output build/time-block-1216d with player-world forest-time-block-20
+and forest-time-block-120. Both passed. Staged adult, instrument and
+position near room 2 block. Both recognized Song of Time at 57 and
+removed the block at 179. Visibility matched dynamic collision throughout
+the approach. Player120 responded at input q2071 and crossed the center
+at tick 359 versus 362 at Original20. One A input q2365 through q2370
+reached room 8 at 395 versus 396. Both unloaded room 2 and left cutscene
+mode with switch 0x19 set. The camera check allows measured main-eye
+travel during world-owned movement as in the water panel test.
+
+Retained setup failures in build/time-block-1216 and b (unchanged early
+input during opening cutscene), c (walk stopped at closed door beyond
+the block). Waited through the intro and required actual door traversal.
+Paired relocating blocks are a different actor and remain open.

@@ -47,6 +47,7 @@ extern EffectSsInfo sEffectSsInfo;
 #include "regs.h"
 #include "message_data_textbox_types.h"
 #include "overlays/actors/ovl_En_Kanban/z_en_kanban.h"
+#include "overlays/actors/ovl_Obj_Timeblock/z_obj_timeblock.h"
 #include "overlays/actors/ovl_En_Bom/z_en_bom.h"
 #include "overlays/actors/ovl_En_Bombf/z_en_bombf.h"
 #include "overlays/actors/ovl_En_Bom_Chu/z_en_bom_chu.h"
@@ -5234,6 +5235,65 @@ void FinishHardLanding() {
     if (!passed) Fail("hard landing recovery incomplete: " + report.dump());
 }
 
+struct TimeBlockCheck {
+    bool enabled = false;
+    uint64_t song = 0, removed = 0, inside = 0, crossed = 0;
+    float along = 0, across = 0, cameraTravel = 0;
+    bool ready = false;
+    Vec3f eye{};
+} timeBlock;
+
+void ObserveTimeBlock(PlayState* play, bool finish) {
+    auto& c = timeBlock;
+    if (!c.enabled) return;
+    const int room = play->roomCtx.curRoom.num;
+    if (play->sceneNum != SCENE_FOREST_TEMPLE) Fail("Left Forest Temple during block passage");
+    if (room != 2 && c.inside && !c.crossed && room >= 0) c.crossed = tick + 1;
+    if (finish) {
+        const bool passed = c.song && c.removed > c.song && c.inside > c.removed && c.crossed > c.inside &&
+                            Flags_GetSwitch(play, 0x19) && room >= 0 && room != 2 && play->roomCtx.status == 0 &&
+                            play->roomCtx.prevRoom.num == -1 && !Player_InCsMode(play);
+        json result = {{"passed", passed}, {"song", c.song}, {"removed", c.removed}, {"inside", c.inside},
+                       {"crossed", c.crossed}, {"along", c.along}, {"across", c.across}, {"camera", c.cameraTravel},
+                       {"room", room}, {"prev", play->roomCtx.prevRoom.num}, {"door", GET_PLAYER(play)->doorType}};
+        std::ofstream(output / "time-block.json") << result.dump();
+        if (!passed) Fail("Time block passage incomplete " + result.dump());
+        return;
+    }
+    if (c.crossed) return;
+    auto* a = play->actorCtx.actorLists[ACTORCAT_ITEMACTION].head;
+    while (a && (a->id != ACTOR_OBJ_TIMEBLOCK || (a->params & 63) != 0x19)) a = a->next;
+    if (!a || a->room != 2) Fail("Missing Forest Temple time block");
+    auto* block = reinterpret_cast<ObjTimeblock*>(a);
+    const auto id = block->dyna.bgId;
+    if (!DynaPoly_IsBgIdBgActor(id) || !(play->colCtx.dyna.bgActorFlags[id] & 1))
+        Fail("Time block lost its dynamic collision registration");
+    const bool solid = !(play->colCtx.dyna.bgActorFlags[id] & 4);
+    if (solid != !!block->isVisible) Fail("Time block visibility and collision disagree");
+    auto* p = GET_PLAYER(play);
+    const auto& pos = p->actor.world.pos;
+    const float x = pos.x - a->world.pos.x, z = pos.z - a->world.pos.z;
+    c.along = (x + z) * 0.70710678f;
+    c.across = (x - z) * 0.70710678f;
+    if (!tick && (!solid || c.along < 60 || Flags_GetSwitch(play, 0x19))) Fail("Invalid time block approach");
+    if (!c.song && play->msgCtx.lastPlayedSong == OCARINA_SONG_TIME) c.song = tick + 1;
+    if (!solid && !c.removed) c.removed = tick + 1;
+    if (c.removed && solid) Fail("Time block unexpectedly returned");
+    if (c.removed && !Player_InCsMode(play) && play->activeCamera == CAM_ID_MAIN) {
+        auto* camera = GET_ACTIVE_CAM(play);
+        if (!c.inside && p->linearVelocity == 0) {
+            c.ready = true;
+            c.eye = camera->eye;
+        }
+        if (c.ready && p->linearVelocity > 0 && PlayerCamera_ProfileRejection(play))
+            c.cameraTravel = std::max(c.cameraTravel, Math_Vec3f_DistXYZ(&c.eye, &camera->eye));
+        if (std::abs(c.across) < 40 && std::abs(pos.y - a->world.pos.y) < 10 &&
+            PlayerTemporal_RateStatus().effective == fixture.value("player_hz", 20u)) {
+            if (!c.inside && std::abs(c.along) < 10) c.inside = tick + 1;
+        }
+    }
+}
+
 struct WaterPanelCheck {
     int target = 0, previous = 0, steps = 0;
     uint64_t triggered = 0, reached = 0, moved = 0;
@@ -5723,6 +5783,7 @@ void ApplyInitialPlayer() {
     if (progression == "chest" || progression == "large-chest" || progression == "chest-wall") SpawnProgressionChest(gPlayState, progression == "large-chest");
 }
 void ApplySetup() {
+    timeBlock.enabled = fixture.value("check_time_block", false);
     waterPanel.target = fixture.value("water_panel", 0);
     if (waterPanel.target < 0 || waterPanel.target > 3) Fail("Invalid Water Temple panel");
     if (fixture.value("mechanic_case", std::string()) == "c-up-look") gSaveContext.health = 16;
@@ -7594,6 +7655,7 @@ extern "C" void NativeSimTest_EndFrame() {
     if (warpPad) ObserveSongWarpBoundary(gPlayState);
     ObserveMinuetLesson(gPlayState);
     ObserveWaterPanel(gPlayState, false);
+    ObserveTimeBlock(gPlayState, false);
     ObserveFairyRevival(gPlayState);
     ObserveGameOver(gPlayState);
     ObserveFlower(gPlayState);
@@ -7862,6 +7924,7 @@ extern "C" void NativeSimTest_EndFrame() {
         if (warpPad) FinishSongWarpCheck();
         FinishMinuetLesson(gPlayState);
         ObserveWaterPanel(gPlayState, true);
+        ObserveTimeBlock(gPlayState, true);
         if (performanceOnly) {
             const double fps = frameTiming.intervals * 1000.0 / frameTiming.totalMs;
             const double steadyFps = steadyFrameTiming.intervals * 1000.0 / steadyFrameTiming.totalMs;
@@ -8010,7 +8073,8 @@ extern "C" void NativeSimTest_EndFrame() {
                 GET_ACTIVE_CAM(gPlayState)->setting == CAM_SET_PREREND_PIVOT && PlayerCamera_ProfileRejection(gPlayState);
             if (expectsMovement && (!motionChecks || !movingChecks || !animationChecks ||
                                     (!marketWorldCamera && !cameraChanges && !wallSlash.worldCameraChanges &&
-                                     dungeonProgression.exitCameraTravel <= 1 && waterPanel.worldCameraTravel <= 1)))
+                                     dungeonProgression.exitCameraTravel <= 1 && waterPanel.worldCameraTravel <= 1 &&
+                                     timeBlock.cameraTravel <= 1)))
                 Fail("movement/control coverage missing: motion=" + std::to_string(motionChecks) +
                      " moving=" + std::to_string(movingChecks) + " animation=" + std::to_string(animationChecks) +
                      " camera=" + std::to_string(cameraChanges));

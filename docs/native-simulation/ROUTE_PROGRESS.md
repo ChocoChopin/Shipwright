@@ -113,6 +113,11 @@ during normal play, especially Requiem before the child Spirit section.
 
 ### R04 and R05
 
+- Forest Temple room 2 to 8 passed at both rates. Starting near the
+  solid block, play Song of Time, run through the cleared space and
+  open the door once. The room unloaded and control returned. No key,
+  item acquisition or full Forest Temple clear inferred.
+
 - Existing checks cover forest-temple-key-shutter-120 and
   fire-temple-hookshot-torch-120. Continue from the graveyard race and
   crater approach respectively. Neither check establishes item acquisition.
