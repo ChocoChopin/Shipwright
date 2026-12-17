@@ -4042,3 +4042,23 @@ both at q7, 1350 Player steps across 225 high-rate world transactions.
 World ticks from boss-exit.json recorded proximity 8, dialogue 0x4022
 at 25, warp after dismissal 124, Sapphire and first-use flag with
 transition 225, fountain entrance 0x10E at 278. Isolated arrival only.
+
+### R09 castle save and restart (December 17)
+
+bda08df82 plus harness changes. Release logs castle-restart-1217 and
+castle-camera-1217. See each corpus_result.json for build and asset identities.
+Use workspace TEMP/TMP and new output paths. The second command requires
+the first command's verified disposable slot.
+
+    python -B scripts/native-simulation/run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough --fixture scripts/native-simulation/fixtures/player-world/castle-approach-120.json --output build/castle-save-1217
+    python -B scripts/native-simulation/run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough --fixture scripts/native-simulation/fixtures/player-world/castle-restart-120.json --progress-run build/castle-save-1217/castle-approach-120/run-001 --output build/castle-restart-1217b
+
+Play_PerformSave recorded the dungeon after the bridge crossing. The game
+reloaded the 46724-byte slot in process. A fresh process then opened a copy
+via Sram_OpenSave without fixture placement or inventory setup. The original
+castle-restart-1217 assertion expected intermediate camera motion. Retained
+that failure. The revised verifier measured 79.88 units of main DUNGEON1
+camera travel on world updates. Player moved 76.5 units, responded at q7
+to input at q7 and completed 192 steps in 32 world ticks without gaps.
+Check preserved scene, health, bridge flag, both medallions and Light Arrows.
+This extends a staged approach, not a continuous playthrough.

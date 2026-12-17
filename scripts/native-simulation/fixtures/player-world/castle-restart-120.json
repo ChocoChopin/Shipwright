@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "id": "castle-restart-120",
+  "category": "player-world",
+  "description": "Resume the saved castle crossing and walk from the dungeon entrance",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "require_player_hz": false,
+  "ticks": 32,
+  "seed": 1314083889,
+  "entrance": 1127,
+  "age": 0,
+  "setup_ticks": 120,
+  "presentation_fps": 120,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 7,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 55,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    { "kind": "counter_advance", "field": "global.scene_epoch", "amount": 0 },
+    { "kind": "counter_advance", "field": "global.health", "amount": 0 }
+  ],
+  "setup_draw_sword": false,
+  "continue_from": "castle-approach-120"
+}

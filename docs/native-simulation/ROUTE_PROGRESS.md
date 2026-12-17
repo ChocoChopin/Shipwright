@@ -164,8 +164,10 @@ during normal play, especially Requiem before the child Spirit section.
 
 - R09 castle-approach-120 passed with prerequisites staged outside the castle.
   Link triggered construction on foot, regained control, crossed on the live
-  bridge collider and entered the castle. Earning Light Arrows, saving and
-  returning, clearing trials and finishing the ending remain open.
+  bridge collider and entered the castle. A fresh process loaded the resulting
+  save at the dungeon entrance with the bridge flag and prerequisites intact.
+  Link responded on the first stick step in castle-restart-120.
+  Earning Light Arrows, clearing trials and finishing the ending remain open.
 
 ### First blue portal rewards in R05 through R08
 

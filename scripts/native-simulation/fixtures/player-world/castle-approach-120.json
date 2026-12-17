@@ -251,5 +251,5 @@
     }
   ],
   "castle_approach": true,
-  "observe_action_transitions": true
+  "check_progress_save": true
 }

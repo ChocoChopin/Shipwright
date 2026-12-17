@@ -5238,6 +5238,7 @@ void FinishHardLanding() {
 
 struct CastleApproach {
     bool enabled = false;
+    bool restart = false;
     uint64_t cue = 0, built = 0, released = 0, supported = 0, landed = 0, arrival = 0;
     Vec3f eye{}, pos{};
     float travel = 0;
@@ -5246,6 +5247,25 @@ struct CastleApproach {
 
 void ObserveCastleApproach(PlayState* play, bool finish) {
     auto& c = castle;
+    if (c.restart) {
+        auto* cam = GET_ACTIVE_CAM(play);
+        if (play->sceneNum != SCENE_INSIDE_GANONS_CASTLE || play->activeCamera != CAM_ID_MAIN ||
+            !Flags_GetEventChkInf(EVENTCHKINF_RAINBOW_BRIDGE_BUILT))
+            Fail("Castle restart lost the scene, camera or bridge");
+        if (!tick) {
+            c.eye = cam->eye;
+            c.pos = GET_PLAYER(play)->actor.world.pos;
+        }
+        if (cam->setting == CAM_SET_DUNGEON1 && PlayerCamera_ProfileRejection(play))
+            c.travel = std::max(c.travel, Math_Vec3f_DistXYZ(&c.eye, &cam->eye));
+        if (finish) {
+            const float walked = Math_Vec3f_DistXZ(&c.pos, &GET_PLAYER(play)->actor.world.pos);
+            if (walked < 20 || PlayerTemporal_RateStatus().effective != 120)
+                Fail("Expected Player120 movement after castle restart");
+            std::ofstream(output / "castle-restart.json") << json{{"walked", walked}, {"world_camera", c.travel}};
+        }
+        return;
+    }
     if (!c.enabled) return;
     const bool built = Flags_GetEventChkInf(EVENTCHKINF_RAINBOW_BRIDGE_BUILT);
     if (finish) {
@@ -5755,12 +5775,18 @@ void VerifyProgressSave() {
     const auto before = progress();
     auto* manager = SaveManager::Instance;
     gSaveContext.fileNum = 0;
-    manager->SaveFile(0);
+    if (castle.enabled) {
+        Play_PerformSave(gPlayState);
+    } else {
+        manager->SaveFile(0);
+    }
     manager->ThreadPoolWait();
     if (!fs::is_regular_file(file) || !fs::file_size(file)) Fail("No disposable save written");
     manager->InitFile(false);
     if (before == progress()) Fail("Save check did not clear progression before loading");
     manager->LoadFile(0);
+    if (castle.enabled && gSaveContext.savedSceneNum != SCENE_INSIDE_GANONS_CASTLE)
+        Fail("Castle save lost the dungeon restart scene");
     const auto after = progress();
     json changed = json::array();
     for (const auto& entry : before.items()) {
@@ -6006,6 +6032,14 @@ void ApplyInitialPlayer() {
 }
 void ApplySetup() {
     castle.enabled = fixture.value("castle_approach", false);
+    castle.restart = fixture.value("continue_from", "") == "castle-approach-120";
+    if (castle.restart &&
+        (gPlayState->sceneNum != SCENE_INSIDE_GANONS_CASTLE ||
+         gSaveContext.savedSceneNum != SCENE_INSIDE_GANONS_CASTLE ||
+         !Flags_GetEventChkInf(EVENTCHKINF_RAINBOW_BRIDGE_BUILT) ||
+         !CHECK_QUEST_ITEM(QUEST_MEDALLION_SHADOW) || !CHECK_QUEST_ITEM(QUEST_MEDALLION_SPIRIT) ||
+         INV_CONTENT(ITEM_ARROW_LIGHT) != ITEM_ARROW_LIGHT))
+        Fail("Castle restart lost the bridge, prerequisites or dungeon");
     SetupBossExit(gPlayState);
     timeBlock.enabled = fixture.value("check_time_block", false);
     pairedBlock.flag = fixture.value("paired_block_switch", -1);
