@@ -179,6 +179,10 @@ nor retention of personally earned gear across a connected round trip.
 
 ### R06 and R07
 
+- ice-blue-fire-120 passed with a staged full bottle in Ice Cavern room 3.
+  Link emptied the bottle and walked through the west red ice wall as
+  it melted. Collecting Blue Fire and thawing King Zora remain separate.
+
 - Water Temple room 0, staged Iron Boots and Zora Tunic. Submerged Longshot
   at Original20 and Player120 latched on tick 43 and returned on 48 and 47
   respectively. Both ended grounded and idle within one unit of each other

@@ -4235,3 +4235,16 @@ switches, persistence to end and final position after regaining control.
 fire-totem flags 13/12/6 all set by tick 146, stick and response q1201,
 ended 0.17 units from statue center. fire-bomb-wall flag 7 set tick 75,
 stick and response q841, crossed 50 units past wall. Both passed once.
+
+### R06 Ice Cavern red wall
+
+58a7736f9 plus harness. Release ice-wall-1217 with libultraship 8209f34b2
+and torch 2ab12fe96. SHA256
+158725F38E36DDA77C14B861C4DF7B8BE841E0E9B3748C8F5DD2143EB3352417.
+python -B scripts/native-simulation/run_corpus.py run --exe x64/Release/soh.exe
+--assets build/playthrough --fixture scripts/native-simulation/fixtures/player-world/ice-blue-fire-120.json
+--output build/ice-blue-fire-1217b. Room 3 adult with Blue Fire in bottle 1.
+C-left q7. Initial run (no suffix) requested walking at q661 during the
+119-frame pour and failed the movement assertion. Retained. b moved on
+q901 at input, set switch 13 on tick 174 and finished past the wall
+at x -217.55 with an empty bottle in inventory and on C-left. Passed.

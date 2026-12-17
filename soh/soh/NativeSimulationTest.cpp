@@ -4881,6 +4881,10 @@ void CheckPuzzleRoute(PlayState* play, bool finish) {
     json result = {{"flags", flags}, {"expected", c.mask}, {"opened", c.opened},
                    {"pos", {pos.x, pos.y, pos.z}}, {"eye_travel", c.travel}};
     std::ofstream(output / "puzzle-route.json") << result.dump();
+    if (fixture.value("setup_aim_item", -1) == ITEM_BLUE_FIRE &&
+        (gSaveContext.inventory.items[SLOT_BOTTLE_1] != ITEM_BOTTLE ||
+         gSaveContext.equips.buttonItems[1] != ITEM_BOTTLE || gSaveContext.equips.cButtonSlots[0] != SLOT_BOTTLE_1))
+        Fail("Expected empty bottle on C-left after melting ice");
     if (!c.opened || flags != c.mask || Math_Vec3f_DistXYZ(&pos, &c.goal) > c.radius ||
         Player_InCsMode(play) || PlayerTemporal_RateStatus().effective != fixture.value("player_hz", 20))
         Fail("Puzzle traversal incomplete " + result.dump());
@@ -6438,6 +6442,10 @@ void ApplySetup() {
     }
     if (fixture.contains("setup_aim_item")) {
         const auto item = fixture.at("setup_aim_item").get<uint8_t>();
+        if (item == ITEM_BLUE_FIRE && puzzleRoute.mask) {
+            gSaveContext.inventory.items[SLOT_BOTTLE_1] = item;
+            gSaveContext.equips.cButtonSlots[0] = SLOT_BOTTLE_1;
+        }
         gSaveContext.equips.buttonItems[1] = item;
     }
     if (fixture.value("surface_probe", false)) {
