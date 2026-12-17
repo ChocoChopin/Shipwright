@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "id": "new-game-opening-120",
+  "category": "player-world",
+  "description": "Run the new-file introduction and walk after Navi wakes Link",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "require_player_hz": false,
+  "ticks": 32,
+  "seed": 1314083889,
+  "entrance": 187,
+  "age": 1,
+  "setup_ticks": 5000,
+  "presentation_fps": 120,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 7,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 31,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.scene_epoch",
+      "amount": 0
+    },
+    {
+      "kind": "counter_advance",
+      "field": "global.health",
+      "amount": 0
+    }
+  ],
+  "setup_draw_sword": false,
+  "new_game_opening": 1,
+  "check_progress_save": true
+}

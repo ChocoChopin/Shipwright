@@ -4080,3 +4080,23 @@ at q1645 in the hub and q2581 or q2761 after the second shutter responded
 on the same steps. Retained unsuccessful room assertions in trial-entry
 base through d (steering missed the doorway) and west-trial base (stopped
 by the door before a later A press was added). No gameplay timing changes.
+
+### R01 new game opening (December 17)
+
+60ac29e46 plus test harness changes, libultraship 8209f34b2, torch 2ab12fe96.
+Release opening-fixed-1217 SHA256 0AF8E8C97966E250E0283748939F42EBDFA5EFC9727F7B55D0CCB8BEEBA9399E.
+Use a fresh output and local TEMP/TMP.
+
+    python -B scripts/native-simulation/run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough --fixture scripts/native-simulation/fixtures/player-world/new-game-opening-120.json --timeout 420 --output build/new-opening-1217b
+    python -B scripts/native-simulation/route_save.py build/new-opening-1217b/new-game-opening-120/run-001/work/Save/file1.sav
+
+Sram_InitNewSave with the normal child entrance, time and introduction.
+Controller A advances ready messages. Check house, field, forest and house
+in order during 5000 setup frames, at least 30 settled frames, three hearts,
+no Kokiri Sword and no quest items. Setup does not establish cutscene timing
+equivalence. Measured 192 Player steps over 32 world ticks. Input and movement
+both q7. First run new-opening-1217 retained the assertion expecting camera
+motion. The corrected test requires unchanged fixed-camera eye and target.
+Play_PerformSave and LoadFile passed. A temporary Emerald bit added only
+after writing and clearing the slot proves reload replaced blank inventory.
+The saved scene was 52 and route_save found no tracked milestones.

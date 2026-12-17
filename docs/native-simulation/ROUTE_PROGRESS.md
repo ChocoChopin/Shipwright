@@ -39,6 +39,19 @@ how it was obtained, whether the reload worked or whether control returned.
 The development slot inspected on 2026-12-15 had no listed markers and
 the ordinary runtime had no numbered slot. The reported frontier stands.
 
+## Connected replay starting slot
+
+R01 new-game-opening-120 passed from normal new-file inventory through
+the opening and a house save. It bypasses the file naming menu. No
+placement, debug equipment or earned flags were supplied. Use the verified
+run directory below as --progress-run for the next child continuation.
+
+    build/new-opening-1217b/new-game-opening-120/run-001
+
+The slot is disposable and local. Regenerate with TESTING.md if needed.
+Next connect the house exit, Saria greeting and forest movement. Keep this
+automated route separate from the player's report through the Deku Tree.
+
 ## Isolated evidence
 
 These are direct starts or replay checks. Never advance the normal frontier

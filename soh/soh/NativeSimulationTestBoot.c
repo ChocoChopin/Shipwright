@@ -3,6 +3,7 @@
 #include "soh/Enhancements/game-interactor/GameInteractor_Hooks.h"
 
 void Sram_InitDebugSave(void);
+void Sram_InitNewSave(void);
 
 /* Test fixture construction only. These are the existing TitleSetup, SRAM and
  * scene-select/debug-save entry semantics, without running a title demo first.
@@ -26,7 +27,10 @@ void NativeSimTest_BootSave(void) {
     gSaveContext.audioSetting = 0;
     gSaveContext.zTargetSetting = 0;
     const int continuing = NativeSimTest_OpenProgressSave();
-    if (!continuing) {
+    const int opening = NativeSimTest_ConfigInt("new_game_opening", 0);
+    if (opening) {
+        Sram_InitNewSave();
+    } else if (!continuing) {
         Sram_InitDebugSave();
         if (NativeSimTest_ConfigInt("boss_exit", 0)) {
             const int entrance = NativeSimTest_ConfigInt("entrance", -1);
@@ -93,6 +97,12 @@ void NativeSimTest_BootSave(void) {
     gSaveContext.skyboxTime = gSaveContext.dayTime = 0x8000;
     if (!continuing) {
         gSaveContext.entranceIndex = NativeSimTest_ConfigInt("entrance", ENTR_LINKS_HOUSE_CHILD_SPAWN);
+    }
+    if (opening) {
+        gSaveContext.linkAge = LINK_AGE_CHILD;
+        gSaveContext.entranceIndex = ENTR_LINKS_HOUSE_CHILD_SPAWN;
+        gSaveContext.skyboxTime = gSaveContext.dayTime = 0x6AAB;
+        gSaveContext.cutsceneIndex = 0xFFF1;
     }
     if (NativeSimTest_ConfigInt("deku_tree_epilogue", 0)) {
         gSaveContext.entranceIndex = ENTR_KOKIRI_FOREST_0;

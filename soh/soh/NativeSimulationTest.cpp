@@ -428,6 +428,7 @@ std::ofstream snapshots, trace;
 std::vector<std::string> pendingTrace;
 uint64_t tick = 0, setupFrames = 0, engineFrames = 0, audioBlocks = 0, audioSamples = 0, sequence = 0;
 uint64_t spawnOrdinal = 0, sceneEpoch = 0;
+Vec3f openingEye{}, openingAt{};
 uint32_t audioClockCalls = 0;
 int updateCalls = 0, drawCalls = 0;
 uint64_t playerPoseGeneration = 0, playerContacts = 0;
@@ -5775,7 +5776,7 @@ void VerifyProgressSave() {
     const auto before = progress();
     auto* manager = SaveManager::Instance;
     gSaveContext.fileNum = 0;
-    if (castle.enabled) {
+    if (castle.enabled || fixture.value("new_game_opening", 0)) {
         Play_PerformSave(gPlayState);
     } else {
         manager->SaveFile(0);
@@ -5783,6 +5784,9 @@ void VerifyProgressSave() {
     manager->ThreadPoolWait();
     if (!fs::is_regular_file(file) || !fs::file_size(file)) Fail("No disposable save written");
     manager->InitFile(false);
+    // New-game inventory can match a blank slot exactly. Distinguish a no-op
+    // load with a marker in the discarded in-memory state only.
+    if (fixture.value("new_game_opening", 0)) gSaveContext.inventory.questItems |= 1u << QUEST_KOKIRI_EMERALD;
     if (before == progress()) Fail("Save check did not clear progression before loading");
     manager->LoadFile(0);
     if (castle.enabled && gSaveContext.savedSceneNum != SCENE_INSIDE_GANONS_CASTLE)
@@ -7212,6 +7216,12 @@ extern "C" void NativeSimTest_ActorFree(Actor* actor) {
 extern "C" void NativeSimTest_SceneInit() {
     PlayerTemporal_SceneInit();
     if (!enabled) return;
+    if (NativeSimTest_ConfigInt("new_game_opening", 0)) {
+        constexpr int entrances[] = { ENTR_LINKS_HOUSE_CHILD_SPAWN, ENTR_HYRULE_FIELD_PAST_BRIDGE_SPAWN,
+                                      ENTR_KOKIRI_FOREST_0, ENTR_LINKS_HOUSE_CHILD_SPAWN };
+        if (sceneEpoch >= 4 || gSaveContext.entranceIndex != entrances[sceneEpoch])
+            Fail("Unexpected new-game opening scene order");
+    }
     if (measuring) {
         if (castle.enabled) {
             if (!castle.landed || castle.arrival || gSaveContext.entranceIndex != ENTR_INSIDE_GANONS_CASTLE_ENTRANCE)
@@ -7905,7 +7915,25 @@ extern "C" void NativeSimTest_EndFrame() {
             setupFrames == static_cast<uint64_t>(placementFrame + 8)) {
             PlaceAtProgressionShutter(gPlayState);
         }
-        if (setupFrames >= static_cast<uint64_t>(NativeSimTest_ConfigInt("setup_ticks", 60))) {
+        bool ready = setupFrames >= static_cast<uint64_t>(NativeSimTest_ConfigInt("setup_ticks", 60));
+        if (NativeSimTest_ConfigInt("new_game_opening", 0)) {
+            static unsigned idleFrames = 0;
+            const bool idle = sceneEpoch == 4 && gPlayState->sceneNum == SCENE_LINKS_HOUSE &&
+                gPlayState->csCtx.state == CS_STATE_IDLE && !Player_InCsMode(gPlayState) &&
+                gPlayState->transitionTrigger == TRANS_TRIGGER_OFF && gPlayState->activeCamera == CAM_ID_MAIN &&
+                Message_GetState(&gPlayState->msgCtx) == TEXT_STATE_NONE;
+            idleFrames = idle ? idleFrames + 1 : 0;
+            if (ready && idleFrames < 30) Fail("Opening did not return control in the house");
+            if (ready) {
+                openingEye = GET_ACTIVE_CAM(gPlayState)->eye;
+                openingAt = GET_ACTIVE_CAM(gPlayState)->at;
+            }
+            if (ready && (!LINK_IS_CHILD || gSaveContext.healthCapacity != 0x30 ||
+                          gSaveContext.inventory.questItems || gSaveContext.inventory.equipment &
+                          OWNED_EQUIP_FLAG(EQUIP_TYPE_SWORD, EQUIP_INV_SWORD_KOKIRI)))
+                Fail("Expected unequipped new-game child");
+        }
+        if (ready) {
             if (R_UPDATE_RATE != 3) Fail("setup did not reach canonical world cadence");
             ApplySetup();
             measuring = true;
@@ -7923,6 +7951,11 @@ extern "C" void NativeSimTest_EndFrame() {
     if ((!gameOverMenuClock && !aimMenuClock && R_UPDATE_RATE != 3) || updateCalls != 1 || drawCalls != 1)
         Fail("fixture left canonical cadence or did not execute exactly one update and CPU draw");
     ObserveDoorLockBoundary(gPlayState);
+    if (NativeSimTest_ConfigInt("new_game_opening", 0)) {
+        auto* cam = GET_ACTIVE_CAM(gPlayState);
+        if (cam->setting != CAM_SET_PREREND_FIXED || !Equal(cam->eye, openingEye) || !Equal(cam->at, openingAt))
+            Fail("Expected the fixed house view throughout the first walk");
+    }
     ObserveGateLetter(gPlayState);
     ObserveAnjuBoundary(gPlayState);
     ObserveRutoCarry(gPlayState);
@@ -8358,7 +8391,8 @@ extern "C" void NativeSimTest_EndFrame() {
             const bool marketWorldCamera = redeadGrab.enemy && gPlayState->sceneNum == SCENE_MARKET_RUINS &&
                 GET_ACTIVE_CAM(gPlayState)->setting == CAM_SET_PREREND_PIVOT && PlayerCamera_ProfileRejection(gPlayState);
             if (expectsMovement && (!motionChecks || !movingChecks || !animationChecks ||
-                                    (!marketWorldCamera && !cameraChanges && !wallSlash.worldCameraChanges &&
+                                    (!marketWorldCamera && !fixture.value("new_game_opening", 0) &&
+                                     !cameraChanges && !wallSlash.worldCameraChanges &&
                                      dungeonProgression.exitCameraTravel <= 1 && waterPanel.worldCameraTravel <= 1 &&
                                      timeBlock.cameraTravel <= 1 && pairedBlock.cameraTravel <= 1 &&
                                      bossExit.cameraTravel <= 1 && castle.travel <= 1)))

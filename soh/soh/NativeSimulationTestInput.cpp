@@ -81,6 +81,13 @@ void SamplePad(PadMgr* padMgr, bool worldOpportunity) {
     std::copy(sPads.begin(), sPads.end(), padMgr->pads);
     if (NativeSimTest_IsMeasuring()) SteerCastleApproach(padMgr->pads[0]);
     if (worldOpportunity) padMgr->pads[0].button |= sLessonButtons;
+    if (worldOpportunity && !NativeSimTest_IsMeasuring() && gPlayState &&
+        NativeSimTest_ConfigInt("new_game_opening", 0) && NativeSimTest_SetupFrame() % 6 == 0) {
+        const auto state = Message_GetState(&gPlayState->msgCtx);
+        if (state == TEXT_STATE_AWAITING_NEXT || state == TEXT_STATE_DONE_HAS_NEXT ||
+            state == TEXT_STATE_DONE || state == TEXT_STATE_EVENT)
+            padMgr->pads[0].button |= BTN_A;
+    }
     if (worldOpportunity && sContinueGameOver && gPlayState && NativeSimTest_IsMeasuring()) {
         const auto& pause = gPlayState->pauseCtx;
         // Decline the optional save prompt, then confirm Continue with a fresh A edge.
