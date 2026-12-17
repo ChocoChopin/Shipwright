@@ -4139,3 +4139,18 @@ the text with no net health loss. Arrival 65, crawl 193 world ticks, camera
 125, treasure 1006, sword 1159, 9312 Player steps. Movement at q7 and q685
 on input. Play_PerformSave and reload retained equipment and chest bit 0.
 Five report tests passed. The saved slot reports greeting and sword ownership.
+
+### R02 Bomb Flower first free world update
+
+e6d30b0b1 plus test observation, Release flower-boundary-1217, libultraship
+8209f34b2, torch 2ab12fe96, SHA256 513DA70BFACAC2B939ABFD479BC516AEE3E450D5682BFF8933B30EEA7810D44F.
+run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough
+with --fixture build/trail-cavern-1215/trail-cavern-20/fixture.json and
+build/trail-cavern-1215b/trail-cavern-120/fixture.json, respectively.
+Outputs build/flower-first-{20,120}-1217. Retained Player120 assertion
+(exit 2, missed entrance). Original20 passed. Both began tick 40 free at
+speed 8. Original20 started at (-1422.68,1443.45,-664.81), rebounded
+(yaw -23478 to -10774, speed (8 - .025) * .7). Player120 started at
+(-1437.03,1437.58,-675.11), yaw stayed -23382, speed 7.975.
+The older end-frame speed includes different amounts of world processing.
+The different release positions remain a route sensitivity to watch.

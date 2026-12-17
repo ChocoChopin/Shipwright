@@ -4752,6 +4752,7 @@ struct FlowerRoute {
     uint64_t opened = 0, recovered = 0;
     Vec3f lastBody = {};
     float throwSpeed = 0;
+    json firstFreeUpdate;
 } flowerRoute;
 
 void PlaceAtFlower(PlayState* play) {
@@ -4819,6 +4820,7 @@ void FinishFlower() {
                    {"release", c.release}, {"free", c.freeTicks}, {"fuse", c.fuse}};
     if (c.cavern) {
         report["speed"] = c.throwSpeed;
+        report["first_free_update"] = c.firstFreeUpdate;
         report["last_body"] = {c.lastBody.x, c.lastBody.y, c.lastBody.z};
         report["opened"] = c.opened;
         report["recovered"] = c.recovered;
@@ -7041,6 +7043,16 @@ extern "C" void NativeSimTest_FishingSample(PlayState* play, int playing, int ca
 }
 
 extern "C" void NativeSimTest_PlayerActorSample(const char* site, PlayState* play, Actor* actor) {
+    // Player can detach the flower between world updates. Compare the same
+    // actor boundary at both rates, before drag and any wall rebound.
+    if (measuring && flowerRoute.cavern && flowerRoute.lift && actor && actor->id == ACTOR_EN_BOMBF &&
+        actor->params == BOMBFLOWER_BODY && !actor->parent && flowerRoute.firstFreeUpdate.size() < 2 &&
+        (!std::strcmp(site, "actor.update.begin") || !std::strcmp(site, "actor.update.end"))) {
+        const auto& pos = actor->world.pos;
+        flowerRoute.firstFreeUpdate.push_back({{"site", site}, {"tick", tick + 1}, {"pos", {pos.x, pos.y, pos.z}},
+                                              {"speed", actor->speedXZ}, {"yaw", actor->world.rot.y},
+                                              {"wall", bool(actor->bgCheckFlags & BGCHECKFLAG_WALL)}});
+    }
     if (measuring && actor && actor == dungeonProgression.actor && !std::strcmp(site, "actor.update.end")) {
         ObserveBarredShutter(play, actor);
     }

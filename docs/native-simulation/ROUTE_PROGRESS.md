@@ -102,7 +102,8 @@ Record the forest exit and next natural reload when available. Proceed to R02.
   at 120. Both hold for 32 world ticks. trail-cavern-20/120 added a running throw
   with the same steering target. Both opened the cavern and recovered.
   A longer approach toward a different point opened it only at 20. Retain
-  that difference for carry/throw review. Check entry and reload on route. No normal-save R02 progress inferred.
+  that difference. Both launched at speed 8 from different positions.
+  Only Original20 rebounded on the first free update. Check entry and reload on route. No normal-save R02 progress inferred.
 - Prioritize castle stealth and the letter exchange at the Kakariko guard,
   then the song and bracelet handoff, cavern entrance, stairs, bomb puzzles,
   dungeon completion and return. Do not treat isolated Bomb Bag or switch
