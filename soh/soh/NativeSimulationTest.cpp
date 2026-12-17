@@ -4857,6 +4857,35 @@ struct BombReleaseCheck {
     float launchSpeed = 0.0f, blastDistance = 0.0f;
 } bombRelease;
 
+// Observe persistent puzzle switches and actual traversal independently.
+// An open flag alone does not prove that dynamic collision was removed.
+struct PuzzleRoute {
+    u32 mask = 0;
+    uint64_t opened = 0;
+    Vec3f goal{}, eye{};
+    float radius = 0, travel = 0;
+} puzzleRoute;
+
+void CheckPuzzleRoute(PlayState* play, bool finish) {
+    auto& c = puzzleRoute;
+    if (!c.mask) return;
+    const auto flags = play->actorCtx.flags.swch & c.mask;
+    if (!c.opened && flags == c.mask) {
+        c.opened = tick + 1;
+        c.eye = play->mainCamera.eye;
+    }
+    if (c.opened && play->activeCamera == CAM_ID_MAIN && !Player_InCsMode(play))
+        c.travel = std::max(c.travel, Math_Vec3f_DistXYZ(&c.eye, &play->mainCamera.eye));
+    if (!finish) return;
+    auto& pos = GET_PLAYER(play)->actor.world.pos;
+    json result = {{"flags", flags}, {"expected", c.mask}, {"opened", c.opened},
+                   {"pos", {pos.x, pos.y, pos.z}}, {"eye_travel", c.travel}};
+    std::ofstream(output / "puzzle-route.json") << result.dump();
+    if (!c.opened || flags != c.mask || Math_Vec3f_DistXYZ(&pos, &c.goal) > c.radius ||
+        Player_InCsMode(play) || PlayerTemporal_RateStatus().effective != fixture.value("player_hz", 20))
+        Fail("Puzzle traversal incomplete " + result.dump());
+}
+
 struct StairRoute {
     Actor* stairs = nullptr;
     uint64_t lift = 0, drop = 0, lowered = 0, ready = 0;
@@ -6276,6 +6305,19 @@ void ApplyInitialPlayer() {
     if (progression == "chest" || progression == "large-chest" || progression == "chest-wall") SpawnProgressionChest(gPlayState, progression == "large-chest");
 }
 void ApplySetup() {
+    if (fixture.contains("puzzle_route")) {
+        const auto& route = fixture.at("puzzle_route");
+        for (int flag : route.at("switches").get<std::vector<int>>()) {
+            if (flag < 0 || flag >= 32 || Flags_GetSwitch(gPlayState, flag)) Fail("Expected clear puzzle switch");
+            puzzleRoute.mask |= 1u << flag;
+        }
+        const auto point = route.at("goal").get<std::array<float, 3>>();
+        puzzleRoute.goal = {point[0], point[1], point[2]};
+        puzzleRoute.radius = route.at("radius").get<float>();
+        if (!puzzleRoute.mask || !(puzzleRoute.radius > 0) ||
+            Math_Vec3f_DistXYZ(&GET_PLAYER(gPlayState)->actor.world.pos, &puzzleRoute.goal) <= puzzleRoute.radius)
+            Fail("Expected an uncompleted puzzle route");
+    }
     if (fixture.value("check_pedestal", false)) {
         auto* p = GET_PLAYER(gPlayState);
         if (!p->interactRangeActor || p->interactRangeActor->id != ACTOR_BG_TOKI_SWD)
@@ -8272,6 +8314,7 @@ extern "C" void NativeSimTest_EndFrame() {
     ObserveGameOver(gPlayState);
     ObserveFlower(gPlayState);
     CheckStairRoute(gPlayState, false);
+    CheckPuzzleRoute(gPlayState, false);
     ObserveBombRelease(gPlayState);
     ObserveBombchu(gPlayState);
     ObserveRedeadGrab(gPlayState);
@@ -8534,6 +8577,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishGameOver();
         FinishFlower();
         CheckStairRoute(gPlayState, true);
+        CheckPuzzleRoute(gPlayState, true);
         FinishBombRelease();
         FinishBombchu();
         FinishRedeadGrab();
@@ -8698,7 +8742,7 @@ extern "C" void NativeSimTest_EndFrame() {
                                      dungeonProgression.exitCameraTravel <= 1 && waterPanel.worldCameraTravel <= 1 &&
                                      timeBlock.cameraTravel <= 1 && pairedBlock.cameraTravel <= 1 &&
                                      bossExit.cameraTravel <= 1 && castle.travel <= 1 && courtyard.travel <= 1 &&
-                                     rutoSwitch.travel <= 1 && pedestal.travel <= 1)))
+                                     rutoSwitch.travel <= 1 && pedestal.travel <= 1 && puzzleRoute.travel <= 1)))
                 Fail("movement/control coverage missing: motion=" + std::to_string(motionChecks) +
                      " moving=" + std::to_string(movingChecks) + " animation=" + std::to_string(animationChecks) +
                      " camera=" + std::to_string(cameraChanges));

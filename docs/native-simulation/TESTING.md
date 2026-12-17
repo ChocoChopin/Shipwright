@@ -4222,3 +4222,16 @@ Retained adult base missing offer in room 1 and b verifier mismatch
 on the held WaitForCutscene frame. The action does not advance animation
 until the script takes over. Check exact hold while the action persists.
 No gameplay code changed. No first-pull or connected-save inference.
+
+### R05 Fire Temple dynamic obstacles
+
+ec51e9796 plus harness. Release puzzle-route-1217, libultraship 8209f34b2,
+torch 2ab12fe96. SHA256
+1FF62E73939D20BE2B0D7386934231F3A13AF865729E46D44F48493DCA3712A8.
+python -B scripts/native-simulation/run_corpus.py run --exe x64/Release/soh.exe
+--assets build/playthrough --fixture scripts/native-simulation/fixtures/player-world/{id}-120.json
+--output build/{id}-1217. Staged adult and C-left item. Check initially clear
+switches, persistence to end and final position after regaining control.
+fire-totem flags 13/12/6 all set by tick 146, stick and response q1201,
+ended 0.17 units from statue center. fire-bomb-wall flag 7 set tick 75,
+stick and response q841, crossed 50 units past wall. Both passed once.

@@ -159,6 +159,10 @@ nor retention of personally earned gear across a connected round trip.
 
 ### R04 and R05
 
+- Fire Temple room 0 hammer totem and room 1 bombable wall passed at
+  Player120. Link entered the statue footprint and crossed the wall.
+  These use staged equipment and do not establish Hammer acquisition.
+
 - Forest Temple room 2 to 8 passed at both rates. Starting near the
   solid block, play Song of Time, run through the cleared space and
   open the door once. The room unloaded and control returned. No key,
