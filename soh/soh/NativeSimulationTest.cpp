@@ -48,6 +48,7 @@ extern EffectSsInfo sEffectSsInfo;
 #include "message_data_textbox_types.h"
 #include "overlays/actors/ovl_En_Kanban/z_en_kanban.h"
 #include "overlays/actors/ovl_Obj_Timeblock/z_obj_timeblock.h"
+#include "overlays/actors/ovl_Door_Warp1/z_door_warp1.h"
 #include "overlays/actors/ovl_En_Bom/z_en_bom.h"
 #include "overlays/actors/ovl_En_Bombf/z_en_bombf.h"
 #include "overlays/actors/ovl_En_Bom_Chu/z_en_bom_chu.h"
@@ -5235,6 +5236,68 @@ void FinishHardLanding() {
     if (!passed) Fail("hard landing recovery incomplete: " + report.dump());
 }
 
+struct BossExitCheck {
+    int quest = -1, event = 0, entrance = 0, scene = 0;
+    uint64_t entered = 0, reward = 0, arrived = 0;
+    Vec3f eye{};
+    float cameraTravel = 0;
+} bossExit;
+
+void SetupBossExit(PlayState* play) {
+    auto& c = bossExit;
+    if (!fixture.value("boss_exit", 0)) return;
+    switch (play->sceneNum) {
+        case SCENE_DEKU_TREE_BOSS:
+            c = { QUEST_KOKIRI_EMERALD, EVENTCHKINF_USED_DEKU_TREE_BLUE_WARP,
+                  ENTR_KOKIRI_FOREST_0, SCENE_KOKIRI_FOREST };
+            break;
+        case SCENE_DODONGOS_CAVERN_BOSS:
+            c = { QUEST_GORON_RUBY, EVENTCHKINF_USED_DODONGOS_CAVERN_BLUE_WARP,
+                  ENTR_DEATH_MOUNTAIN_TRAIL_BOTTOM_EXIT, SCENE_DEATH_MOUNTAIN_TRAIL };
+            break;
+        case SCENE_FOREST_TEMPLE_BOSS:
+            c = { QUEST_MEDALLION_FOREST, EVENTCHKINF_USED_FOREST_TEMPLE_BLUE_WARP,
+                  ENTR_CHAMBER_OF_THE_SAGES_0, SCENE_CHAMBER_OF_THE_SAGES };
+            break;
+        default: Fail("Unexpected boss exit scene");
+    }
+    if (CHECK_QUEST_ITEM(c.quest) || Flags_GetEventChkInf(c.event) ||
+        play->roomCtx.curRoom.num != 1 || !Flags_GetClear(play, 1))
+        Fail("Expected cleared room without first portal reward");
+    c.eye = GET_ACTIVE_CAM(play)->eye;
+}
+
+void ObserveBossExit(PlayState* play, bool finish) {
+    auto& c = bossExit;
+    if (c.quest < 0) return;
+    const bool granted = CHECK_QUEST_ITEM(c.quest) && Flags_GetEventChkInf(c.event);
+    if (finish) {
+        const bool passed = c.entered && c.reward > c.entered && c.arrived > c.reward && granted &&
+                            play->sceneNum == c.scene;
+        json result = {{"passed", passed}, {"entered", c.entered}, {"reward", c.reward}, {"arrival", c.arrived},
+                       {"scene", play->sceneNum}, {"quest", c.quest}, {"camera", c.cameraTravel}};
+        std::ofstream(output / "boss-exit.json") << result.dump();
+        if (!passed) Fail("Boss exit incomplete " + result.dump());
+        return;
+    }
+    if (c.arrived) return;
+    if (!c.entered) {
+        auto* a = play->actorCtx.actorLists[ACTORCAT_ITEMACTION].head;
+        while (a && (a->id != ACTOR_DOOR_WARP1 || a->params != (LINK_IS_CHILD ? WARP_DUNGEON_CHILD : WARP_DUNGEON_ADULT)))
+            a = a->next;
+        if (!a) Fail("Cleared room did not spawn its portal");
+        auto& pos = GET_PLAYER(play)->actor.world.pos;
+        if (PlayerCamera_ProfileRejection(play))
+            c.cameraTravel = std::max(c.cameraTravel, Math_Vec3f_DistXYZ(&c.eye, &GET_ACTIVE_CAM(play)->eye));
+        if (Math_Vec3f_DistXZ(&pos, &a->world.pos) < 60 && std::abs(pos.y - a->world.pos.y) < 20) {
+            if (!tick) Fail("Started inside portal");
+            c.entered = tick + 1;
+        }
+    }
+    if (!c.reward && granted && play->transitionTrigger == TRANS_TRIGGER_START &&
+        play->nextEntranceIndex == c.entrance) c.reward = tick + 1;
+}
+
 struct PairedBlockCheck {
     int flag = -1;
     Vec3f from{}, to{};
@@ -5848,6 +5911,7 @@ void ApplyInitialPlayer() {
     if (progression == "chest" || progression == "large-chest" || progression == "chest-wall") SpawnProgressionChest(gPlayState, progression == "large-chest");
 }
 void ApplySetup() {
+    SetupBossExit(gPlayState);
     timeBlock.enabled = fixture.value("check_time_block", false);
     pairedBlock.flag = fixture.value("paired_block_switch", -1);
     waterPanel.target = fixture.value("water_panel", 0);
@@ -7007,7 +7071,11 @@ extern "C" void NativeSimTest_SceneInit() {
     PlayerTemporal_SceneInit();
     if (!enabled) return;
     if (measuring) {
-        if (jabuEntry.enabled) {
+        if (bossExit.quest >= 0) {
+            if (!bossExit.reward || bossExit.arrived || gSaveContext.entranceIndex != bossExit.entrance)
+                Fail("Unexpected boss exit destination or missing reward");
+            bossExit.arrived = tick + 1;
+        } else if (jabuEntry.enabled) {
             if (!jabuEntry.offered || jabuEntry.arrival || gSaveContext.entranceIndex != ENTR_JABU_JABU_ENTRANCE)
                 Fail("unexpected transition during Jabu offering");
             jabuEntry.arrival = tick + 1;
@@ -7723,6 +7791,7 @@ extern "C" void NativeSimTest_EndFrame() {
     ObserveWaterPanel(gPlayState, false);
     ObserveTimeBlock(gPlayState, false);
     ObservePairedBlock(gPlayState, false);
+    ObserveBossExit(gPlayState, false);
     ObserveFairyRevival(gPlayState);
     ObserveGameOver(gPlayState);
     ObserveFlower(gPlayState);
@@ -7993,6 +8062,7 @@ extern "C" void NativeSimTest_EndFrame() {
         ObserveWaterPanel(gPlayState, true);
         ObserveTimeBlock(gPlayState, true);
         ObservePairedBlock(gPlayState, true);
+        ObserveBossExit(gPlayState, true);
         if (performanceOnly) {
             const double fps = frameTiming.intervals * 1000.0 / frameTiming.totalMs;
             const double steadyFps = steadyFrameTiming.intervals * 1000.0 / steadyFrameTiming.totalMs;
@@ -8142,7 +8212,8 @@ extern "C" void NativeSimTest_EndFrame() {
             if (expectsMovement && (!motionChecks || !movingChecks || !animationChecks ||
                                     (!marketWorldCamera && !cameraChanges && !wallSlash.worldCameraChanges &&
                                      dungeonProgression.exitCameraTravel <= 1 && waterPanel.worldCameraTravel <= 1 &&
-                                     timeBlock.cameraTravel <= 1 && pairedBlock.cameraTravel <= 1)))
+                                     timeBlock.cameraTravel <= 1 && pairedBlock.cameraTravel <= 1 &&
+                                     bossExit.cameraTravel <= 1)))
                 Fail("movement/control coverage missing: motion=" + std::to_string(motionChecks) +
                      " moving=" + std::to_string(movingChecks) + " animation=" + std::to_string(animationChecks) +
                      " camera=" + std::to_string(cameraChanges));

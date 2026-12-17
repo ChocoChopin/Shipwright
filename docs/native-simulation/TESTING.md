@@ -3977,3 +3977,20 @@ during movement was 58.65, 2.23 and 57.46 units respectively.
 First Fire entry (build/paired-block-1216) and Spirit (b) placements
 passed the swap but lacked unobstructed movement samples. Repositioned
 on open floor without changing the movement checks. No gameplay changes.
+
+### First blue portal rewards (2026-12-16)
+
+eb264bd6a plus this harness change, libultraship 8209f34b2, torch 2ab12fe96.
+Release soh SHA256 240D006B53ABF6BD28EA18890E3668951F403EB21E638BFE21E7A018FF411DC5.
+run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough
+--output build/portal-1216c with player-world {deku,dodongo,forest}-boss-exit-120.
+Stage room 1 clear before loading the boss and remove the relevant quest
+and first-use flags. Approach from outside the portal with a diagonal
+stick input. All three responded on q7 to q7 input. Require portal range,
+first-use flag, reward bit, transition to the expected entrance and one
+scene change with reward retained. Entry / award / arrival world ticks
+were 10 / 112 / 165 for both child exits (Emerald and Ruby) and
+9 / 192 / 215 for Forest Medallion. No post-cutscene movement claim.
+Earlier build/portal-1216 set the wrong room clear. Suffix b passed
+Emerald arrival but straight movement lacked camera rotation coverage.
+Both setup failures retained. No gameplay changes.

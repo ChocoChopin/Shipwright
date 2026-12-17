@@ -28,6 +28,23 @@ void NativeSimTest_BootSave(void) {
     const int continuing = NativeSimTest_OpenProgressSave();
     if (!continuing) {
         Sram_InitDebugSave();
+        if (NativeSimTest_ConfigInt("boss_exit", 0)) {
+            const int entrance = NativeSimTest_ConfigInt("entrance", -1);
+            if (entrance == ENTR_DEKU_TREE_BOSS_ENTRANCE) {
+                gSaveContext.sceneFlags[SCENE_DEKU_TREE_BOSS].clear |= 1u << 1;
+                Flags_UnsetEventChkInf(EVENTCHKINF_OBTAINED_KOKIRI_EMERALD_DEKU_TREE_DEAD);
+                Flags_UnsetEventChkInf(EVENTCHKINF_USED_DEKU_TREE_BLUE_WARP);
+                gSaveContext.inventory.questItems &= ~(1u << QUEST_KOKIRI_EMERALD);
+            } else if (entrance == ENTR_DODONGOS_CAVERN_BOSS_ENTRANCE) {
+                gSaveContext.sceneFlags[SCENE_DODONGOS_CAVERN_BOSS].clear |= 1u << 1;
+                Flags_UnsetEventChkInf(EVENTCHKINF_USED_DODONGOS_CAVERN_BLUE_WARP);
+                gSaveContext.inventory.questItems &= ~(1u << QUEST_GORON_RUBY);
+            } else if (entrance == ENTR_FOREST_TEMPLE_BOSS_ENTRANCE) {
+                gSaveContext.sceneFlags[SCENE_FOREST_TEMPLE_BOSS].clear |= 1u << 1;
+                Flags_UnsetEventChkInf(EVENTCHKINF_USED_FOREST_TEMPLE_BLUE_WARP);
+                gSaveContext.inventory.questItems &= ~(1u << QUEST_MEDALLION_FOREST);
+            }
+        }
         const int target = NativeSimTest_ConfigInt("water_panel", 0);
         if (target >= 1 && target <= 3) {
             // Stage the preceding level and Ruto's completed introduction.

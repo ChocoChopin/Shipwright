@@ -56,6 +56,14 @@ the Meadow. Player120 movement resumed. Still check normal file select,
 the gate on return and trade delivery after restart. The read-only checker
 lists all six warp songs and the current adult trade item.
 
+### First blue portal rewards in R01, R02 and R04
+
+Player120 walked into each spawned portal with the room clear and its
+reward absent. The Emerald carried into Kokiri Forest, the Ruby into
+Death Mountain Trail and the Forest Medallion into the Chamber of Sages.
+These checks stop during arrival. Boss defeats, completing the full
+epilogues and subsequent control recovery need separate evidence.
+
 ### R01
 
 - User confirmed shopping worked during progression. Do not repeat shop checks without a defect.
