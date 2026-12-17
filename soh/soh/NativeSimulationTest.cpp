@@ -4036,6 +4036,40 @@ void FinishRutoCarry(PlayState* play) {
     if (!pass) Fail("Ruto carry incomplete " + report.dump());
 }
 
+struct CourtyardCheck {
+    bool active = false;
+    uint64_t caught = 0, arrival = 0, ready = 0;
+    Vec3f start{};
+    Vec3f eye{};
+    float travel = 0;
+} courtyard;
+
+void CheckCourtyard(PlayState* play, bool finish) {
+    auto& c = courtyard;
+    if (!c.active) return;
+    auto& pos = GET_PLAYER(play)->actor.world.pos;
+    if (!c.caught && Flags_GetEventChkInf(EVENTCHKINF_CAUGHT_BY_CASTLE_GUARDS)) c.caught = tick + 1;
+    if (c.arrival && !c.ready && play->sceneNum == SCENE_HYRULE_CASTLE && !play->transitionMode &&
+        !Player_InCsMode(play) && play->activeCamera == CAM_ID_MAIN &&
+        !std::strcmp(NativeSimTest_PlayerActionName(GET_PLAYER(play)), "Player_Action_Idle")) {
+        c.ready = tick + 1;
+        c.start = pos;
+        c.eye = GET_ACTIVE_CAM(play)->eye;
+    }
+    if (c.ready && play->activeCamera == CAM_ID_MAIN)
+        c.travel = std::max(c.travel, Math_Vec3f_DistXYZ(&c.eye, &GET_ACTIVE_CAM(play)->eye));
+    if (!finish) return;
+    float distance = Math_Vec3f_DistXZ(&c.start, &pos);
+    json result = {{"caught", c.caught}, {"arrival", c.arrival}, {"ready", c.ready}, {"distance", distance},
+                   {"eye_travel", c.travel},
+                   {"scene", play->sceneNum}, {"camera", GET_ACTIVE_CAM(play)->camDataIdx},
+                   {"pos", {pos.x, pos.y, pos.z}}, {"vy", GET_PLAYER(play)->actor.velocity.y}};
+    std::ofstream(output / "courtyard.json") << result.dump();
+    if (!c.caught || c.arrival <= c.caught || c.ready <= c.arrival || c.ready > 240 || distance < 10 ||
+        c.travel <= 1 || Player_InCsMode(play) || PlayerTemporal_RateStatus().effective != fixture.value("player_hz", 20))
+        Fail("Courtyard capture or control recovery incomplete " + result.dump());
+}
+
 struct JabuEntryCheck {
     bool enabled = false;
     uint64_t pourQ = 0, drops = 0, offered = 0, arrival = 0, ready = 0, stepsAtReady = 0;
@@ -6000,6 +6034,21 @@ void ApplyInitialPlayer() {
         PlaceAtStaticLedge(gPlayState);
         return;
     }
+    if (fixture.value("check_courtyard", false)) {
+        if (!LINK_IS_CHILD || gPlayState->sceneNum != SCENE_CASTLE_COURTYARD_GUARDS_DAY ||
+            Flags_GetEventChkInf(EVENTCHKINF_CAUGHT_BY_CASTLE_GUARDS)) Fail("Expected fresh daytime courtyard");
+        for (Actor* a = gPlayState->actorCtx.actorLists[ACTORCAT_NPC].head; a; a = a->next) {
+            if (a->id != ACTOR_EN_HEISHI1 || (a->params & 0xff) != 0 || !a->update) continue;
+            auto& link = GET_PLAYER(gPlayState)->actor;
+            Vec3f spot = a->world.pos;
+            spot.x += 40 * Math_SinS(a->shape.rot.y);
+            spot.z += 40 * Math_CosS(a->shape.rot.y);
+            link.world.pos = link.prevPos = link.home.pos = spot;
+            courtyard.active = true;
+            return;
+        }
+        Fail("Missing first patrol");
+    }
     if (fixture.value("check_flower", false)) {
         PlaceAtFlower(gPlayState);
         return;
@@ -7326,6 +7375,10 @@ extern "C" void NativeSimTest_SceneInit() {
             if (!bossExit.reward || bossExit.arrived || gSaveContext.entranceIndex != bossExit.entrance)
                 Fail("Unexpected boss exit destination or missing reward");
             bossExit.arrived = tick + 1;
+        } else if (courtyard.active) {
+            if (!courtyard.caught || courtyard.arrival || gSaveContext.entranceIndex != ENTR_HYRULE_CASTLE_3)
+                Fail("Unexpected courtyard exit");
+            courtyard.arrival = tick + 1;
         } else if (jabuEntry.enabled) {
             if (!jabuEntry.offered || jabuEntry.arrival || gSaveContext.entranceIndex != ENTR_JABU_JABU_ENTRANCE)
                 Fail("unexpected transition during Jabu offering");
@@ -8055,6 +8108,7 @@ extern "C" void NativeSimTest_EndFrame() {
     ObserveAnjuBoundary(gPlayState);
     ObserveRutoCarry(gPlayState);
     ObserveJabuEntry(gPlayState);
+    CheckCourtyard(gPlayState, false);
     ObserveBottleFishBoundary(gPlayState);
     ObserveMilkBoundary();
     ObserveDungeonProgressionBoundary(gPlayState);
@@ -8321,6 +8375,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishAnjuTrade(gPlayState);
         FinishRutoCarry(gPlayState);
         FinishJabuEntry(gPlayState);
+        CheckCourtyard(gPlayState, true);
         FinishBottleFish(gPlayState);
         FinishMilk(gPlayState);
         FinishShopPurchase(gPlayState);
@@ -8492,7 +8547,7 @@ extern "C" void NativeSimTest_EndFrame() {
                                      !cameraChanges && !wallSlash.worldCameraChanges &&
                                      dungeonProgression.exitCameraTravel <= 1 && waterPanel.worldCameraTravel <= 1 &&
                                      timeBlock.cameraTravel <= 1 && pairedBlock.cameraTravel <= 1 &&
-                                     bossExit.cameraTravel <= 1 && castle.travel <= 1)))
+                                     bossExit.cameraTravel <= 1 && castle.travel <= 1 && courtyard.travel <= 1)))
                 Fail("movement/control coverage missing: motion=" + std::to_string(motionChecks) +
                      " moving=" + std::to_string(movingChecks) + " animation=" + std::to_string(animationChecks) +
                      " camera=" + std::to_string(cameraChanges));

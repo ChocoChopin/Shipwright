@@ -1096,3 +1096,10 @@ attack epoch. Pause, death, transitions and other interruptions still
 invalidate it, even when suspension already began. Original20 is unchanged.
 The contact bridge keys prior hits by swing and opportunity. Replaying
 contacts to manufacture extra feedback would risk extra damage.
+
+### Scene camera triggers
+
+Camera zone selection is gameplay state. EnHeishi1 uses camDataIdx to enable
+day patrol detection. Check a changed floor zone on the 50 ms world boundary
+even while normal Player control runs between boundaries. The dispatcher
+owns the actual change. Keep intermediate input and movement on Player time.

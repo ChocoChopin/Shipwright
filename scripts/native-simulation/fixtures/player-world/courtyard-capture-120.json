@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "id": "courtyard-capture-120",
+  "category": "player-world",
+  "description": "Day patrol catches child Link. Recover control and move outside the courtyard.",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "require_player_hz": false,
+  "ticks": 280,
+  "seed": 1314083889,
+  "entrance": 122,
+  "age": 1,
+  "setup_ticks": 101,
+  "initial_player_setup_frame": 100,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 300,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 306,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1441,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 0,
+      "stick_x": 45,
+      "stick_y": -80
+    },
+    {
+      "time_num": 1513,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [],
+  "check_courtyard": true
+}

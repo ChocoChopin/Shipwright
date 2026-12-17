@@ -444,7 +444,7 @@ ACTOR_EN_GO2,6,NPC,Gorons 2,soh/src/overlays/actors/ovl_En_Go2/z_en_go2.c,0x01AE
 ACTOR_EN_GS,6,PROP,Gossip Stone,soh/src/overlays/actors/ovl_En_Gs/z_en_gs.c,0x01B9 receive overlap params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
 ACTOR_EN_GUEST,6,NPC,Happy Mask Shop Customer,soh/src/overlays/actors/ovl_En_Guest/z_en_guest.c,0x01A4 overlap,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
 ACTOR_EN_G_SWITCH,6,PROP,Silver Rupee,soh/src/overlays/actors/ovl_En_G_Switch/z_en_g_switch.c,0x0117 receive params,-,-,P,-,-,P,market-gallery-scored-120,Split distinct reachable variants. Classify reachable interaction and verify handoff
-ACTOR_EN_HEISHI1,6,NPC,Castle Courtyard Guards,soh/src/overlays/actors/ovl_En_Heishi1/z_en_heishi1.c,0x008F params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
+ACTOR_EN_HEISHI1,6,NPC,Castle Courtyard Guards,soh/src/overlays/actors/ovl_En_Heishi1/z_en_heishi1.c,0x008F params,-,-,P,W,P,P,courtyard-capture-20 and -120 daytime patrol and ejection,Check undetected crossing during play
 ACTOR_EN_HEISHI2,6,NPC,Hyrulian Guards,soh/src/overlays/actors/ovl_En_Heishi2/z_en_heishi2.c,0x00B3 overlap params,-,-,-,P,P,P,kakariko-letter-20/120 type 5 guard accepts letter,Other guards and mask trade separate
 ACTOR_EN_HEISHI3,6,NPC,Hyrule Castle Guard,soh/src/overlays/actors/ovl_En_Heishi3/z_en_heishi3.c,0x0142 overlap params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
 ACTOR_EN_HEISHI4,6,NPC,Hyrule Guard,soh/src/overlays/actors/ovl_En_Heishi4/z_en_heishi4.c,0x0178 overlap,-,-,-,-,-,-,,Classify reachable interaction and verify handoff

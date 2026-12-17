@@ -4154,3 +4154,22 @@ speed 8. Original20 started at (-1422.68,1443.45,-664.81), rebounded
 (-1437.03,1437.58,-675.11), yaw stayed -23382, speed 7.975.
 The older end-frame speed includes different amounts of world processing.
 The different release positions remain a route sensitivity to watch.
+
+### R02 courtyard capture and ejection
+
+6cd9efe57 plus this change, libultraship 8209f34b2, torch 2ab12fe96.
+Release courtyard-travel-1217 SHA256
+E99C9561FDABCFD74E201C2E0BDBD972AB9D44AC6FB10AD892D8E18717021099.
+Run python -B scripts/native-simulation/run_corpus.py run --exe x64/Release/soh.exe
+--assets build/playthrough --fixture scripts/native-simulation/fixtures/player-world/courtyard-capture-{hz}.json
+--output build/courtyard-1217e{hz} for 120 and 20. Stage child Link near
+patrol 0 before Zelda flees. One A press. Both passed with ejection flag 51,
+exterior 79, idle 131. Stick q1441 responded q1441 at 120. Displacement
+86.57 vs 79.11 at 20. Camera eye travel 51.17 vs 43.48. No claim of
+identical positions or an undetected route.
+
+Retained build/courtyard-1217 variants. Base debug file omitted patrol.
+b missed detection at Player120 (zone -1), orig captured at 20 but walked
+into an obstruction and used a 120-only verifier. c120 and d120 after the
+fix returned to control but counted only camera rotation. Final check
+requires camera travel from recovered idle and uses the selected rate.

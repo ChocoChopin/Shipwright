@@ -7738,6 +7738,13 @@ int PlayerCamera_AdvanceControl(PlayState* play, unsigned quanta) {
         floorPoint.y += Player_GetHeight(camera->player);
         ground = BgCheck_EntityRaycastFloor5(play, &play->colCtx, &floorPoly, &bgId, &camera->player->actor, &floorPoint);
         if (!floorPoly || ground == BGCHECK_Y_MIN || bgId != BGCHECK_SCENE) return 0;
+        // The world dispatcher owns floor camera changes. Skipping it here can
+        // leave gameplay consumers (e.g. courtyard patrols) on the previous zone.
+        if (camera->setting == CAM_SET_NORMAL0 && PlayerTemporal_UnrestrictedPilot() &&
+            PlayerTemporal_WorldOpportunity(camera->player)) {
+            s32 zone = Camera_GetDataIdxForPoly(camera, &bgId, floorPoly);
+            if (zone != -1 && zone != camera->camDataIdx) return 0;
+        }
     }
     /* All rejection is before mutation. Re-entry/mode changes reset only the
      * fractional policy; live camera transitions retain their own reset sites. */

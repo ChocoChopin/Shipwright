@@ -1093,3 +1093,12 @@ Row 21. PlayerTemporal owns high-rate attack lifetime across a single
 freezeFlashTimer tick. NativeSimulationTest checks the active epoch before,
 during and immediately after the freeze in gohma-heavy-120. No input delay
 or additional collision pass. See TESTING for remaining feedback difference.
+
+### R02 daytime patrol and floor cameras
+
+PlayerCamera_AdvanceControl checks the authored static floor camera index
+at the normal camera's world opportunity in the unrestricted pilot. A new
+valid zone delegates to Camera_Update before high-rate camera mutation.
+The existing world dispatcher retains its own height and camera conditions,
+transition state and reset. No stored zone, extra floor ray, Player input
+delay or change to Original20. Check courtyard-capture-20 and -120.

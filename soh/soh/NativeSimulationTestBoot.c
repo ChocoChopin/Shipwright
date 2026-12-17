@@ -32,6 +32,12 @@ void NativeSimTest_BootSave(void) {
         Sram_InitNewSave();
     } else if (!continuing) {
         Sram_InitDebugSave();
+        if (NativeSimTest_ConfigInt("entrance", -1) == ENTR_CASTLE_COURTYARD_GUARDS_DAY_0 &&
+            NativeSimTest_ConfigInt("check_courtyard", 0)) {
+            // The debug slot starts after Zelda fled, which removes the patrols.
+            Flags_UnsetEventChkInf(EVENTCHKINF_ZELDA_FLED_HYRULE_CASTLE);
+            Flags_UnsetEventChkInf(EVENTCHKINF_CAUGHT_BY_CASTLE_GUARDS);
+        }
         if (NativeSimTest_ConfigInt("boss_exit", 0)) {
             const int entrance = NativeSimTest_ConfigInt("entrance", -1);
             if (entrance == ENTR_DEKU_TREE_BOSS_ENTRANCE) {
