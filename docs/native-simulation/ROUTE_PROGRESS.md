@@ -118,6 +118,11 @@ Record the forest exit and next natural reload when available. Proceed to R02.
 
 ### R03
 
+- ruto-switch-120 passed on a staged room 7 return visit. Link lifted
+  Ruto, put her on the blue plate, left it weighted and crossed into room
+  10. All three walks responded on the first input step. Still check
+  getting her there from the basement and throwing her onto the platform.
+
 - jabu-entry-20/120 passed. Staged a bottled fish at the fountain.
   C-left at q61 started pouring at q66 / q61. One fish dropped and
   the empty bottle remained equipped. Both entered the dungeon on

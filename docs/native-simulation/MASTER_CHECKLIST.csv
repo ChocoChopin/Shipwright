@@ -144,7 +144,7 @@ B08,3,Encounter,Twinrova,ACTOR_BOSS_TW,,-,-,-,-,-,-,,"Reflect opposing elements,
 B09,3,Encounter,Ganondorf,ACTOR_BOSS_GANON,,-,-,-,-,-,-,,"Volley, Light Arrow opening, stun and collapsing floor"
 B10,3,Encounter,Ganon,ACTOR_BOSS_GANON2,,-,-,-,-,-,-,,"Sword loss, tail access, recovery and final strike"
 ACTOR_BG_BDAN_OBJECTS,4,BG,Inside Jabu-Jabu's Belly Objects,soh/src/overlays/actors/ovl_Bg_Bdan_Objects/z_bg_bdan_objects.c,0x00C8 dynamic attack,-,-,-,-,-,-,,"Check approach, support, release and obstruction"
-ACTOR_BG_BDAN_SWITCH,4,SWITCH,Switches (Inside Lord Jabu-Jabu),soh/src/overlays/actors/ovl_Bg_Bdan_Switch/z_bg_bdan_switch.c,0x00E6 dynamic receive overlap params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
+ACTOR_BG_BDAN_SWITCH,4,SWITCH,Switches (Inside Lord Jabu-Jabu),soh/src/overlays/actors/ovl_Bg_Bdan_Switch/z_bg_bdan_switch.c,0x00E6 dynamic receive overlap params,-,-,P,W,-,P,ruto-switch-120 blue plate held by Ruto through west door approach,Timed water crossing and heavy switch remain separate
 ACTOR_BG_BOMBWALL,4,BG,2D Bombable Wall,soh/src/overlays/actors/ovl_Bg_Bombwall/z_bg_bombwall.c,0x00D0 dynamic receive params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
 ACTOR_BG_BOM_GUARD,4,PROP,Bombchu Bowling Alley Aiming Area,soh/src/overlays/actors/ovl_Bg_Bom_Guard/z_bg_bom_guard.c,0x01A5 dynamic,-,-,-,-,-,-,,"Check approach, support, release and obstruction"
 ACTOR_BG_BOWL_WALL,4,PROP,Bombchu Bowling Alley Wall,soh/src/overlays/actors/ovl_Bg_Bowl_Wall/z_bg_bowl_wall.c,0x01BD dynamic params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"

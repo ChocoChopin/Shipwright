@@ -4185,3 +4185,22 @@ python -B scripts/native-simulation/run_corpus.py run --exe x64/Release/soh.exe
 near the loose plant. No spawned explosives or switch writes. Lift 7,
 release 107, switch and 220-unit descent 417, main camera and idle 472.
 This does not measure ascent, damage avoidance or comparative timing.
+
+### R03 Ruto blue pressure plate
+
+90e0f71b0 plus harness, libultraship 8209f34b2, torch 2ab12fe96.
+Release ruto-plate-cross-1217 SHA256
+4417C46EECCFD13DB2087796C51B1CE83DC29878E781AAD65AB0A947877B80CD.
+python -B scripts/native-simulation/run_corpus.py run --exe x64/Release/soh.exe
+--assets build/playthrough --fixture scripts/native-simulation/fixtures/player-world/ruto-switch-120.json
+--output build/ruto-switch-1217g. Staged room 7 return flags and child position.
+No direct plate activation or forced door. Lift 194, release 347, Ruto
+grounded on switch 56 without Link at 383, room 10 with room 7 unloaded
+at 454. World camera moved 296 units on approach. Input and response
+matched at q1370, q2270 and q3001. Moved 69.77 units after crossing.
+
+Retained attempts in build/ruto-switch-1217. Base and c requested walking
+during dialogue and a scripted camera lock respectively. b released early,
+d/e overshot the facing target and dropped outside the plate. f crossed but
+the rotation-only coverage check missed world camera travel. g measured
+main camera travel during free movement and added the post-door walk.

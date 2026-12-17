@@ -37,6 +37,7 @@ size_t sForestPoint = 0;
 bool sCrawlPressed = false;
 bool sSwordChest = false;
 bool sRutoCross = false, sDoorPressed = false;
+bool sRutoSwitch = false;
 bool sFollowThrownBomb = false;
 float sWalkX = 0, sWalkZ = 0;
 bool sAdvanceMinuetLesson = false;
@@ -151,7 +152,9 @@ void SamplePad(PadMgr* padMgr, bool worldOpportunity) {
         const auto* p = GET_PLAYER(gPlayState);
         // Only the second walk in this replay starts with Ruto overhead.
         const bool carrying = sRutoCross && p->heldActor && p->heldActor->id == ACTOR_EN_RU1;
-        const Vec3f fixedTarget = carrying ? Vec3f{460, 0, -3223} : Vec3f{sWalkX, 0.0f, sWalkZ};
+        const bool toPlate = sRutoSwitch && p->heldActor && p->heldActor->id == ACTOR_EN_RU1;
+        const Vec3f fixedTarget = toPlate ? Vec3f{-731, 0, -4683} :
+                                  carrying ? Vec3f{460, 0, -3223} : Vec3f{sWalkX, 0.0f, sWalkZ};
         const bool inRoom = sWalkRoom < 0 || gPlayState->roomCtx.curRoom.num == sWalkRoom;
         const Vec3f* target = sWalkToward && inRoom ? &fixedTarget : nullptr;
         const bool forest = !sForestPath.empty() && gPlayState->sceneNum == SCENE_KOKIRI_FOREST;
@@ -187,16 +190,17 @@ void SamplePad(PadMgr* padMgr, bool worldOpportunity) {
             const auto raw = [](float v) -> int8_t {
                 return v == 0 ? 0 : static_cast<int8_t>(std::lround(v*60) + (v > 0 ? 7 : -7));
             };
-            const float stopDistanceSquared = sFollowThrownBomb ? 35.0f * 35.0f : 1.0f;
+            const float stopDistanceSquared = sFollowThrownBomb ? 35.0f * 35.0f : toPlate ? 23.0f * 23.0f : 1.0f;
             padMgr->pads[0].stick_x = dx*dx+dz*dz < stopDistanceSquared ? 0 : raw(-Math_SinS(angle));
             padMgr->pads[0].stick_y = dx*dx+dz*dz < stopDistanceSquared ? 0 : raw(Math_CosS(angle));
         }
-        if (carrying && !sDoorPressed && worldOpportunity && p->doorType == PLAYER_DOORTYPE_SLIDING &&
+        if ((carrying || (sRutoSwitch && !p->heldActor)) && !sDoorPressed && worldOpportunity &&
+            p->doorType == PLAYER_DOORTYPE_SLIDING &&
             p->doorActor && p->doorActor->id == ACTOR_DOOR_SHUTTER) {
             padMgr->pads[0].button |= BTN_A;
             sDoorPressed = true;
         }
-        if (sDoorPressed) padMgr->pads[0].stick_x = padMgr->pads[0].stick_y = 0;
+        if (sDoorPressed && (!sRutoSwitch || inRoom)) padMgr->pads[0].stick_x = padMgr->pads[0].stick_y = 0;
     }
     if (worldOpportunity) PadMgr_ProcessInputs(padMgr);
     else PadMgr_ProcessPlayerInputs(padMgr);
@@ -221,6 +225,7 @@ void NativeSimTest_ValidateInput() {
     sLessonButtons = 0;
     sLessonPlaybackTicks = 0;
     sRutoCross = fixture.value("ruto_cross", false);
+    sRutoSwitch = fixture.value("check_ruto_switch", false);
     sDoorPressed = false;
     sWalkToward = fixture.contains("walk_toward_xz");
     sForestPath.clear();

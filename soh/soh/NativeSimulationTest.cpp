@@ -3982,6 +3982,52 @@ void FinishMilk(PlayState* play) {
     if (!passed) Fail("milk consumption incomplete: " + report.dump());
 }
 
+struct RutoSwitchCheck {
+    bool active = false;
+    uint64_t lifted = 0, released = 0, weighted = 0, through = 0;
+    Vec3f pos{};
+    Vec3f eye{}, arrival{};
+    float travel = 0;
+} rutoSwitch;
+
+void CheckRutoSwitch(PlayState* play, bool finish) {
+    auto& c = rutoSwitch;
+    if (!c.active) return;
+    auto* p = GET_PLAYER(play);
+    for (Actor* a = play->actorCtx.actorLists[ACTORCAT_NPC].head; a; a = a->next) {
+        if (a->id != ACTOR_EN_RU1 || !a->update) continue;
+        c.pos = a->world.pos;
+        if (!c.lifted && p->heldActor == a && a->parent == &p->actor) c.lifted = tick + 1;
+        if (c.lifted && !c.released && !a->parent && !p->heldActor) c.released = tick + 1;
+        if (c.released && !c.weighted && !a->parent && (a->bgCheckFlags & BGCHECKFLAG_GROUND) &&
+            a->floorBgId != BGCHECK_SCENE && p->actor.floorBgId != a->floorBgId && Flags_GetSwitch(play, 0x38)) {
+            auto* floor = DynaPoly_GetActor(&play->colCtx, a->floorBgId);
+            if (floor && floor->actor.id == ACTOR_BG_BDAN_SWITCH && ((floor->actor.params >> 8) & 63) == 0x38)
+                c.weighted = tick + 1;
+        }
+    }
+    if (c.weighted == tick + 1) c.eye = play->mainCamera.eye;
+    if (c.weighted && play->activeCamera == CAM_ID_MAIN && !Player_InCsMode(play)) {
+        if (play->roomCtx.curRoom.num == 7 && PlayerCamera_ProfileRejection(play))
+            c.travel = std::max(c.travel, Math_Vec3f_DistXYZ(&c.eye, &GET_ACTIVE_CAM(play)->eye));
+    }
+    if (!c.through && play->roomCtx.curRoom.num == 10 && play->roomCtx.prevRoom.num == -1 &&
+        !play->roomCtx.status && !Player_InCsMode(play)) {
+        c.through = tick + 1;
+        c.arrival = p->actor.world.pos;
+    }
+    if (!finish) return;
+    const auto& pos = p->actor.world.pos;
+    json report = {{"lift", c.lifted}, {"release", c.released}, {"weighted", c.weighted}, {"through", c.through},
+                   {"eye_travel", c.travel}, {"walk", Math_Vec3f_DistXZ(&c.arrival, &p->actor.world.pos)},
+                   {"ruto", {c.pos.x,c.pos.y,c.pos.z}}, {"link", {pos.x,pos.y,pos.z}}, {"room", play->roomCtx.curRoom.num}};
+    std::ofstream(output / "ruto-switch.json") << report.dump();
+    if (!c.lifted || c.released <= c.lifted || c.weighted < c.released || c.through <= c.weighted ||
+        p->heldActor || play->roomCtx.curRoom.num != 10 || PlayerTemporal_RateStatus().effective != 120 ||
+        c.through > 500 || Math_Vec3f_DistXZ(&c.arrival, &p->actor.world.pos) < 10)
+        Fail("Ruto switch incomplete " + report.dump());
+}
+
 struct RutoCarryCheck {
     bool cross = false;
     uint64_t identity = 0, arrival = 0, lost = 0;
@@ -6027,6 +6073,17 @@ void ApplyInitialPlayer() {
         Inventory_ChangeEquipment(EQUIP_TYPE_TUNIC, EQUIP_VALUE_TUNIC_ZORA);
         Player_SetEquipmentData(gPlayState, p);
         Player_SetBootData(gPlayState, p);
+    }
+    if (fixture.value("check_ruto_switch", false)) {
+        // Return visit after leaving Ruto at the blue switch. The room
+        // initializes its own Ruto and pressure plate from these story flags.
+        Flags_SetInfTable(INFTABLE_RUTO_IN_JJ_MEET_RUTO);
+        Flags_SetInfTable(INFTABLE_RUTO_IN_JJ_TALK_FIRST_TIME);
+        Flags_SetInfTable(INFTABLE_143);
+        Flags_SetInfTable(INFTABLE_147);
+        Flags_SetInfTable(INFTABLE_140);
+        Flags_UnsetInfTable(INFTABLE_145);
+        rutoSwitch.active = true;
     }
     if (fixture.value("check_ruto_carry", false)) {
         if (gPlayState->sceneNum != SCENE_JABU_JABU || !LINK_IS_CHILD ||
@@ -8146,6 +8203,7 @@ extern "C" void NativeSimTest_EndFrame() {
     ObserveGateLetter(gPlayState);
     ObserveAnjuBoundary(gPlayState);
     ObserveRutoCarry(gPlayState);
+    CheckRutoSwitch(gPlayState, false);
     ObserveJabuEntry(gPlayState);
     CheckCourtyard(gPlayState, false);
     ObserveBottleFishBoundary(gPlayState);
@@ -8414,6 +8472,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishGateLetter(gPlayState);
         FinishAnjuTrade(gPlayState);
         FinishRutoCarry(gPlayState);
+        CheckRutoSwitch(gPlayState, true);
         FinishJabuEntry(gPlayState);
         CheckCourtyard(gPlayState, true);
         FinishBottleFish(gPlayState);
@@ -8588,7 +8647,8 @@ extern "C" void NativeSimTest_EndFrame() {
                                      !cameraChanges && !wallSlash.worldCameraChanges &&
                                      dungeonProgression.exitCameraTravel <= 1 && waterPanel.worldCameraTravel <= 1 &&
                                      timeBlock.cameraTravel <= 1 && pairedBlock.cameraTravel <= 1 &&
-                                     bossExit.cameraTravel <= 1 && castle.travel <= 1 && courtyard.travel <= 1)))
+                                     bossExit.cameraTravel <= 1 && castle.travel <= 1 && courtyard.travel <= 1 &&
+                                     rutoSwitch.travel <= 1)))
                 Fail("movement/control coverage missing: motion=" + std::to_string(motionChecks) +
                      " moving=" + std::to_string(movingChecks) + " animation=" + std::to_string(animationChecks) +
                      " camera=" + std::to_string(cameraChanges));
