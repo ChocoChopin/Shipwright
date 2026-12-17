@@ -4173,3 +4173,15 @@ b missed detection at Player120 (zone -1), orig captured at 20 but walked
 into an obstruction and used a 120-only verifier. c120 and d120 after the
 fix returned to control but counted only camera rotation. Final check
 requires camera travel from recovered idle and uses the selected rate.
+
+### R02 cavern staircase
+
+d5a2aa908 plus test harness. Release cavern-stairs-1217 with libultraship
+8209f34b2 and torch 2ab12fe96. SHA256
+3765405D12EC0039C8B10EC0C867E7639DC338C8A5E84D44C3671BEF50C53945.
+python -B scripts/native-simulation/run_corpus.py run --exe x64/Release/soh.exe
+--assets build/playthrough --fixture scripts/native-simulation/fixtures/player-world/cavern-stairs-120.json
+--output build/cavern-stairs-1217. One pass. Stage child and bracelet
+near the loose plant. No spawned explosives or switch writes. Lift 7,
+release 107, switch and 220-unit descent 417, main camera and idle 472.
+This does not measure ascent, damage avoidance or comparative timing.

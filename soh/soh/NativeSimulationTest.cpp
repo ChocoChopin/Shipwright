@@ -4778,6 +4778,38 @@ struct BombReleaseCheck {
     float launchSpeed = 0.0f, blastDistance = 0.0f;
 } bombRelease;
 
+struct StairRoute {
+    Actor* stairs = nullptr;
+    uint64_t lift = 0, drop = 0, lowered = 0, ready = 0;
+    Vec3f released{};
+} stairRoute;
+
+void CheckStairRoute(PlayState* play, bool finish) {
+    auto& s = stairRoute;
+    if (!s.stairs) return;
+    auto* p = GET_PLAYER(play);
+    for (Actor* a = play->actorCtx.actorLists[ACTORCAT_EXPLOSIVE].head; a; a = a->next) {
+        if (a->id != ACTOR_EN_BOMBF || a->params != BOMBFLOWER_BODY || !a->update) continue;
+        if (!s.lift && a->parent == &p->actor && p->heldActor == a) s.lift = tick + 1;
+        if (s.lift && !s.drop && !p->heldActor && !a->parent) {
+            s.drop = tick + 1;
+            s.released = a->world.pos;
+        }
+    }
+    const float descent = s.stairs->home.pos.y - s.stairs->world.pos.y;
+    if (!s.lowered && descent == 220 && Flags_GetSwitch(play, s.stairs->params)) s.lowered = tick + 1;
+    if (s.lowered && !s.ready && !Player_InCsMode(play) && play->activeCamera == CAM_ID_MAIN &&
+        !std::strcmp(NativeSimTest_PlayerActionName(p), "Player_Action_Idle")) s.ready = tick + 1;
+    if (!finish) return;
+    const auto& pos = p->actor.world.pos;
+    json report = {{"lift", s.lift}, {"drop", s.drop}, {"lowered", s.lowered}, {"ready", s.ready},
+                   {"release", {s.released.x, s.released.y, s.released.z}}, {"descent", descent},
+                   {"end", {pos.x, pos.y, pos.z}}};
+    std::ofstream(output / "stairs.json") << report.dump();
+    if (!s.lift || s.drop <= s.lift || s.lowered <= s.drop || !s.ready || descent != 220 ||
+        PlayerTemporal_RateStatus().effective != 120) Fail("Stair puzzle incomplete " + report.dump());
+}
+
 struct FlowerRoute {
     Actor* plant = nullptr;
     uint64_t offer = 0, lift = 0, release = 0, held = 0, freeTicks = 0;
@@ -6030,6 +6062,7 @@ void ApplyInitialPlayer() {
             Room_FinishRoomChange(play, &play->roomCtx);
         }
     }
+    if (fixture.value("check_stair_chain", false)) Inventory_ChangeUpgrade(UPG_STRENGTH, 1);
     if (fixture.value("check_ledge_traversal", false)) {
         PlaceAtStaticLedge(gPlayState);
         return;
@@ -6204,6 +6237,12 @@ void ApplySetup() {
     SetupFairyRevival(gPlayState);
     SetupGameOver(gPlayState);
     SetupBombRelease();
+    if (fixture.value("check_stair_chain", false)) {
+        for (Actor* a = gPlayState->actorCtx.actorLists[ACTORCAT_BG].head; a; a = a->next)
+            if (a->id == ACTOR_BG_DDAN_KD && a->update) stairRoute.stairs = a;
+        if (!stairRoute.stairs || Flags_GetSwitch(gPlayState, stairRoute.stairs->params))
+            Fail("Expected raised Dodongo stairs");
+    }
     SetupBombchu(gPlayState);
     SetupRedeadGrab(gPlayState);
     SetupLikeLikeGrab(gPlayState);
@@ -8125,6 +8164,7 @@ extern "C" void NativeSimTest_EndFrame() {
     ObserveFairyRevival(gPlayState);
     ObserveGameOver(gPlayState);
     ObserveFlower(gPlayState);
+    CheckStairRoute(gPlayState, false);
     ObserveBombRelease(gPlayState);
     ObserveBombchu(gPlayState);
     ObserveRedeadGrab(gPlayState);
@@ -8384,6 +8424,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishFairyRevival();
         FinishGameOver();
         FinishFlower();
+        CheckStairRoute(gPlayState, true);
         FinishBombRelease();
         FinishBombchu();
         FinishRedeadGrab();

@@ -93,6 +93,13 @@ Record the forest exit and next natural reload when available. Proceed to R02.
 
 ### R02
 
+- Daytime courtyard detection and recovery passed in courtyard-capture-20
+  and -120 after fixing floor camera selection. Link starts beside a patrol.
+  Passing undetected and reaching Zelda remain normal route checks.
+- cavern-stairs-120 passed with child Link and a staged bracelet in room 2.
+  Carried the loose Bomb Flower to the gap, triggered full stair descent
+  and recovered control. Check ascent and the skull bridge during play.
+
 - kakariko-letter-20 and -120 passed from a closed gate with the letter staged.
   Both opened the shutter at tick 513 and set the flag at 1460. The first
   free state came at 1463 / 1461. Check passage and reload on the route.
@@ -105,7 +112,7 @@ Record the forest exit and next natural reload when available. Proceed to R02.
   that difference. Both launched at speed 8 from different positions.
   Only Original20 rebounded on the first free update. Check entry and reload on route. No normal-save R02 progress inferred.
 - Prioritize castle stealth and the letter exchange at the Kakariko guard,
-  then the song and bracelet handoff, cavern entrance, stairs, bomb puzzles,
+  then the song and bracelet handoff, cavern entrance, stair ascent, bomb puzzles,
   dungeon completion and return. Do not treat isolated Bomb Bag or switch
   replays as a completed route.
 
