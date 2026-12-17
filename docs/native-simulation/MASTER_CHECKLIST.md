@@ -5,7 +5,21 @@ Use this file for progress reports. The [48-area review](COMPATIBILITY_REVIEW.md
 [replay index](CHECKLIST_EVIDENCE.md), [terrain notes](SURFACE_CHECKLIST.md)
 and [test log](TESTING.md) retain the detailed evidence.
 
+## Active queue
+
+- **Player cleared the Deku Tree.** Continue toward the castle. Skip shopping,
+  Mido, individual dialogue pages and the cleared dungeon unless a new defect
+  or relevant code change warrants investigation.
+- Fix reported blockers first. Then check required mechanics that can strand
+  Link, lose input, bypass collision or prevent damage. Prioritize castle stealth
+  and capture recovery, cavern puzzles and Ruto's switch and platform handoffs.
+- Use one representative per shared mechanic unless a different code path
+  or defect needs coverage. Defer optional diversions and enemy retiming.
+
 ## Current coverage
+
+Counts index evidence. Empty actor rows do not create test assignments.
+Use the ten route rows for playthrough progress.
 
 <!-- counts -->
 |Workstream|Rows|Started|Test evidence|Verified|

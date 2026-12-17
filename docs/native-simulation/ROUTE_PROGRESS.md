@@ -56,7 +56,7 @@ Child reload returned to the house. The greeting did not repeat. Link
 descended the ladder, crossed the training fences, crawled through the tunnel,
 followed the boulder loop and obtained the Kokiri Sword. Continue from
 build/forest-sword-1217c/forest-sword-chest-120/run-001. The sword and chest
-flag survived reload. Next check equipping and Mido access. Keep this
+flag survived reload. The player progressed further. Keep this
 automated route separate from the player's report through the Deku Tree.
 
 ## Isolated evidence
@@ -86,17 +86,10 @@ epilogues and subsequent control recovery need separate evidence.
 
 ### R01
 
-- User confirmed shopping worked during progression. Do not repeat shop checks without a defect.
-- Kokiri tunnel traversal and reverse exit have prior checks. Neither proves
-  sword acquisition. Mido's body collision check does not prove passage.
-- The gate in ovl_En_Md/z_en_md.c reads **equipped** sword and shield.
-  If passage fails on reload, check EVENTCHKINF_SHOWED_MIDO_SWORD_SHIELD.
-- Inside the tree, connect the climb, slingshot, web drop, torch puzzle,
-  moving platform, ordered Scrub encounter and boss door. Existing isolated
-  checks cover parts of this sequence (S19, S25, S27, S29 and C24).
-- The child eye replay starts with Gohma vulnerable. Check natural stun,
-  defeat and warp only if a problem recurs. Confirm the bridge exit next.
-  The adult combat probes do not count toward R01.
+The player cleared this dungeon and confirmed purchases. The opening fixtures
+remain regression tools. The parked Mido replay timed out and establishes no
+gameplay defect. Do not replay the opening to catch up with the player.
+Record the forest exit and next natural reload when available. Proceed to R02.
 
 ### R02
 
