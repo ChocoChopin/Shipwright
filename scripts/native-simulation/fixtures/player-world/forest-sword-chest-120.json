@@ -1,0 +1,245 @@
+{
+  "schema": 1,
+  "id": "forest-sword-chest-120",
+  "category": "player-world",
+  "description": "Continue the greeting slot through the training ground and obtain the Kokiri Sword",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "require_player_hz": false,
+  "ticks": 1570,
+  "seed": 1314083889,
+  "entrance": 187,
+  "age": 1,
+  "setup_ticks": 120,
+  "presentation_fps": 120,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 7,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 379,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 685,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": -80
+    },
+    {
+      "time_num": 1374,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 4824,
+      "time_den": 120,
+      "sequence": 5,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 5154,
+      "time_den": 120,
+      "sequence": 6,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 6924,
+      "time_den": 120,
+      "sequence": 7,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 7902,
+      "time_den": 120,
+      "sequence": 8,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 7920,
+      "time_den": 120,
+      "sequence": 9,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 8262,
+      "time_den": 120,
+      "sequence": 10,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 8280,
+      "time_den": 120,
+      "sequence": 11,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 8622,
+      "time_den": 120,
+      "sequence": 12,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 8640,
+      "time_den": 120,
+      "sequence": 13,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 8982,
+      "time_den": 120,
+      "sequence": 14,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 9000,
+      "time_den": 120,
+      "sequence": 15,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.scene_epoch",
+      "amount": 1
+    },
+    {
+      "kind": "counter_advance",
+      "field": "global.health",
+      "amount": 0
+    }
+  ],
+  "setup_draw_sword": false,
+  "continue_from": "forest-greeting-120",
+  "walk_toward_xz": [
+    0,
+    -205
+  ],
+  "forest_path": [
+    [
+      -35,
+      810
+    ],
+    [
+      -80,
+      410
+    ],
+    [
+      -240,
+      -180
+    ],
+    [
+      -628,
+      -190
+    ],
+    [
+      -675,
+      242
+    ],
+    [
+      -756,
+      405
+    ],
+    [
+      -769,
+      495
+    ],
+    [
+      -555,
+      562
+    ],
+    [
+      -552,
+      684
+    ],
+    [
+      -755,
+      690
+    ],
+    [
+      -762,
+      840
+    ],
+    [
+      -785,
+      996
+    ],
+    [
+      -785,
+      1450
+    ],
+    [
+      -785,
+      1530
+    ],
+    [
+      -575,
+      1535
+    ],
+    [
+      -575,
+      1869
+    ],
+    [
+      -232,
+      1869
+    ],
+    [
+      -232,
+      2080
+    ],
+    [
+      -232,
+      2245
+    ]
+  ],
+  "check_kokiri_sword": true,
+  "check_progress_save": true
+}

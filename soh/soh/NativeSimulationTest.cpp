@@ -5239,6 +5239,8 @@ void FinishHardLanding() {
 
 struct ForestGreeting {
     bool enabled = false;
+    bool returning = false;
+    uint64_t crawl = 0, camera = 0, treasure = 0, sword = 0;
     uint64_t arrival = 0, cue = 0, greeted = 0, control = 0;
     Vec3f origin{};
     float travel = 0;
@@ -5247,6 +5249,33 @@ struct ForestGreeting {
 void ObserveForestGreeting(PlayState* play, bool finish) {
     auto& g = greeting;
     if (!g.enabled) return;
+    if (g.returning) {
+        if (!g.arrival && !finish) return;
+        auto* p = GET_PLAYER(play);
+        const auto& pos = p->actor.world.pos;
+        if (play->sceneNum != SCENE_KOKIRI_FOREST || !Flags_GetInfTable(INFTABLE_GREETED_BY_SARIA) ||
+            play->csCtx.state != CS_STATE_IDLE)
+            Fail("Forest restart lost greeting or triggered another cutscene");
+        if (!finish) {
+            if (p->stateFlags2 & PLAYER_STATE2_CRAWLING) ++g.crawl;
+            if (GET_ACTIVE_CAM(play)->setting == CAM_SET_CRAWLSPACE) ++g.camera;
+            if (!g.treasure && Flags_GetTreasure(play, 0)) g.treasure = tick + 1;
+            if (!g.sword && (gSaveContext.inventory.equipment &
+                             OWNED_EQUIP_FLAG(EQUIP_TYPE_SWORD, EQUIP_INV_SWORD_KOKIRI))) g.sword = tick + 1;
+        } else {
+            const bool acquired = g.treasure > g.arrival && g.sword >= g.treasure &&
+                Message_GetState(&play->msgCtx) == TEXT_STATE_NONE && !Player_InCsMode(play);
+            const bool passed = g.arrival && g.crawl && g.camera && !(p->stateFlags2 & PLAYER_STATE2_CRAWLING) &&
+                pos.z >= 1400 && PlayerTemporal_RateStatus().effective == 120 &&
+                (!fixture.value("check_kokiri_sword", false) || acquired);
+            json result = {{"arrival", g.arrival}, {"crawl", g.crawl}, {"camera", g.camera},
+                           {"treasure", g.treasure}, {"sword", g.sword},
+                           {"pos", {pos.x, pos.y, pos.z}}, {"passed", passed}};
+            std::ofstream(output / "forest-path.json") << result.dump();
+            if (!passed) Fail("Forest path incomplete " + result.dump());
+        }
+        return;
+    }
     if (finish) {
         const bool passed = g.arrival && g.cue >= g.arrival && g.greeted > g.cue && g.control >= g.greeted &&
             g.travel > 10 && Flags_GetInfTable(INFTABLE_GREETED_BY_SARIA) && play->sceneNum == SCENE_KOKIRI_FOREST;
@@ -5825,6 +5854,8 @@ void VerifyProgressSave() {
     manager->LoadFile(0);
     if (greeting.enabled && gSaveContext.savedSceneNum != SCENE_KOKIRI_FOREST)
         Fail("Forest save lost the destination scene");
+    if (fixture.value("check_kokiri_sword", false) && !(gSaveContext.sceneFlags[SCENE_KOKIRI_FOREST].chest & 1))
+        Fail("Forest save lost the Kokiri Sword chest");
     if (castle.enabled && gSaveContext.savedSceneNum != SCENE_INSIDE_GANONS_CASTLE)
         Fail("Castle save lost the dungeon restart scene");
     const auto after = progress();
@@ -6072,7 +6103,15 @@ void ApplyInitialPlayer() {
 }
 void ApplySetup() {
     greeting.enabled = fixture.value("continue_from", "") == "new-game-opening-120";
-    if (greeting.enabled && (gPlayState->sceneNum != SCENE_LINKS_HOUSE || !LINK_IS_CHILD ||
+    greeting.returning = fixture.value("continue_from", "") == "forest-greeting-120";
+    if (greeting.returning) {
+        if (gPlayState->sceneNum != SCENE_LINKS_HOUSE || !LINK_IS_CHILD ||
+            !Flags_GetInfTable(INFTABLE_GREETED_BY_SARIA) || gSaveContext.inventory.questItems ||
+            (gSaveContext.inventory.equipment & OWNED_EQUIP_FLAG(EQUIP_TYPE_SWORD, EQUIP_INV_SWORD_KOKIRI)))
+            Fail("Expected greeted child before Kokiri Sword acquisition");
+        greeting.enabled = true;
+    }
+    if (greeting.enabled && !greeting.returning && (gPlayState->sceneNum != SCENE_LINKS_HOUSE || !LINK_IS_CHILD ||
                              Flags_GetInfTable(INFTABLE_GREETED_BY_SARIA) || gSaveContext.inventory.questItems))
         Fail("Expected the child opening save before Saria's greeting");
     castle.enabled = fixture.value("castle_approach", false);

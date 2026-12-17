@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "id": "forest-sword-tunnel-120",
+  "category": "player-world",
+  "description": "Return from the greeting save, climb the ramp, navigate the training fences and crawl through to the sword side",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "require_player_hz": false,
+  "ticks": 825,
+  "seed": 1314083889,
+  "entrance": 187,
+  "age": 1,
+  "setup_ticks": 120,
+  "presentation_fps": 120,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 7,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 379,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 685,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": -80
+    },
+    {
+      "time_num": 1374,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 80
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.scene_epoch",
+      "amount": 1
+    },
+    {
+      "kind": "counter_advance",
+      "field": "global.health",
+      "amount": 0
+    }
+  ],
+  "setup_draw_sword": false,
+  "continue_from": "forest-greeting-120",
+  "walk_toward_xz": [
+    0,
+    -205
+  ],
+  "forest_path": [
+    [
+      -35,
+      810
+    ],
+    [
+      -80,
+      410
+    ],
+    [
+      -240,
+      -180
+    ],
+    [
+      -628,
+      -190
+    ],
+    [
+      -675,
+      242
+    ],
+    [
+      -756,
+      405
+    ],
+    [
+      -769,
+      495
+    ],
+    [
+      -555,
+      562
+    ],
+    [
+      -552,
+      684
+    ],
+    [
+      -755,
+      690
+    ],
+    [
+      -762,
+      840
+    ],
+    [
+      -785,
+      996
+    ],
+    [
+      -785,
+      1450
+    ]
+  ]
+}

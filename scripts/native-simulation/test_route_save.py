@@ -8,13 +8,20 @@ from route_save import report
 class RouteSave(unittest.TestCase):
     def setUp(self):
         self.data = {"eventChkInf": [0] * 14, "infTable": [0] * 30, "savedSceneNum": 85,
-                     "inventory": {"questItems": 0, "items": [255] * 24}}
+                     "inventory": {"questItems": 0, "equipment": 0x1100, "items": [255] * 24}}
         self.save = {"version": 1, "fileType": 0, "sections": {"base": {"version": 4, "data": self.data}}}
 
     def read(self):
         slot = Mock(spec_set=["read_bytes"])
         slot.read_bytes.return_value = json.dumps(self.save).encode()
         return report(slot)["observed"]
+
+    def test_forest_equipment_ownership(self):
+        self.data["infTable"][0] = 1
+        self.data["inventory"]["equipment"] |= 1
+        self.assertEqual(self.read()["R01"], ["Saria greeting", "Kokiri Sword owned"])
+        self.data["inventory"]["equipment"] |= 0x10
+        self.assertEqual(self.read()["R01"][-1], "Deku Shield owned")
 
     def test_empty_slot(self):
         rows = self.read()

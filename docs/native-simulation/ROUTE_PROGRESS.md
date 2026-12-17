@@ -52,8 +52,11 @@ The slot is disposable and local. Regenerate with TESTING.md if needed.
 forest-greeting-120 loaded a private copy, exited the house, completed
 Saria's greeting and walked outside. The resulting slot retained the greeting
 after reload. Continue from build/forest-greeting-1217c/forest-greeting-120/run-001.
-Child reload returns to the house. Next verify no repeated greeting on exit
-and connect the route toward the Kokiri Sword. Keep this
+Child reload returned to the house. The greeting did not repeat. Link
+descended the ladder, crossed the training fences, crawled through the tunnel,
+followed the boulder loop and obtained the Kokiri Sword. Continue from
+build/forest-sword-1217c/forest-sword-chest-120/run-001. The sword and chest
+flag survived reload. Next check equipping and Mido access. Keep this
 automated route separate from the player's report through the Deku Tree.
 
 ## Isolated evidence

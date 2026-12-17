@@ -32,6 +32,10 @@ std::array<OSContPad, 4> sPads;
 size_t sNextEvent = 0;
 bool sWalkToward = false;
 int sWalkRoom = -1;
+std::vector<Vec3f> sForestPath;
+size_t sForestPoint = 0;
+bool sCrawlPressed = false;
+bool sSwordChest = false;
 bool sRutoCross = false, sDoorPressed = false;
 bool sFollowThrownBomb = false;
 float sWalkX = 0, sWalkZ = 0;
@@ -150,6 +154,25 @@ void SamplePad(PadMgr* padMgr, bool worldOpportunity) {
         const Vec3f fixedTarget = carrying ? Vec3f{460, 0, -3223} : Vec3f{sWalkX, 0.0f, sWalkZ};
         const bool inRoom = sWalkRoom < 0 || gPlayState->roomCtx.curRoom.num == sWalkRoom;
         const Vec3f* target = sWalkToward && inRoom ? &fixedTarget : nullptr;
+        const bool forest = !sForestPath.empty() && gPlayState->sceneNum == SCENE_KOKIRI_FOREST;
+        if (forest) {
+            const auto& pos = p->actor.world.pos;
+            const auto& point = sForestPath[sForestPoint];
+            if (sForestPoint + 1 < sForestPath.size() &&
+                std::hypot(point.x - pos.x, point.z - pos.z) < 22.0f)
+                ++sForestPoint;
+            target = &sForestPath[sForestPoint];
+            if (sSwordChest && worldOpportunity && p->getItemId == -GI_SWORD_KOKIRI &&
+                p->interactRangeActor && p->interactRangeActor->id == ACTOR_EN_BOX) {
+                padMgr->pads[0].button |= BTN_A;
+                sSwordChest = false;
+            }
+            if (worldOpportunity && !sCrawlPressed && pos.z > 1035 && pos.z < 1060 &&
+                std::abs(pos.x + 785) < 12 && (p->actor.bgCheckFlags & BGCHECKFLAG_WALL)) {
+                padMgr->pads[0].button |= BTN_A;
+                sCrawlPressed = true;
+            }
+        }
         if (sFollowThrownBomb) {
             for (auto* actor = gPlayState->actorCtx.actorLists[ACTORCAT_EXPLOSIVE].head; actor; actor = actor->next) {
                 if (actor->id == ACTOR_EN_BOM && actor->update && actor->params == BOMB_BODY && !actor->parent) {
@@ -200,6 +223,20 @@ void NativeSimTest_ValidateInput() {
     sRutoCross = fixture.value("ruto_cross", false);
     sDoorPressed = false;
     sWalkToward = fixture.contains("walk_toward_xz");
+    sForestPath.clear();
+    sForestPoint = 0;
+    sCrawlPressed = false;
+    sSwordChest = fixture.value("check_kokiri_sword", false);
+    if (fixture.contains("forest_path")) {
+        const auto& path = fixture.at("forest_path");
+        if (!sWalkToward || !path.is_array() || path.empty() || path.size() > 64)
+            throw std::runtime_error("forest_path requires a house exit and 1-64 forest targets");
+        for (const auto& point : path) {
+            if (!point.is_array() || point.size() != 2 || !point[0].is_number() || !point[1].is_number())
+                throw std::runtime_error("expected an XZ forest target");
+            sForestPath.push_back({point[0].get<float>(), 0, point[1].get<float>()});
+        }
+    }
     sWalkRoom = fixture.value("walk_toward_room", -1);
     if (fixture.contains("walk_toward_room") && (!sWalkToward || sWalkRoom < 0 || sWalkRoom > 127))
         throw std::runtime_error("walk_toward_room requires a target and a valid room index");

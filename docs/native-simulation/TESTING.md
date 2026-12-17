@@ -4116,3 +4116,26 @@ and reload retained the info table and forest scene. Source slot SHA256
 ae5320d12ff2e7dde3fd389b52e5ca2ef63cfba9a28017520e48e716cbe04364 unchanged.
 Retained base and b assertions from late exit and early dialogue input.
 Only the single-link copy in the new run's Save directory was resaved.
+
+### R01 connected Kokiri Sword route (December 17)
+
+3bdc66c06 plus harness changes, libultraship 8209f34b2 and torch 2ab12fe96.
+Release forest-path-1217 then forest-sword-1217 SHA256
+B8E4A3B05465761DBAFF30D56E52B5643660AE4F908D1C6CA637F1C1D5505BC6.
+Use fresh outputs and workspace TEMP/TMP. Run only the chest case for full
+coverage. The shorter tunnel case isolates navigation.
+
+    python -B scripts/native-simulation/run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough --fixture scripts/native-simulation/fixtures/player-world/forest-sword-tunnel-120.json --progress-run build/forest-greeting-1217c/forest-greeting-120/run-001 --output build/forest-path-1217b
+    python -B scripts/native-simulation/run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough --fixture scripts/native-simulation/fixtures/player-world/forest-sword-chest-120.json --progress-run build/forest-greeting-1217c/forest-greeting-120/run-001 --timeout 200 --output build/forest-sword-1217c
+    python -B -m unittest discover -s scripts/native-simulation -p test_route_save.py
+
+Both continued the verified greeting save. Stick steering follows XZ points
+and literal ladder/crawl inputs. A is pressed at the tunnel and sword offer.
+No placement or item grants. Base path attempt held up on the ladder.
+Tunnel b passed with down input and transition observations (now omitted).
+Sword base and b reached the chest with quarter-heart loss and unfinished
+item text. Retained failures. Sword c followed the boulder loop and cleared
+the text with no net health loss. Arrival 65, crawl 193 world ticks, camera
+125, treasure 1006, sword 1159, 9312 Player steps. Movement at q7 and q685
+on input. Play_PerformSave and reload retained equipment and chest bit 0.
+Five report tests passed. The saved slot reports greeting and sword ownership.

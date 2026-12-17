@@ -7,7 +7,8 @@ from pathlib import Path
 # z64item.h quest bits / item IDs and z64save.h packed event and infTable flags.
 # An absent item may have been traded or upgraded. Never infer a route clear.
 ROUTES = {
-    "R01": {"quest": {18: "Emerald"}, "item": {6: "Slingshot", 7: "Fairy Ocarina"}},
+    "R01": {"info": {0: "Saria greeting"}, "owned": {0: "Kokiri Sword owned", 4: "Deku Shield owned"},
+            "quest": {18: "Emerald"}, "item": {6: "Slingshot", 7: "Fairy Ocarina"}},
     "R02": {"event": {0x40: "Zelda's Letter", 0x23: "cavern opened"}, "info": {0x76: "guard accepted letter"},
             "quest": {14: "Saria's Song", 19: "Ruby"}, "item": {2: "Bombs"}},
     "R03": {"info": {0x141: "met Ruto", 0x142: "basement conversation", 0x143: "Ruto seated"},
@@ -44,11 +45,13 @@ def report(path):
     data = base["data"]
     inv = data["inventory"]
     items = words(inv["items"], 24, 255)
+    owned = words([inv["equipment"]], 1, 65535)[0]
     quest = words([inv["questItems"]], 1, 0xFFFFFFFF)[0]
     events = words(data["eventChkInf"], 14, 65535)
     info = words(data["infTable"], 30, 65535)
     checks = {
         "item": lambda n: n in items,
+        "owned": lambda n: owned & (1 << n),
         "quest": lambda n: quest & (1 << n),
         "event": lambda n: events[n >> 4] & (1 << (n & 15)),
         "info": lambda n: info[n >> 4] & (1 << (n & 15)),
