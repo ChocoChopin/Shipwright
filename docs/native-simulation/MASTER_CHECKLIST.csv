@@ -492,7 +492,7 @@ ACTOR_EN_PO_RELAY,6,NPC,Dampe's Ghost,soh/src/overlays/actors/ovl_En_Po_Relay/z_
 ACTOR_EN_RL,6,NPC,Rauru,soh/src/overlays/actors/ovl_En_Rl/z_en_rl.c,0x00A6 params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
 ACTOR_EN_RU1,6,NPC,Ruto (Child),soh/src/overlays/actors/ovl_En_Ru1/z_en_ru1.c;soh/src/overlays/actors/ovl_En_Ru1/z_en_ru1_cutscene_data.c,0x00A1 attack overlap params,-,-,P,P,P,P,ruto-carry-20/120 room 14 and jabu-boss-exit-120 dialogue,Check water and throw to platform
 ACTOR_EN_RU2,6,NPC,Ruto (Adult),soh/src/overlays/actors/ovl_En_Ru2/z_en_ru2.c;soh/src/overlays/actors/ovl_En_Ru2/z_en_ru2_cutscene_data.c,0x00D2 receive params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
-ACTOR_EN_SA,6,NPC,Saria,soh/src/overlays/actors/ovl_En_Sa/z_en_sa.c,0x0146 overlap,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
+ACTOR_EN_SA,6,NPC,Saria,soh/src/overlays/actors/ovl_En_Sa/z_en_sa.c,0x0146 overlap,-,-,-,P,P,P,forest-greeting-120,Check bridge farewell and song lesson
 ACTOR_EN_SCENE_CHANGE,6,PROP,ovl_En_Scene_Change (broken),soh/src/overlays/actors/ovl_En_Scene_Change/z_en_scene_change.c,0x0024,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
 ACTOR_EN_SDA,6,BOSS,Dynamic Shadow,soh/src/overlays/actors/ovl_En_Sda/z_en_sda.c,0x013A params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
 ACTOR_EN_SI,6,ITEMACTION,Gold Skulltula Token,soh/src/overlays/actors/ovl_En_Si/z_en_si.c,0x019C receive overlap params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
@@ -578,7 +578,7 @@ C09,7,Review,Pacing/resource/renderer lifetime,COMPATIBILITY_REVIEW.md,,-,-,-,-,
 C10,7,Review,Cosmetic dynamics/effects/audio,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 10 bunny-timing-120,Listen for duplicate sounds during repeated actions
 C48,7,Review,Busy scenes and presentation continuity,COMPATIBILITY_REVIEW.md,,P,-,-,-,-,P,CHECKLIST_EVIDENCE.md 48 stalfos-strafe-120,Watch motion through death and replacement
 X11,7,Shared,Visible feedback,COMPATIBILITY_REVIEW.md,,-,-,-,-,-,P,C03-C09,"Inspect rendered response, pacing and attached models in motion"
-R01,8,Route,Forest and Deku Tree,ROUTE_PROGRESS.md,,-,-,-,-,-,P,new-game-opening-120 through house save plus user through Deku Tree including shopping,Confirm bridge exit and persistence at next natural reload
+R01,8,Route,Forest and Deku Tree,ROUTE_PROGRESS.md,,-,-,-,-,-,P,Opening save through forest-greeting-120 plus user through Deku Tree including shopping,Confirm bridge exit and persistence at next natural reload
 R02,8,Route,"Castle, mountain and Dodongo",ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Isolated letter and cavern opening passed. Confirm castle access and mountain gate in normal play
 R03,8,Route,Zora route and Jabu-Jabu,ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Fish offering plus Ruto carry and Sapphire arrival isolated. Verify access and dungeon on normal route
 R04,8,Route,Time travel and Forest Temple,ROUTE_PROGRESS.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."

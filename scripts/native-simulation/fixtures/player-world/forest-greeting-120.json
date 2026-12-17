@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "id": "forest-greeting-120",
+  "category": "player-world",
+  "description": "Leave home from the opening save and walk after Saria greets Link",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "require_player_hz": false,
+  "ticks": 580,
+  "seed": 1314083889,
+  "entrance": 187,
+  "age": 1,
+  "setup_ticks": 120,
+  "presentation_fps": 120,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 7,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 379,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2112,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2130,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2352,
+      "time_den": 120,
+      "sequence": 5,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2370,
+      "time_den": 120,
+      "sequence": 6,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2592,
+      "time_den": 120,
+      "sequence": 7,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 2610,
+      "time_den": 120,
+      "sequence": 8,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 3241,
+      "time_den": 120,
+      "sequence": 9,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 3295,
+      "time_den": 120,
+      "sequence": 10,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.scene_epoch",
+      "amount": 1
+    },
+    {
+      "kind": "counter_advance",
+      "field": "global.health",
+      "amount": 0
+    }
+  ],
+  "setup_draw_sword": false,
+  "continue_from": "new-game-opening-120",
+  "check_progress_save": true,
+  "walk_toward_xz": [
+    0,
+    -205
+  ]
+}

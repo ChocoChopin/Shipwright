@@ -4100,3 +4100,19 @@ motion. The corrected test requires unchanged fixed-camera eye and target.
 Play_PerformSave and LoadFile passed. A temporary Emerald bit added only
 after writing and clearing the slot proves reload replaced blank inventory.
 The saved scene was 52 and route_save found no tracked milestones.
+
+### R01 house exit and Saria greeting (December 17)
+
+7cc17691c plus harness changes. Release forest-greeting-1217 SHA256
+A1AD23726BE77ABE9AE115C02D5171944A2DA5C7BBE2554B72AABBCD324DC673.
+Use the opening run above and a fresh destination with local TEMP/TMP.
+
+    python -B scripts/native-simulation/run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough --fixture scripts/native-simulation/fixtures/player-world/forest-greeting-120.json --progress-run build/new-opening-1217b/new-game-opening-120/run-001 --output build/forest-greeting-1217c
+
+One scene change to 0x211 at tick 65. Cutscene 66, greeting flag and
+Player120 control 377, stick travel 39.27. Both movement edges responded
+on their due steps (7 and 3241). 1560 steps, no observation gaps. Save
+and reload retained the info table and forest scene. Source slot SHA256
+ae5320d12ff2e7dde3fd389b52e5ca2ef63cfba9a28017520e48e716cbe04364 unchanged.
+Retained base and b assertions from late exit and early dialogue input.
+Only the single-link copy in the new run's Save directory was resaved.

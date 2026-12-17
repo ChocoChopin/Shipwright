@@ -14,11 +14,11 @@ and [test log](TESTING.md) retain the detailed evidence.
 |2. Enemies|94|9|9|0|
 |4. Terrain and mechanisms|199|61|61|0|
 |5. Items and projectiles|32|26|26|0|
-|6. World interactions|195|34|34|0|
+|6. World interactions|195|35|35|0|
 |7. Rendering|9|9|9|0|
 |3. Boss encounters|29|2|2|0|
 |8. Playthrough|10|1|1|0|
-|Actor IDs|430|53|53|0|
+|Actor IDs|430|54|54|0|
 |Compatibility areas|48|48|48|0|
 |Surface behaviors|33|33|33|0|
 |Actors registering dynamic collision|124|15|15|0|
@@ -30,9 +30,9 @@ and [test log](TESTING.md) retain the detailed evidence.
 |Movement|14|0|0|0|416|
 |Animation|3|0|0|0|427|
 |Contact|34|0|0|0|396|
-|Response|14|3|0|0|413|
-|Timing|40|0|0|0|390|
-|Tests|53|0|0|0|377|
+|Response|15|3|0|0|412|
+|Timing|41|0|0|0|389|
+|Tests|54|0|0|0|376|
 <!-- counts -->
 
 The first eight lines partition the ledger. The lines below them are overlapping

@@ -5237,6 +5237,38 @@ void FinishHardLanding() {
     if (!passed) Fail("hard landing recovery incomplete: " + report.dump());
 }
 
+struct ForestGreeting {
+    bool enabled = false;
+    uint64_t arrival = 0, cue = 0, greeted = 0, control = 0;
+    Vec3f origin{};
+    float travel = 0;
+} greeting;
+
+void ObserveForestGreeting(PlayState* play, bool finish) {
+    auto& g = greeting;
+    if (!g.enabled) return;
+    if (finish) {
+        const bool passed = g.arrival && g.cue >= g.arrival && g.greeted > g.cue && g.control >= g.greeted &&
+            g.travel > 10 && Flags_GetInfTable(INFTABLE_GREETED_BY_SARIA) && play->sceneNum == SCENE_KOKIRI_FOREST;
+        json report = {{"arrival", g.arrival}, {"cue", g.cue}, {"greeted", g.greeted}, {"control", g.control},
+                       {"travel", g.travel}, {"passed", passed}};
+        std::ofstream(output / "forest-greeting.json") << report.dump();
+        if (!passed) Fail("Forest greeting incomplete " + report.dump());
+        return;
+    }
+    if (!g.arrival) return;
+    if (!g.cue && play->csCtx.state != CS_STATE_IDLE) g.cue = tick + 1;
+    if (!g.greeted && Flags_GetInfTable(INFTABLE_GREETED_BY_SARIA)) g.greeted = tick + 1;
+    if (!g.greeted || play->csCtx.state != CS_STATE_IDLE || Player_InCsMode(play) ||
+        play->activeCamera != CAM_ID_MAIN || PlayerTemporal_RateStatus().effective != 120) return;
+    auto& pos = GET_PLAYER(play)->actor.world.pos;
+    if (!g.control) {
+        g.control = tick + 1;
+        g.origin = pos;
+    }
+    if (play->state.input[0].cur.stick_y) g.travel = std::max(g.travel, Math_Vec3f_DistXZ(&pos, &g.origin));
+}
+
 struct CastleApproach {
     bool enabled = false;
     bool restart = false;
@@ -5763,10 +5795,12 @@ void VerifyProgressSave() {
     const auto work = fs::canonical(fs::current_path());
     const auto dir = fs::canonical(Ship::Context::GetPathRelativeToAppDirectory("Save"));
     const auto file = dir / "file1.sav";
+    const bool privateCopy = fixture.contains("continue_from") && fs::is_regular_file(fs::symlink_status(file)) &&
+        fs::hard_link_count(file) == 1 && fs::is_regular_file(work / "progress-source.json");
     if (work.filename() != "work" || fs::canonical(output) != work.parent_path() / "output" ||
-        dir != work / "Save" || fs::exists(fs::symlink_status(file)) ||
+        dir != work / "Save" || (!privateCopy && fs::exists(fs::symlink_status(file))) ||
         fs::exists(fs::symlink_status(dir / "file1.temp")))
-        Fail("Save check requires a fresh corpus work directory and unused slot");
+        Fail("Save check requires a fresh corpus work directory and unused or privately copied slot");
 
     auto progress = [] {
         return json{{"items", gSaveContext.inventory.items}, {"equipment", gSaveContext.inventory.equipment},
@@ -5776,7 +5810,7 @@ void VerifyProgressSave() {
     const auto before = progress();
     auto* manager = SaveManager::Instance;
     gSaveContext.fileNum = 0;
-    if (castle.enabled || fixture.value("new_game_opening", 0)) {
+    if (privateCopy || castle.enabled || fixture.value("new_game_opening", 0)) {
         Play_PerformSave(gPlayState);
     } else {
         manager->SaveFile(0);
@@ -5789,6 +5823,8 @@ void VerifyProgressSave() {
     if (fixture.value("new_game_opening", 0)) gSaveContext.inventory.questItems |= 1u << QUEST_KOKIRI_EMERALD;
     if (before == progress()) Fail("Save check did not clear progression before loading");
     manager->LoadFile(0);
+    if (greeting.enabled && gSaveContext.savedSceneNum != SCENE_KOKIRI_FOREST)
+        Fail("Forest save lost the destination scene");
     if (castle.enabled && gSaveContext.savedSceneNum != SCENE_INSIDE_GANONS_CASTLE)
         Fail("Castle save lost the dungeon restart scene");
     const auto after = progress();
@@ -6035,6 +6071,10 @@ void ApplyInitialPlayer() {
     if (progression == "chest" || progression == "large-chest" || progression == "chest-wall") SpawnProgressionChest(gPlayState, progression == "large-chest");
 }
 void ApplySetup() {
+    greeting.enabled = fixture.value("continue_from", "") == "new-game-opening-120";
+    if (greeting.enabled && (gPlayState->sceneNum != SCENE_LINKS_HOUSE || !LINK_IS_CHILD ||
+                             Flags_GetInfTable(INFTABLE_GREETED_BY_SARIA) || gSaveContext.inventory.questItems))
+        Fail("Expected the child opening save before Saria's greeting");
     castle.enabled = fixture.value("castle_approach", false);
     castle.restart = fixture.value("continue_from", "") == "castle-approach-120";
     if (castle.restart &&
@@ -7223,7 +7263,11 @@ extern "C" void NativeSimTest_SceneInit() {
             Fail("Unexpected new-game opening scene order");
     }
     if (measuring) {
-        if (castle.enabled) {
+        if (greeting.enabled) {
+            if (greeting.arrival || gSaveContext.entranceIndex != ENTR_KOKIRI_FOREST_OUTSIDE_LINKS_HOUSE)
+                Fail("Unexpected scene after the house");
+            greeting.arrival = tick + 1;
+        } else if (castle.enabled) {
             if (!castle.landed || castle.arrival || gSaveContext.entranceIndex != ENTR_INSIDE_GANONS_CASTLE_ENTRANCE)
                 Fail("Unexpected transition during rainbow bridge crossing");
             castle.arrival = tick + 1;
@@ -7972,6 +8016,7 @@ extern "C" void NativeSimTest_EndFrame() {
     ObservePairedBlock(gPlayState, false);
     ObserveBossExit(gPlayState, false);
     ObserveCastleApproach(gPlayState, false);
+    ObserveForestGreeting(gPlayState, false);
     ObserveFairyRevival(gPlayState);
     ObserveGameOver(gPlayState);
     ObserveFlower(gPlayState);
@@ -8244,6 +8289,7 @@ extern "C" void NativeSimTest_EndFrame() {
         ObservePairedBlock(gPlayState, true);
         ObserveBossExit(gPlayState, true);
         ObserveCastleApproach(gPlayState, true);
+        ObserveForestGreeting(gPlayState, true);
         if (performanceOnly) {
             const double fps = frameTiming.intervals * 1000.0 / frameTiming.totalMs;
             const double steadyFps = steadyFrameTiming.intervals * 1000.0 / steadyFrameTiming.totalMs;

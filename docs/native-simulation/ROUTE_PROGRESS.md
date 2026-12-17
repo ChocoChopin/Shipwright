@@ -49,7 +49,11 @@ run directory below as --progress-run for the next child continuation.
     build/new-opening-1217b/new-game-opening-120/run-001
 
 The slot is disposable and local. Regenerate with TESTING.md if needed.
-Next connect the house exit, Saria greeting and forest movement. Keep this
+forest-greeting-120 loaded a private copy, exited the house, completed
+Saria's greeting and walked outside. The resulting slot retained the greeting
+after reload. Continue from build/forest-greeting-1217c/forest-greeting-120/run-001.
+Child reload returns to the house. Next verify no repeated greeting on exit
+and connect the route toward the Kokiri Sword. Keep this
 automated route separate from the player's report through the Deku Tree.
 
 ## Isolated evidence
