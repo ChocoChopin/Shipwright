@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "id": "shadow-lens-120",
+  "category": "player-world",
+  "description": "Toggle Lens with single Player steps and cross a Shadow Temple false wall while magic drains",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "require_player_hz": false,
+  "ticks": 130,
+  "seed": 1314083889,
+  "entrance": 55,
+  "age": 0,
+  "setup_ticks": 140,
+  "initial_player_setup_frame": 120,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "initial_player": {
+    "pos": [
+      410,
+      -63,
+      -185
+    ],
+    "yaw": -16384
+  },
+  "setup_draw_sword": false,
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "setup_aim_item": 15,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 7,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 2,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 8,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 121,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 337,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 607,
+      "time_den": 120,
+      "sequence": 5,
+      "buttons": 2,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 608,
+      "time_den": 120,
+      "sequence": 6,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [],
+  "initial_room": 2,
+  "walk_toward_xz": [
+    240,
+    -185
+  ],
+  "check_lens": true
+}

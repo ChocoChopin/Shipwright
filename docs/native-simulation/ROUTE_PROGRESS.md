@@ -179,6 +179,10 @@ nor retention of personally earned gear across a connected round trip.
 
 ### R06 and R07
 
+- shadow-lens-120 passed in room 2. Both one-step Lens presses and the
+  walk responded immediately. Link crossed the false wall with one unit
+  of magic spent in five seconds. Acquisition and visual reveal remain open.
+
 - ice-blue-fire-120 passed with a staged full bottle in Ice Cavern room 3.
   Link emptied the bottle and walked through the west red ice wall as
   it melted. Collecting Blue Fire and thawing King Zora remain separate.

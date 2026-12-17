@@ -4082,6 +4082,45 @@ void FinishRutoCarry(PlayState* play) {
     if (!pass) Fail("Ruto carry incomplete " + report.dump());
 }
 
+struct LensCheck {
+    bool enabled = false, active = false;
+    bool reachedWhileActive = false;
+    int magic = 0, toggles = 0;
+    uint64_t on = 0, off = 0;
+    Vec3f goal{}, eye{};
+    float travel = 0;
+} lensCheck;
+
+void ObserveLens(const char* site, PlayState* play) {
+    auto& c = lensCheck;
+    if (!c.enabled || !measuring) return;
+    const bool world = !std::strcmp(site, "actor.update.end");
+    if (!world && std::strcmp(site, "player_step.end")) return;
+    if (c.active != bool(play->actorCtx.lensActive)) {
+        c.active = play->actorCtx.lensActive;
+        ++c.toggles;
+        (c.active ? c.on : c.off) = tick * 6 + (world ? 0 : PlayerTemporal_Observe().start % 6);
+    }
+    if (world && c.active && play->activeCamera == CAM_ID_MAIN) {
+        c.travel = std::max(c.travel, Math_Vec3f_DistXYZ(&c.eye, &play->mainCamera.eye));
+        const auto& pos = GET_PLAYER(play)->actor.world.pos;
+        c.reachedWhileActive |= std::hypot(pos.x - c.goal.x, pos.z - c.goal.z) <= 25;
+    }
+}
+
+void FinishLens(PlayState* play) {
+    const auto& c = lensCheck;
+    if (!c.enabled) return;
+    const auto& pos = GET_PLAYER(play)->actor.world.pos;
+    const int cost = c.magic - gSaveContext.magic;
+    json report = {{"on", c.on}, {"off", c.off}, {"changes", c.toggles}, {"spent", cost},
+                   {"pos", {pos.x, pos.y, pos.z}}, {"eye", c.travel}};
+    std::ofstream(output / "lens.json") << report.dump();
+    if (c.on != 7 || c.off != 607 || c.toggles != 2 || play->actorCtx.lensActive || cost != 1 || !c.reachedWhileActive ||
+        std::hypot(pos.x - c.goal.x, pos.z - c.goal.z) > 25 || PlayerTemporal_RateStatus().effective != 120)
+        Fail("Lens traversal incomplete " + report.dump());
+}
+
 struct PedestalCheck {
     bool enabled = false, child = false;
     uint64_t arrival = 0, ready = 0;
@@ -6309,6 +6348,17 @@ void ApplyInitialPlayer() {
     if (progression == "chest" || progression == "large-chest" || progression == "chest-wall") SpawnProgressionChest(gPlayState, progression == "large-chest");
 }
 void ApplySetup() {
+    if (fixture.value("check_lens", false)) {
+        if (gPlayState->actorCtx.lensActive || gSaveContext.magic < 2 || fixture.value("setup_aim_item", -1) != ITEM_LENS)
+            Fail("Expected inactive Lens with magic");
+        lensCheck.enabled = true;
+        lensCheck.magic = gSaveContext.magic;
+        lensCheck.eye = gPlayState->mainCamera.eye;
+        const auto target = fixture.at("walk_toward_xz").get<std::array<float, 2>>();
+        lensCheck.goal = {target[0], 0, target[1]};
+        gSaveContext.inventory.items[SLOT_LENS] = ITEM_LENS;
+        gSaveContext.equips.cButtonSlots[0] = SLOT_LENS;
+    }
     if (fixture.contains("puzzle_route")) {
         const auto& route = fixture.at("puzzle_route");
         for (int flag : route.at("switches").get<std::vector<int>>()) {
@@ -7141,6 +7191,7 @@ extern "C" void NativeSimTest_PlayerSample(const char* site, PlayState* play) {
     ObserveExchangePlayer(site, play);
     ObserveBottleFishPlayer(site, play);
     ObserveMilkPlayer(site, play);
+    ObserveLens(site, play);
     ObserveDungeonProgressionPlayer(site, play);
     ObserveMotionEffects(site, play);
     ObserveHardLanding(site, play);
@@ -7348,6 +7399,7 @@ extern "C" void NativeSimTest_PlayerActorSample(const char* site, PlayState* pla
         ObserveExchangePlayer(site, play);
         ObserveBottleFishPlayer(site, play);
         ObserveMilkPlayer(site, play);
+        ObserveLens(site, play);
         ObserveDungeonProgressionPlayer(site, play);
         ObserveMotionEffects(site, play);
         ObserveHardLanding(site, play);
@@ -8576,6 +8628,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishJabuEntry(gPlayState);
         CheckCourtyard(gPlayState, true);
         CheckPedestal(gPlayState, true);
+        FinishLens(gPlayState);
         FinishBottleFish(gPlayState);
         FinishMilk(gPlayState);
         FinishShopPurchase(gPlayState);
@@ -8750,7 +8803,8 @@ extern "C" void NativeSimTest_EndFrame() {
                                      dungeonProgression.exitCameraTravel <= 1 && waterPanel.worldCameraTravel <= 1 &&
                                      timeBlock.cameraTravel <= 1 && pairedBlock.cameraTravel <= 1 &&
                                      bossExit.cameraTravel <= 1 && castle.travel <= 1 && courtyard.travel <= 1 &&
-                                     rutoSwitch.travel <= 1 && pedestal.travel <= 1 && puzzleRoute.travel <= 1)))
+                                     rutoSwitch.travel <= 1 && pedestal.travel <= 1 && puzzleRoute.travel <= 1 &&
+                                     lensCheck.travel <= 1)))
                 Fail("movement/control coverage missing: motion=" + std::to_string(motionChecks) +
                      " moving=" + std::to_string(movingChecks) + " animation=" + std::to_string(animationChecks) +
                      " camera=" + std::to_string(cameraChanges));

@@ -4248,3 +4248,18 @@ C-left q7. Initial run (no suffix) requested walking at q661 during the
 119-frame pour and failed the movement assertion. Retained. b moved on
 q901 at input, set switch 13 on tick 174 and finished past the wall
 at x -217.55 with an empty bottle in inventory and on C-left. Passed.
+
+### R07 Lens edges and false wall
+
+ad04c6930 plus harness, libultraship 8209f34b2, torch 2ab12fe96.
+Release lens-world-1217 SHA256
+7D1F9BA2E481ADAA4EE0A5E3471417670CD758DCFAF933942E0B99F90A9D1C71.
+python -B scripts/native-simulation/run_corpus.py run --exe x64/Release/soh.exe
+--assets build/playthrough --fixture scripts/native-simulation/fixtures/player-world/shadow-lens-120.json
+--output build/shadow-lens-1217c. Adult, staged Lens and room 2 position.
+Single-step C-left at q7 and q607 toggled exactly twice on those steps.
+One magic spent. Stick q121 responded q121. Crossed x326 while active
+and ended at x239.21. No pixel or invisible-platform claim.
+Initial room 0 run hit a hint cutscene which turns off the Lens. b crossed
+but the observer lacked the world sample for camera travel. Both retained.
+c observes Player and world samples and requires arrival while active.
