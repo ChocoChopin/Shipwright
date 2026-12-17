@@ -122,6 +122,11 @@ during normal play, especially Requiem before the child Spirit section.
   fire-temple-hookshot-torch-120. Continue from the graveyard race and
   crater approach respectively. Neither check establishes item acquisition.
 
+- R05 and R08 paired Song of Time blocks passed in Fire rooms 1 and 11
+  and Spirit room 13. Player120 moved on the first input step following
+  each swap. Both collision endpoints were probed. Reaching the blocks,
+  climbing onto them and returning on a later visit remain open.
+
 ### R06 and R07
 
 - Water Temple room 0, staged Iron Boots and Zora Tunic. Submerged Longshot

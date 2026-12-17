@@ -5235,6 +5235,71 @@ void FinishHardLanding() {
     if (!passed) Fail("hard landing recovery incomplete: " + report.dump());
 }
 
+struct PairedBlockCheck {
+    int flag = -1;
+    Vec3f from{}, to{};
+    uint64_t song = 0, swapped = 0, moved = 0;
+    Vec3f eye{}, start{};
+    bool ready = false;
+    float cameraTravel = 0;
+} pairedBlock;
+
+void ObservePairedBlock(PlayState* play, bool finish) {
+    auto& c = pairedBlock;
+    if (c.flag < 0) return;
+    auto* actor = play->actorCtx.actorLists[ACTORCAT_ITEMACTION].head;
+    while (actor && (actor->id != ACTOR_OBJ_WARP2BLOCK || (actor->params & 0x803F) != (0x8000 | c.flag)))
+        actor = actor->next;
+    if (!actor || !actor->child || actor->child->id != ACTOR_OBJ_WARP2BLOCK)
+        Fail("Missing paired Song of Time block");
+    const int id = reinterpret_cast<DynaPolyActor*>(actor)->bgId;
+    if (!DynaPoly_IsBgIdBgActor(id) || (play->colCtx.dyna.bgActorFlags[id] & 5) != 1)
+        Fail("Paired block has no active collision");
+    auto supports = [&](Vec3f pos) {
+        pos.y += 110;
+        CollisionPoly* poly = nullptr;
+        s32 bgId = -1;
+        const auto floor = BgCheck_EntityRaycastFloor3(&play->colCtx, &poly, &bgId, &pos);
+        return poly && bgId == id && std::abs(pos.y - floor - 10) < 2;
+    };
+    if (!tick) {
+        c.from = actor->world.pos;
+        c.to = actor->child->world.pos;
+        if (Flags_GetSwitch(play, c.flag) || !supports(c.from) || supports(c.to))
+            Fail("Wrong initial paired block support");
+    }
+    if (!c.song && play->msgCtx.lastPlayedSong == OCARINA_SONG_TIME) c.song = tick + 1;
+    if (Flags_GetSwitch(play, c.flag) && !c.swapped) {
+        if (!c.song || Math_Vec3f_DistXYZ(&actor->world.pos, &c.to) > 0.01f ||
+            Math_Vec3f_DistXYZ(&actor->child->world.pos, &c.from) > 0.01f)
+            Fail("Paired block did not exchange endpoints");
+        c.swapped = tick + 1;
+    }
+    if (c.swapped && tick + 1 > c.swapped && (!supports(c.to) || supports(c.from)))
+        Fail("Paired block collision did not follow its destination");
+    auto* p = GET_PLAYER(play);
+    if (c.swapped && !Player_InCsMode(play) && play->activeCamera == CAM_ID_MAIN) {
+        auto* camera = GET_ACTIVE_CAM(play);
+        if (!c.moved && p->linearVelocity == 0) {
+            c.ready = true;
+            c.eye = camera->eye;
+            c.start = p->actor.world.pos;
+        }
+        if (c.ready && p->linearVelocity > 0 && Math_Vec3f_DistXZ(&p->actor.world.pos, &c.start) > 8 &&
+            PlayerTemporal_RateStatus().effective == fixture.value("player_hz", 20u)) {
+            if (!c.moved) c.moved = tick + 1;
+            if (PlayerCamera_ProfileRejection(play))
+                c.cameraTravel = std::max(c.cameraTravel, Math_Vec3f_DistXYZ(&c.eye, &camera->eye));
+        }
+    }
+    if (!finish) return;
+    const bool passed = c.song && c.swapped > c.song && c.moved > c.swapped && Flags_GetSwitch(play, c.flag);
+    json result = {{"passed", passed}, {"song", c.song}, {"swap", c.swapped}, {"move", c.moved},
+                   {"camera", c.cameraTravel}, {"action", NativeSimTest_PlayerActionName(p)}};
+    std::ofstream(output / "paired-block.json") << result.dump();
+    if (!passed) Fail("Paired block incomplete " + result.dump());
+}
+
 struct TimeBlockCheck {
     bool enabled = false;
     uint64_t song = 0, removed = 0, inside = 0, crossed = 0;
@@ -5784,6 +5849,7 @@ void ApplyInitialPlayer() {
 }
 void ApplySetup() {
     timeBlock.enabled = fixture.value("check_time_block", false);
+    pairedBlock.flag = fixture.value("paired_block_switch", -1);
     waterPanel.target = fixture.value("water_panel", 0);
     if (waterPanel.target < 0 || waterPanel.target > 3) Fail("Invalid Water Temple panel");
     if (fixture.value("mechanic_case", std::string()) == "c-up-look") gSaveContext.health = 16;
@@ -7656,6 +7722,7 @@ extern "C" void NativeSimTest_EndFrame() {
     ObserveMinuetLesson(gPlayState);
     ObserveWaterPanel(gPlayState, false);
     ObserveTimeBlock(gPlayState, false);
+    ObservePairedBlock(gPlayState, false);
     ObserveFairyRevival(gPlayState);
     ObserveGameOver(gPlayState);
     ObserveFlower(gPlayState);
@@ -7925,6 +7992,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishMinuetLesson(gPlayState);
         ObserveWaterPanel(gPlayState, true);
         ObserveTimeBlock(gPlayState, true);
+        ObservePairedBlock(gPlayState, true);
         if (performanceOnly) {
             const double fps = frameTiming.intervals * 1000.0 / frameTiming.totalMs;
             const double steadyFps = steadyFrameTiming.intervals * 1000.0 / steadyFrameTiming.totalMs;
@@ -8074,7 +8142,7 @@ extern "C" void NativeSimTest_EndFrame() {
             if (expectsMovement && (!motionChecks || !movingChecks || !animationChecks ||
                                     (!marketWorldCamera && !cameraChanges && !wallSlash.worldCameraChanges &&
                                      dungeonProgression.exitCameraTravel <= 1 && waterPanel.worldCameraTravel <= 1 &&
-                                     timeBlock.cameraTravel <= 1)))
+                                     timeBlock.cameraTravel <= 1 && pairedBlock.cameraTravel <= 1)))
                 Fail("movement/control coverage missing: motion=" + std::to_string(motionChecks) +
                      " moving=" + std::to_string(movingChecks) + " animation=" + std::to_string(animationChecks) +
                      " camera=" + std::to_string(cameraChanges));

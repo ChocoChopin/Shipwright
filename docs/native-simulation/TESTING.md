@@ -3960,3 +3960,20 @@ Retained setup failures in build/time-block-1216 and b (unchanged early
 input during opening cutscene), c (walk stopped at closed door beyond
 the block). Waited through the intro and required actual door traversal.
 Paired relocating blocks are a different actor and remain open.
+
+### Paired Song of Time blocks (2026-12-16)
+
+0b8ef4197 plus this test change, libultraship 8209f34b2, torch 2ab12fe96.
+Release soh SHA256 B04DBB7EC7C2B88B0E917E2FFC2FA1986A5069BF20F1E0AF16E993BABF095E05.
+run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough
+with player-world fire-entry-pair-120 and fire-upper-pair-120 passed in
+build/paired-block-1216b. spirit-pair-120 passed in build/paired-block-1216c.
+Adult Link staged near each pair. All recognized the song at 57, exchanged
+endpoints at 179 and moved over eight units at 303. Input and response
+q1801 matched in all three. Floor probes identified the specific dynamic
+collision ID and expected top height at the source before the exchange
+and at the destination on every subsequent world tick. Main camera travel
+during movement was 58.65, 2.23 and 57.46 units respectively.
+First Fire entry (build/paired-block-1216) and Spirit (b) placements
+passed the swap but lacked unobstructed movement samples. Repositioned
+on open floor without changing the movement checks. No gameplay changes.
