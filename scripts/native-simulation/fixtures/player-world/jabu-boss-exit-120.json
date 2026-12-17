@@ -1,0 +1,174 @@
+{
+  "schema": 1,
+  "id": "jabu-boss-exit-120",
+  "category": "player-world",
+  "description": "Step into Ruto\u2019s portal, advance her dialogue and receive the Sapphire en route to the fountain",
+  "rate_hz": 20,
+  "player_hz": 120,
+  "require_player_hz": false,
+  "ticks": 360,
+  "seed": 1314083889,
+  "entrance": 769,
+  "age": 1,
+  "setup_ticks": 170,
+  "initial_player_setup_frame": 130,
+  "presentation_fps": 120,
+  "settle_initial_player": true,
+  "align_camera": true,
+  "initial_player": {
+    "pos": [
+      10,
+      0,
+      -110
+    ],
+    "yaw": -32768
+  },
+  "unrestricted_player": 1,
+  "observe_player_state": true,
+  "boss_exit": 1,
+  "input": [
+    {
+      "time_num": 0,
+      "time_den": 120,
+      "sequence": 0,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 7,
+      "time_den": 120,
+      "sequence": 1,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 80
+    },
+    {
+      "time_num": 85,
+      "time_den": 120,
+      "sequence": 2,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 360,
+      "time_den": 120,
+      "sequence": 3,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 378,
+      "time_den": 120,
+      "sequence": 4,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 480,
+      "time_den": 120,
+      "sequence": 5,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 498,
+      "time_den": 120,
+      "sequence": 6,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 600,
+      "time_den": 120,
+      "sequence": 7,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 618,
+      "time_den": 120,
+      "sequence": 8,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 720,
+      "time_den": 120,
+      "sequence": 9,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 738,
+      "time_den": 120,
+      "sequence": 10,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 840,
+      "time_den": 120,
+      "sequence": 11,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 858,
+      "time_den": 120,
+      "sequence": 12,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 960,
+      "time_den": 120,
+      "sequence": 13,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 978,
+      "time_den": 120,
+      "sequence": 14,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1080,
+      "time_den": 120,
+      "sequence": 15,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0
+    },
+    {
+      "time_num": 1098,
+      "time_den": 120,
+      "sequence": 16,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "counter_advance",
+      "field": "global.scene_epoch",
+      "amount": 1
+    }
+  ]
+}

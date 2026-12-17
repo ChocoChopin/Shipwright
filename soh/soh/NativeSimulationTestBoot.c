@@ -39,6 +39,10 @@ void NativeSimTest_BootSave(void) {
                 gSaveContext.sceneFlags[SCENE_DODONGOS_CAVERN_BOSS].clear |= 1u << 1;
                 Flags_UnsetEventChkInf(EVENTCHKINF_USED_DODONGOS_CAVERN_BLUE_WARP);
                 gSaveContext.inventory.questItems &= ~(1u << QUEST_GORON_RUBY);
+            } else if (entrance == ENTR_JABU_JABU_BOSS_ENTRANCE) {
+                gSaveContext.sceneFlags[SCENE_JABU_JABU_BOSS].clear |= 1u << 1;
+                Flags_UnsetEventChkInf(EVENTCHKINF_USED_JABU_JABUS_BELLY_BLUE_WARP);
+                gSaveContext.inventory.questItems &= ~(1u << QUEST_ZORA_SAPPHIRE);
             } else if (entrance == ENTR_FOREST_TEMPLE_BOSS_ENTRANCE) {
                 gSaveContext.sceneFlags[SCENE_FOREST_TEMPLE_BOSS].clear |= 1u << 1;
                 Flags_UnsetEventChkInf(EVENTCHKINF_USED_FOREST_TEMPLE_BLUE_WARP);

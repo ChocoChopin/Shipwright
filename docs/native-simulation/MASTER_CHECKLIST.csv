@@ -400,7 +400,7 @@ ACTOR_DEMO_SHD,6,ITEMACTION,Bongo Bongo's Shadow,soh/src/overlays/actors/ovl_Dem
 ACTOR_DEMO_TRE_LGT,6,ITEMACTION,Treasure Chest Light,soh/src/overlays/actors/ovl_Demo_Tre_Lgt/z_demo_tre_lgt.c,0x00AA,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
 ACTOR_DOOR_ANA,6,ITEMACTION,Grotto Entrance,soh/src/overlays/actors/ovl_Door_Ana/z_door_ana.c,0x009B receive params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
 ACTOR_DOOR_SHUTTER,6,DOOR,Shutter Door,soh/src/overlays/actors/ovl_Door_Shutter/z_door_shutter.c,0x002E dynamic params,P,-,-,P,P,P,C45 Spirit and castle key-return-120 plus Ruto 3 to 14,Verify persistence on normal route
-ACTOR_DOOR_WARP1,6,ITEMACTION,Warp Portal,soh/src/overlays/actors/ovl_Door_Warp1/z_door_warp1.c,0x005D params,-,-,P,P,P,P,TESTING.md first blue portal rewards,Check R03 Ruto escort portal and first Sapphire arrival
+ACTOR_DOOR_WARP1,6,ITEMACTION,Warp Portal,soh/src/overlays/actors/ovl_Door_Warp1/z_door_warp1.c,0x005D params,-,-,P,P,P,P,TESTING.md first blue portal rewards,Check natural post-fight approach and persistence on reload
 ACTOR_EFC_ERUPC,6,ITEMACTION,Lava Particle Fountain (Death Mountain panorama),soh/src/overlays/actors/ovl_Efc_Erupc/z_efc_erupc.c,0x0176,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
 ACTOR_EFF_DUST,6,NPC,Dust Effects,soh/src/overlays/actors/ovl_Eff_Dust/z_eff_dust.c,0x0101 params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
 ACTOR_ELF_MSG,6,ITEMACTION,Navi Message,soh/src/overlays/actors/ovl_Elf_Msg/z_elf_msg.c,0x011B params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
@@ -490,7 +490,7 @@ ACTOR_EN_PART,6,ITEMACTION,Body Parts,soh/src/overlays/actors/ovl_En_Part/z_en_p
 ACTOR_EN_PARTNER,6,ITEMACTION,Ivan (optional co-op),soh/src/overlays/actors/ovl_En_Partner/z_en_partner.c,optional attack receive overlap params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
 ACTOR_EN_PO_RELAY,6,NPC,Dampe's Ghost,soh/src/overlays/actors/ovl_En_Po_Relay/z_en_po_relay.c,0x0122 overlap params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
 ACTOR_EN_RL,6,NPC,Rauru,soh/src/overlays/actors/ovl_En_Rl/z_en_rl.c,0x00A6 params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
-ACTOR_EN_RU1,6,NPC,Ruto (Child),soh/src/overlays/actors/ovl_En_Ru1/z_en_ru1.c;soh/src/overlays/actors/ovl_En_Ru1/z_en_ru1_cutscene_data.c,0x00A1 attack overlap params,-,-,P,P,P,P,ruto-carry-20/120 dialogue and two lifts through room 14,Check water and throw to platform
+ACTOR_EN_RU1,6,NPC,Ruto (Child),soh/src/overlays/actors/ovl_En_Ru1/z_en_ru1.c;soh/src/overlays/actors/ovl_En_Ru1/z_en_ru1_cutscene_data.c,0x00A1 attack overlap params,-,-,P,P,P,P,ruto-carry-20/120 room 14 and jabu-boss-exit-120 dialogue,Check water and throw to platform
 ACTOR_EN_RU2,6,NPC,Ruto (Adult),soh/src/overlays/actors/ovl_En_Ru2/z_en_ru2.c;soh/src/overlays/actors/ovl_En_Ru2/z_en_ru2_cutscene_data.c,0x00D2 receive params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
 ACTOR_EN_SA,6,NPC,Saria,soh/src/overlays/actors/ovl_En_Sa/z_en_sa.c,0x0146 overlap,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
 ACTOR_EN_SCENE_CHANGE,6,PROP,ovl_En_Scene_Change (broken),soh/src/overlays/actors/ovl_En_Scene_Change/z_en_scene_change.c,0x0024,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
@@ -580,7 +580,7 @@ C48,7,Review,Busy scenes and presentation continuity,COMPATIBILITY_REVIEW.md,,P,
 X11,7,Shared,Visible feedback,COMPATIBILITY_REVIEW.md,,-,-,-,-,-,P,C03-C09,"Inspect rendered response, pacing and attached models in motion"
 R01,8,Route,Forest and Deku Tree,ROUTE_PROGRESS.md,,-,-,-,-,-,P,User got through Deku Tree including shopping,Confirm bridge exit and persistence at next natural reload
 R02,8,Route,"Castle, mountain and Dodongo",ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Isolated letter and cavern opening passed. Confirm castle access and mountain gate in normal play
-R03,8,Route,Zora route and Jabu-Jabu,ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Fish offering and Ruto carry to room 14 isolated. Verify access and dungeon on normal route
+R03,8,Route,Zora route and Jabu-Jabu,ROUTE_PROGRESS.md,,-,-,-,-,-,-,,Fish offering plus Ruto carry and Sapphire arrival isolated. Verify access and dungeon on normal route
 R04,8,Route,Time travel and Forest Temple,ROUTE_PROGRESS.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
 R05,8,Route,Fire Temple,ROUTE_PROGRESS.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."
 R06,8,Route,Ice Cavern and Water Temple,ROUTE_PROGRESS.md,,-,-,-,-,-,-,,"Play from a normal save. Record progression, timing, visual issues and any fallback."

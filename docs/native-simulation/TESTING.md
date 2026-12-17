@@ -4027,3 +4027,18 @@ Spirit passed. All four recorded entry 7, reward with transition 189 and
 arrival 212 in world ticks. Fire and Water check vanilla event bits. Shadow
 and Spirit check the completion flags written by DoorWarp1 alongside the
 medallions. No production changes or continuous save claim.
+
+### R03 first blue portal reward (December 16)
+
+9b9342e66 plus this harness change, libultraship 8209f34b2, torch 2ab12fe96.
+Release ruto-exit-1216 SHA256 7F01C12052717CF648E2488A8FAFB2B9E7A00DFDD869E336557A018088D713C5.
+Use a fresh output with workspace TEMP/TMP.
+
+    python -B scripts/native-simulation/run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough --fixture scripts/native-simulation/fixtures/player-world/jabu-boss-exit-120.json --output build/temple-exits-1216-ruto
+
+One pass. Room 1 staged clear without the Sapphire or prior warp.
+Ready portal parent checked against En_Ru1. Stick edge and movement
+both at q7, 1350 Player steps across 225 high-rate world transactions.
+World ticks from boss-exit.json recorded proximity 8, dialogue 0x4022
+at 25, warp after dismissal 124, Sapphire and first-use flag with
+transition 225, fountain entrance 0x10E at 278. Isolated arrival only.

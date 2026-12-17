@@ -5292,6 +5292,7 @@ struct BossExitCheck {
     uint64_t entered = 0, reward = 0, arrived = 0;
     Vec3f eye{};
     float cameraTravel = 0;
+    uint64_t talking = 0, warping = 0;
 } bossExit;
 
 bool BossExitFlag(const BossExitCheck& c) {
@@ -5311,6 +5312,10 @@ void SetupBossExit(PlayState* play) {
         case SCENE_DODONGOS_CAVERN_BOSS:
             c = { QUEST_GORON_RUBY, EVENTCHKINF_USED_DODONGOS_CAVERN_BLUE_WARP,
                   ENTR_DEATH_MOUNTAIN_TRAIL_BOTTOM_EXIT, SCENE_DEATH_MOUNTAIN_TRAIL };
+            break;
+        case SCENE_JABU_JABU_BOSS:
+            c = { QUEST_ZORA_SAPPHIRE, EVENTCHKINF_USED_JABU_JABUS_BELLY_BLUE_WARP,
+                  ENTR_ZORAS_FOUNTAIN_JABU_JABU_BLUE_WARP, SCENE_ZORAS_FOUNTAIN };
             break;
         case SCENE_FOREST_TEMPLE_BOSS:
             c = { QUEST_MEDALLION_FOREST, EVENTCHKINF_USED_FOREST_TEMPLE_BLUE_WARP,
@@ -5345,25 +5350,40 @@ void ObserveBossExit(PlayState* play, bool finish) {
     auto& c = bossExit;
     if (c.quest < 0) return;
     const bool granted = CHECK_QUEST_ITEM(c.quest) && BossExitFlag(c);
+    const bool ruto = c.quest == QUEST_ZORA_SAPPHIRE;
     if (finish) {
         const bool passed = c.entered && c.reward > c.entered && c.arrived > c.reward && granted &&
+                            (!ruto || (c.talking > c.entered && c.warping > c.talking && c.reward > c.warping)) &&
                             play->sceneNum == c.scene;
         json result = {{"passed", passed}, {"entered", c.entered}, {"reward", c.reward}, {"arrival", c.arrived},
                        {"scene", play->sceneNum}, {"quest", c.quest}, {"camera", c.cameraTravel}};
+        if (ruto) {
+            result["talking"] = c.talking;
+            result["warping"] = c.warping;
+        }
         std::ofstream(output / "boss-exit.json") << result.dump();
         if (!passed) Fail("Boss exit incomplete " + result.dump());
         return;
     }
     if (c.arrived) return;
-    if (!c.entered) {
+    if (!c.entered || (ruto && !c.warping)) {
         auto* a = play->actorCtx.actorLists[ACTORCAT_ITEMACTION].head;
-        while (a && (a->id != ACTOR_DOOR_WARP1 || a->params != (LINK_IS_CHILD ? WARP_DUNGEON_CHILD : WARP_DUNGEON_ADULT)))
+        const int type = ruto ? WARP_BLUE_RUTO : (LINK_IS_CHILD ? WARP_DUNGEON_CHILD : WARP_DUNGEON_ADULT);
+        while (a && (a->id != ACTOR_DOOR_WARP1 || a->params != type))
             a = a->next;
         if (!a) Fail("Cleared room did not spawn its portal");
+        if (ruto) {
+            const auto state = reinterpret_cast<DoorWarp1*>(a)->rutoWarpState;
+            if (!tick && (state != WARP_BLUE_RUTO_STATE_READY || !a->parent || a->parent->id != ACTOR_EN_RU1))
+                Fail("Expected Ruto and her ready portal");
+            if (!c.talking && state == WARP_BLUE_RUTO_STATE_TALKING && play->msgCtx.textId == 0x4022)
+                c.talking = tick + 1;
+            if (state == WARP_BLUE_RUTO_STATE_WARPING) c.warping = tick + 1;
+        }
         auto& pos = GET_PLAYER(play)->actor.world.pos;
         if (PlayerCamera_ProfileRejection(play))
             c.cameraTravel = std::max(c.cameraTravel, Math_Vec3f_DistXYZ(&c.eye, &GET_ACTIVE_CAM(play)->eye));
-        if (Math_Vec3f_DistXZ(&pos, &a->world.pos) < 60 && std::abs(pos.y - a->world.pos.y) < 20) {
+        if (!c.entered && Math_Vec3f_DistXZ(&pos, &a->world.pos) < 60 && std::abs(pos.y - a->world.pos.y) < 20) {
             if (!tick) Fail("Started inside portal");
             c.entered = tick + 1;
         }

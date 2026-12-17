@@ -110,6 +110,11 @@ epilogues and subsequent control recovery need separate evidence.
   room 3 to 14 and unloaded room 3 at both rates. Water, switches and
   the platform throw remain open.
 
+- jabu-boss-exit-120 passed from a cleared Barinade arena. Ruto created
+  the first portal, spoke to Link and departed with him. The game awarded
+  the Sapphire and loaded Zora's Fountain. The fight, fountain scene
+  completion and onward travel to the castle remain open.
+
 ### Warp access across R04 through R09
 
 All six Player120 song inputs, confirmations, scene changes and walks after
