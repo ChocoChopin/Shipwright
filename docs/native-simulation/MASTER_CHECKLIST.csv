@@ -204,7 +204,7 @@ ACTOR_BG_MIZU_BWALL,4,BG,Bombable Stone Wall,soh/src/overlays/actors/ovl_Bg_Mizu
 ACTOR_BG_MIZU_MOVEBG,4,BG,Water Temple Background Actors,soh/src/overlays/actors/ovl_Bg_Mizu_Movebg/z_bg_mizu_movebg.c,0x0064 dynamic params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
 ACTOR_BG_MIZU_SHUTTER,4,PROP,Metal Gate (Water Temple),soh/src/overlays/actors/ovl_Bg_Mizu_Shutter/z_bg_mizu_shutter.c,0x01BB dynamic params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
 ACTOR_BG_MIZU_UZU,4,PROP,Water Vortex Effect (Water Temple),soh/src/overlays/actors/ovl_Bg_Mizu_Uzu/z_bg_mizu_uzu.c,0x00D4 dynamic,-,-,-,-,-,-,,"Check approach, support, release and obstruction"
-ACTOR_BG_MIZU_WATER,4,BG,Water Plane (Water Temple),soh/src/overlays/actors/ovl_Bg_Mizu_Water/z_bg_mizu_water.c,0x0065 params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
+ACTOR_BG_MIZU_WATER,4,BG,Water Plane (Water Temple),soh/src/overlays/actors/ovl_Bg_Mizu_Water/z_bg_mizu_water.c,0x0065 params,-,-,-,P,P,P,TESTING.md Water Temple Lullaby panels,"Split distinct reachable variants. Check approach, support, release and obstruction"
 ACTOR_BG_MJIN,4,BG,Warp Song Pad,soh/src/overlays/actors/ovl_Bg_Mjin/z_bg_mjin.c,0x006E dynamic params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
 ACTOR_BG_MORI_BIGST,4,BG,Large Round Platform (Forest Temple),soh/src/overlays/actors/ovl_Bg_Mori_Bigst/z_bg_mori_bigst.c,0x0086 dynamic params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
 ACTOR_BG_MORI_ELEVATOR,4,BG,Elevator (Forest Temple),soh/src/overlays/actors/ovl_Bg_Mori_Elevator/z_bg_mori_elevator.c,0x0087 dynamic params,-,-,-,-,-,-,,"Split distinct reachable variants. Check approach, support, release and obstruction"
@@ -483,7 +483,7 @@ ACTOR_EN_NIW_LADY,6,NPC,Cucco Lady,soh/src/overlays/actors/ovl_En_Niw_Lady/z_en_
 ACTOR_EN_NWC,6,PROP,Cucco Chick,soh/src/overlays/actors/ovl_En_Nwc/z_en_nwc.c,0x0135 receive,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
 ACTOR_EN_OE2,6,NPC,Unused NPC,soh/src/overlays/actors/ovl_En_OE2/z_en_oe2.c,0x004F,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
 ACTOR_EN_OKARINA_EFFECT,6,ITEMACTION,Song of Storms Storm Manager,soh/src/overlays/actors/ovl_En_Okarina_Effect/z_en_okarina_effect.c,0x0170,-,-,-,-,-,-,,Classify reachable interaction and verify handoff
-ACTOR_EN_OKARINA_TAG,6,PROP,Ocarina Music Staff Spot,soh/src/overlays/actors/ovl_En_Okarina_Tag/z_en_okarina_tag.c;soh/src/overlays/actors/ovl_En_Okarina_Tag/z_en_okarina_tag_cutscene_data.c,0x012E params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
+ACTOR_EN_OKARINA_TAG,6,PROP,Ocarina Music Staff Spot,soh/src/overlays/actors/ovl_En_Okarina_Tag/z_en_okarina_tag.c;soh/src/overlays/actors/ovl_En_Okarina_Tag/z_en_okarina_tag_cutscene_data.c,0x012E params,-,-,-,P,P,P,TESTING.md Water Temple Lullaby panels,Split distinct reachable variants. Classify reachable interaction and verify handoff
 ACTOR_EN_OSSAN,6,NPC,Shopkeeper,soh/src/overlays/actors/ovl_En_Ossan/z_en_ossan.c,0x003D params,-,-,-,-,P,P,C46,Split distinct reachable variants. Classify reachable interaction and verify handoff
 ACTOR_EN_OWL,6,NPC,Kaepora Gaebora,soh/src/overlays/actors/ovl_En_Owl/z_en_owl.c,0x014D overlap params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
 ACTOR_EN_PART,6,ITEMACTION,Body Parts,soh/src/overlays/actors/ovl_En_Part/z_en_part.c,0x0007 params,-,-,-,-,-,-,,Split distinct reachable variants. Classify reachable interaction and verify handoff
@@ -560,7 +560,7 @@ C37,6,Review,Bean/trade-item exchange,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECK
 C39,6,Review,Fishing/shooting gallery,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 39 pond-fishing-session-120,Keep catch and check weight result
 C41,6,Review,NPC/sign/message/mount A edges,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 41 talk-close-120,Remount with one tap
 C42,6,Review,Doors/chests/get-item,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 42 door-lock-120,Inspect item presentation
-C43,6,Review,Ocarina/song handoff,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 43 TESTING.md all six warp arrivals at Player120 and minuet-restart-120,Try a song-triggered actor
+C43,6,Review,Ocarina/song handoff,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 43 TESTING.md all six warp arrivals at Player120 and minuet-restart-120 and Water Temple Lullaby panels,Try Song of Time blocks
 C44,6,Review,Warps/voids/cutscenes,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 44 deku-tree-epilogue-120,Watch camera on return
 C45,6,Review,Pause/equipment/save-load/scene transitions,COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 45 forest-temple-key-shutter-120 TESTING.md progression saves and minuet-restart-120,Reload a disposable save after swapping gear
 C46,6,Review,"Pickups, shops and environmental switches",COMPATIBILITY_REVIEW.md,,-,-,-,-,P,P,CHECKLIST_EVIDENCE.md 46 kokiri-shop-fanfare-120,Check another shop inventory

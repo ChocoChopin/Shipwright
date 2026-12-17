@@ -5234,6 +5234,75 @@ void FinishHardLanding() {
     if (!passed) Fail("hard landing recovery incomplete: " + report.dump());
 }
 
+struct WaterPanelCheck {
+    int target = 0, previous = 0, steps = 0;
+    uint64_t triggered = 0, reached = 0, moved = 0;
+    Vec3f position{};
+    Vec3f movementEye{};
+    bool ready = false;
+    float worldCameraTravel = 0;
+} waterPanel;
+
+void ObserveWaterPanel(PlayState* play, bool finish) {
+    auto& check = waterPanel;
+    if (!check.target) return;
+    constexpr int levels[] = { 765, -15, 445, 765 };
+    const int goal = levels[check.target];
+    const int start = levels[check.target - 1];
+    const int flag = 27 + check.target;
+    auto* header = play->colCtx.colHeader;
+    if (play->sceneNum != SCENE_WATER_TEMPLE || !header || header->numWaterBoxes < 23)
+        Fail("Missing Water Temple collision");
+    const int height = header->waterBoxes[2].ySurface;
+    for (int index : { 3, 5, 7, 12, 20, 21, 22 }) {
+        if (header->waterBoxes[index].ySurface != height) Fail("Water Temple surfaces diverged");
+    }
+    auto* p = GET_PLAYER(play);
+    if (finish) {
+        const bool passed = check.triggered && check.reached > check.triggered && check.moved > check.reached &&
+            height == goal && check.steps * 5 == std::abs(goal - start) && Flags_GetSwitch(play, flag) &&
+            !Flags_GetSwitch(play, check.target == 1 ? 30 : flag - 1);
+        json result = {{"passed", passed}, {"switch_tick", check.triggered}, {"level_tick", check.reached},
+                       {"move_tick", check.moved}, {"steps", check.steps}, {"height", height},
+                       {"world_camera_travel", check.worldCameraTravel},
+                       {"action", NativeSimTest_PlayerActionName(p)}, {"mode", play->msgCtx.ocarinaMode}};
+        std::ofstream(output / "water-panel.json") << result.dump();
+        if (!passed) Fail("Water panel incomplete " + result.dump());
+        return;
+    }
+    if (!tick) {
+        if (height != start || Flags_GetSwitch(play, flag))
+            Fail("Wrong initial water height " + std::to_string(height));
+        check.previous = start;
+    }
+    if (!check.triggered && Flags_GetSwitch(play, flag)) check.triggered = tick + 1;
+    if (height != check.previous) {
+        if (!check.triggered || height - check.previous != (goal > start ? 5 : -5))
+            Fail("Unexpected water level step");
+        ++check.steps;
+        check.previous = height;
+    }
+    if (!check.reached && height == goal) {
+        check.reached = tick + 1;
+        check.position = p->actor.world.pos;
+    }
+    if (check.reached && !Player_InCsMode(play) && play->activeCamera == CAM_ID_MAIN) {
+        auto* camera = GET_ACTIVE_CAM(play);
+        if (!check.moved && p->linearVelocity == 0) {
+            check.ready = true;
+            check.movementEye = camera->eye;
+            check.position = p->actor.world.pos;
+        }
+        if (check.ready && p->linearVelocity > 0 && Math_Vec3f_DistXZ(&p->actor.world.pos, &check.position) > 8 &&
+            PlayerTemporal_RateStatus().effective == fixture.value("player_hz", 20u)) {
+            if (!check.moved) check.moved = tick + 1;
+            if (PlayerCamera_ProfileRejection(play))
+                check.worldCameraTravel = std::max(check.worldCameraTravel,
+                    Math_Vec3f_DistXYZ(&check.movementEye, &camera->eye));
+        }
+    }
+}
+
 void ObserveSongWarpArrivalBoundary(PlayState* play, unsigned frame) {
     auto* player = GET_PLAYER(play);
     if (play->sceneNum != warpPad->scene || gSaveContext.entranceIndex != warpPad->entrance)
@@ -5654,6 +5723,8 @@ void ApplyInitialPlayer() {
     if (progression == "chest" || progression == "large-chest" || progression == "chest-wall") SpawnProgressionChest(gPlayState, progression == "large-chest");
 }
 void ApplySetup() {
+    waterPanel.target = fixture.value("water_panel", 0);
+    if (waterPanel.target < 0 || waterPanel.target > 3) Fail("Invalid Water Temple panel");
     if (fixture.value("mechanic_case", std::string()) == "c-up-look") gSaveContext.health = 16;
     SetupDungeonProgression(gPlayState);
     SetupPickupSwitch(gPlayState);
@@ -7522,6 +7593,7 @@ extern "C" void NativeSimTest_EndFrame() {
     ObserveLedgeTraversal(gPlayState);
     if (warpPad) ObserveSongWarpBoundary(gPlayState);
     ObserveMinuetLesson(gPlayState);
+    ObserveWaterPanel(gPlayState, false);
     ObserveFairyRevival(gPlayState);
     ObserveGameOver(gPlayState);
     ObserveFlower(gPlayState);
@@ -7789,6 +7861,7 @@ extern "C" void NativeSimTest_EndFrame() {
         FinishLikeLikeGrab();
         if (warpPad) FinishSongWarpCheck();
         FinishMinuetLesson(gPlayState);
+        ObserveWaterPanel(gPlayState, true);
         if (performanceOnly) {
             const double fps = frameTiming.intervals * 1000.0 / frameTiming.totalMs;
             const double steadyFps = steadyFrameTiming.intervals * 1000.0 / steadyFrameTiming.totalMs;
@@ -7937,7 +8010,7 @@ extern "C" void NativeSimTest_EndFrame() {
                 GET_ACTIVE_CAM(gPlayState)->setting == CAM_SET_PREREND_PIVOT && PlayerCamera_ProfileRejection(gPlayState);
             if (expectsMovement && (!motionChecks || !movingChecks || !animationChecks ||
                                     (!marketWorldCamera && !cameraChanges && !wallSlash.worldCameraChanges &&
-                                     dungeonProgression.exitCameraTravel <= 1)))
+                                     dungeonProgression.exitCameraTravel <= 1 && waterPanel.worldCameraTravel <= 1)))
                 Fail("movement/control coverage missing: motion=" + std::to_string(motionChecks) +
                      " moving=" + std::to_string(movingChecks) + " animation=" + std::to_string(animationChecks) +
                      " camera=" + std::to_string(cameraChanges));

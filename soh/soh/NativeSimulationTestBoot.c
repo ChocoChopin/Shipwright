@@ -28,6 +28,12 @@ void NativeSimTest_BootSave(void) {
     const int continuing = NativeSimTest_OpenProgressSave();
     if (!continuing) {
         Sram_InitDebugSave();
+        const int target = NativeSimTest_ConfigInt("water_panel", 0);
+        if (target >= 1 && target <= 3) {
+            // Stage the preceding level and Ruto's completed introduction.
+            u32* switches = &gSaveContext.sceneFlags[SCENE_WATER_TEMPLE].swch;
+            *switches = (*switches & ~(7u << 28)) | (1u << 16) | (1u << (target == 1 ? 30 : target + 26));
+        }
     }
     if (NativeSimTest_ConfigInt("unmounted_horse", 0)) {
         Flags_SetEventChkInf(EVENTCHKINF_EPONA_OBTAINED);

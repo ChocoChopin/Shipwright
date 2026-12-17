@@ -122,7 +122,11 @@ during normal play, especially Requiem before the child Spirit section.
 - Water Temple room 0, staged Iron Boots and Zora Tunic. Submerged Longshot
   at Original20 and Player120 latched on tick 43 and returned on 48 and 47
   respectively. Both ended grounded and idle within one unit of each other
-  in distance from the torch. Check actual water-level changes separately.
+  in distance from the torch. All three
+  Lullaby panels also passed at Player120 in separate staged rooms.
+  All eight linked surfaces changed together. Fresh movement input was
+  consumed on the first due step after each change. Still verify access
+  between panels, key use and revisiting drained rooms in one playthrough.
 - Shadow Temple Player120 Longshot reached the torch and returned to grounded
   idle. The Well, Lens acquisition and invisible platforms remain separate.
 

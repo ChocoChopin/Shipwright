@@ -3918,3 +3918,25 @@ at 304, control 409, walking beyond eight units at 455 with effective 120.
 Timed inputs start walking later than release. This does not measure latency.
 Normal file-select UI and a continuous personal playthrough remain untested.
 34 test_replay_runner.py tests passed including source refusal and copy isolation.
+
+### Water Temple Lullaby panels (2026-12-16)
+
+8a22194a4 plus this test change, libultraship 8209f34b2, torch 2ab12fe96.
+Release soh SHA256 9FCB96AF88C686037A66F191B942ECB20684B02219E6FEBE9D50D97DF90A6624.
+run_corpus.py run --exe x64/Release/soh.exe --assets build/playthrough
+--output build/water-panel-1216b with player-world water-temple-{low,middle,high}-120
+fixtures. Stage prior level, Ruto introduction complete and position near
+the real panel in rooms 17, 1 and 0. Controller Lullaby triggered each
+switch at tick 216. All eight collision surfaces moved together by five
+units per changing world tick. Low reached -15 in 156 changes, middle 445
+in 92 and high 765 in 64. All three cleared the prior level switch.
+Each player-validation.json records edge and response q2581 on the same
+intermediate step. Subsequent travel exceeded eight units. Main camera
+travel during motion was 74.03, 40.94 and 68.21 units respectively.
+No claim about display latency, panel approach or continuous dungeon play.
+
+The first low run in build/water-panel-1216 failed the generic intermediate
+camera angle requirement after the level and movement checks passed.
+For a world-owned camera the verifier now checks actual main-eye travel
+during post-panel movement, following the shutter check. Input, animation
+and motion checks remain required. No gameplay changes.
